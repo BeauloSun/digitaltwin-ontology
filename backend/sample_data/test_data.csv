@@ -1,0 +1,1051 @@
+id,name,age,city,department,salary,joined,active,score,notes
+1,,35,LA,sales,155913.52,2020-10-14,true,2.98, 
+2,Dave,62,LA,ops,,2020-03-23,false,34.03,
+3,GRACE,72,Chicago,sales,108102.23,2020-07-03,true,29.32,bad
+4,,32,NYC,eng,94621.46,2020-06-06,false,35.53,  good  
+5,Carol,33,  Boston ,sales,146987.53,2020-06-27,true,,bad
+6,Bob,78,MIAMI,sales,114869.31,2020-11-15,true,26.49, 
+7,GRACE,43,LA,eng,158482.97,2020-03-21,true,79.21,  good  
+8,heidi,80,NYC,eng,145890.76,2020-05-25,true,34.02,ok
+9,Eve,66,NYC,ops,173083.79,2020-04-05,false,76.25, 
+10, frank ,25,,sales,39847.28,2020-02-03,true,, 
+11,Carol,78,Chicago,eng,101933.45,2020-09-25,true,68.99,EXCELLENT
+12, frank ,51,LA,ops,33575.82,2020-10-08,true,7.1,
+13,Alice,22,Chicago,sales,121669.77,2020-10-19,false,24.3,EXCELLENT
+14,Bob,40,  Boston ,eng,144471.97,2020-02-02,false,72.82,  good  
+15,Dave,26,Chicago,eng,105332.23,2020-09-04,true,65.21,  good  
+16,Dave,49,,eng,,2020-07-09,false,28.52, 
+17,heidi,36,NYC,eng,40362.79,2020-01-19,false,50.29,
+18,Bob,22,MIAMI,hr,50380.72,2020-04-19,true,3.97, 
+19, frank ,31,Chicago,hr,52249.31,2020-08-11,true,0.93, 
+20,Bob,50,Chicago,sales,92819.61,2020-09-23,false,61.17,
+21,Eve,24,LA,eng,156210.84,2020-05-20,true,71.76,bad
+22,Eve,72,MIAMI,ops,37494.75,2020-03-21,false,16.16,EXCELLENT
+23,,74,LA,ops,129026.63,2020-03-02,false,36.47,  good  
+24,Dave,60,,hr,195552.29,2020-04-28,true,97.62,
+25, frank ,44,,sales,75356.97,2020-02-13,true,85.86,EXCELLENT
+26,Dave,60,Chicago,eng,194371.15,2020-11-17,false,67.95,bad
+27,Bob,34,Chicago,eng,103875.84,2020-06-14,true,98.42, 
+28,Alice,18,,sales,189844.73,2020-04-12,false,7.0,bad
+29,Bob,37,MIAMI,hr,148525.43,2020-04-14,true,94.04,ok
+30,Eve,,Chicago,eng,133132.47,2020-08-15,true,21.37,ok
+31,Eve,58,NYC,sales,144375.26,2020-04-05,true,4.62, 
+32,Bob,74,LA,hr,114044.12,2020-11-23,true,89.27,  good  
+33,Dave,79,  Boston ,sales,185969.9,2020-03-26,false,66.76, 
+34,heidi,64,  Boston ,eng,105805.31,2020-08-15,false,75.18,bad
+35,heidi,35,MIAMI,ops,87094.08,2020-02-05,true,23.13,
+36,GRACE,47,LA,hr,183822.54,2020-12-01,true,,bad
+37,GRACE,79,seattle,eng,165977.59,2020-08-08,false,,bad
+38,GRACE,71,LA,eng,34584.3,2020-10-22,true,8.39,EXCELLENT
+39,Eve,31,Chicago,hr,77303.62,2020-07-09,true,47.03,  good  
+40, frank ,22,MIAMI,eng,191433.99,2020-01-20,true,23.85,  good  
+41,Dave,34,LA,sales,152120.73,2020-03-10,true,57.87, 
+42,GRACE,63,seattle,sales,71284.39,2020-05-28,true,60.04, 
+43, frank ,60,seattle,eng,174427.86,2020-02-14,false,63.56,ok
+44,Eve,76,  Boston ,sales,130720.69,2020-04-27,true,27.89,EXCELLENT
+45,GRACE,49,LA,ops,165631.5,2020-10-23,false,55.58,
+46,GRACE,66,  Boston ,hr,,2020-05-08,false,69.18, 
+47, frank ,65,Chicago,ops,82125.91,2020-12-07,false,11.96,ok
+48,heidi,55,seattle,eng,171546.82,2020-06-06,false,1.41,
+49,Alice,62,MIAMI,hr,,2020-05-16,false,44.05,  good  
+50,heidi,22,NYC,sales,39113.54,2020-10-10,true,99.39,EXCELLENT
+51,Dave,42,  Boston ,eng,198305.31,2020-10-02,true,96.01,ok
+52,Eve,28,seattle,eng,99447.99,2020-08-10,true,23.15,
+53,Dave,68,seattle,sales,102273.62,2020-11-05,false,82.66,ok
+54,Eve,47,MIAMI,ops,115080.27,2020-02-20,true,88.94, 
+55,Bob,61,seattle,eng,199927.31,2020-05-19,true,76.31, 
+56,Eve,55,,eng,109901.77,2020-06-22,true,85.77,EXCELLENT
+57,GRACE,,NYC,ops,49706.67,2020-09-27,true,65.77,
+58, frank ,49,,ops,123367.34,2020-08-23,false,12.14, 
+59,Carol,18,NYC,eng,108446.14,2020-03-16,true,29.19,EXCELLENT
+60,heidi,53,LA,eng,156869.73,2020-02-09,false,33.99,bad
+61,Eve,71,MIAMI,sales,105913.06,2020-06-18,true,37.72,ok
+62,Dave,32,  Boston ,sales,110405.96,2020-07-13,true,79.24,ok
+63,Alice,79,,hr,46950.99,2020-01-24,true,41.0,
+64,Eve,62,NYC,sales,176088.17,2020-06-21,true,88.74,
+65,Bob,61,LA,hr,196317.41,2020-12-28,true,44.37,
+66,Alice,41,LA,eng,145906.06,2020-03-03,true,87.08,ok
+67,Carol,58,Chicago,hr,183205.6,2020-03-03,false,94.52,bad
+68,GRACE,47,LA,hr,48131.06,2020-06-19,false,99.27,EXCELLENT
+69,Alice,65,Chicago,sales,133201.05,2020-11-07,true,25.06,ok
+70,Alice,,Chicago,eng,184636.73,2020-07-06,true,13.22,bad
+71,Eve,34,  Boston ,ops,156915.09,2020-02-15,true,14.08,EXCELLENT
+72, frank ,,seattle,ops,144380.82,2020-10-13,true,94.03,ok
+73, frank ,32,MIAMI,sales,81372.33,2020-03-02,true,30.44,  good  
+74,Carol,41,MIAMI,eng,101251.55,2020-03-14,true,9.9,EXCELLENT
+75,,41,  Boston ,ops,46890.29,2020-09-21,false,6.06,  good  
+76,heidi,31,seattle,eng,163755.08,2020-03-26,true,20.52, 
+77,Dave,32,LA,eng,30482.04,2020-03-05,true,25.07,
+78, frank ,33,NYC,eng,51548.95,2020-02-24,true,47.62, 
+79,heidi,78,MIAMI,sales,118646.71,2020-01-02,false,84.73,  good  
+80,,23,LA,ops,136133.97,2020-12-11,false,99.46,EXCELLENT
+81,GRACE,62,MIAMI,eng,152542.79,2020-08-08,false,33.89,EXCELLENT
+82, frank ,60,LA,hr,41412.66,2020-02-14,true,74.46,ok
+83, frank ,44,MIAMI,hr,177575.67,2020-05-20,false,35.16,ok
+84,heidi,24,seattle,ops,127597.0,2020-09-25,true,61.36,  good  
+85,,35,Chicago,ops,31037.98,2020-10-22,false,6.96,
+86,Dave,47,Chicago,ops,162062.06,2020-02-02,true,15.74,  good  
+87,GRACE,46,LA,eng,88679.39,2020-11-22,true,48.66,  good  
+88,,37,,ops,79206.01,2020-08-24,false,17.57,ok
+89,,73,  Boston ,eng,176558.7,2020-10-13,true,64.01,
+90, frank ,78,,ops,44982.08,2020-04-14,true,40.04,bad
+91,Dave,28,MIAMI,eng,62963.63,2020-06-24,true,81.5,ok
+92,Carol,66,NYC,sales,113999.89,2020-10-15,true,92.42, 
+93, frank ,22,MIAMI,ops,130541.36,2020-02-10,false,,
+94,Bob,50,seattle,sales,182299.05,2020-10-21,true,32.15,ok
+95,heidi,75,MIAMI,sales,59335.01,2020-08-15,true,52.27,bad
+96,GRACE,39,NYC,sales,86890.39,2020-09-22,false,28.41, 
+97, frank ,60,Chicago,sales,148741.59,2020-10-23,true,30.96,bad
+98,Bob,45,NYC,sales,191698.78,2020-08-07,true,100.0,bad
+99,Bob,52,seattle,ops,178986.77,2020-10-13,true,16.22, 
+100,Carol,20,MIAMI,hr,133801.22,2020-08-08,true,23.92,EXCELLENT
+101,Dave,78,  Boston ,ops,162281.09,2020-07-06,true,80.13,
+102,heidi,53,MIAMI,eng,78460.71,2020-05-15,true,14.73,ok
+103, frank ,44,seattle,hr,199069.31,2020-01-11,true,83.92,
+104,Eve,48,LA,hr,,2020-02-01,false,21.57, 
+105,Bob,33,NYC,sales,164962.85,2020-02-27,false,, 
+106,Carol,18,LA,sales,,2020-06-03,true,54.41, 
+107,GRACE,20,Chicago,eng,,2020-04-24,true,62.83,
+108, frank ,70,,hr,196739.26,2020-03-26,true,6.31,
+109,,30,Chicago,eng,97698.09,2020-08-09,true,75.33,bad
+110,Alice,39,,hr,156362.31,2020-07-11,true,49.62, 
+111,Bob,23,,ops,,2020-11-10,false,44.59,ok
+112, frank ,64,Chicago,hr,76674.41,2020-01-03,true,63.75,ok
+113,Carol,61,NYC,sales,162347.61,2020-07-19,true,60.51,bad
+114,Bob,51,Chicago,sales,,2020-03-16,true,38.7,bad
+115,heidi,57,  Boston ,sales,174980.47,2020-12-15,true,81.05,bad
+116,Bob,36,,sales,187645.16,2020-06-17,true,12.14,ok
+117,,53,  Boston ,eng,52061.11,2020-02-10,false,99.96, 
+118,GRACE,22,Chicago,hr,109191.64,2020-03-27,true,63.98,ok
+119,Alice,51,LA,sales,68329.95,2020-09-10,true,25.06, 
+120,Eve,23,LA,eng,56213.03,2020-12-20,false,84.25,
+121,Eve,67,seattle,hr,181129.47,2020-11-10,false,24.49,EXCELLENT
+122,Bob,28,  Boston ,ops,133132.24,2020-12-11,true,98.8,
+123, frank ,24,  Boston ,hr,,2020-05-13,true,41.81,ok
+124, frank ,28,seattle,ops,,2020-07-17,false,96.67,
+125,Eve,74,MIAMI,eng,31390.16,2020-03-09,true,36.58,  good  
+126,Dave,36,seattle,eng,77552.52,2020-11-20,true,12.87,bad
+127, frank ,41,LA,hr,,2020-03-23,false,80.4,ok
+128,Carol,57,  Boston ,sales,173242.33,2020-09-27,true,53.23,bad
+129,Alice,61,  Boston ,sales,178256.85,2020-10-16,false,96.71, 
+130,Alice,28,MIAMI,hr,55121.87,2020-01-19,true,,bad
+131,GRACE,44,seattle,sales,153658.36,2020-09-07,true,32.5, 
+132,Carol,52,Chicago,sales,145726.8,2020-05-20,false,19.23, 
+133,Eve,63,MIAMI,hr,89296.54,2020-12-09,false,12.19,EXCELLENT
+134,GRACE,79,LA,ops,,2020-08-21,false,74.73, 
+135,Eve,57,LA,sales,183881.31,2020-04-02,true,41.33,  good  
+136,,53,LA,hr,111166.25,2020-05-11,false,64.59,  good  
+137,Dave,64,NYC,sales,101040.45,2020-01-27,false,78.8,bad
+138,Alice,56,Chicago,sales,122361.08,2020-03-28,true,46.8,  good  
+139,heidi,63,MIAMI,ops,126522.81,2020-03-20,true,89.7, 
+140,GRACE,29,  Boston ,sales,31161.12,2020-08-25,false,95.4,
+141, frank ,21,  Boston ,hr,146632.52,2020-12-25,false,69.03,bad
+142,Dave,26,  Boston ,eng,93516.22,2020-08-25,true,80.2,ok
+143,Bob,51,NYC,eng,40498.87,2020-09-07,true,53.67, 
+144,Dave,49,seattle,eng,107083.49,2020-08-19,true,55.88,bad
+145,GRACE,18,seattle,hr,,2020-01-03,false,3.17,ok
+146,GRACE,75,,hr,93859.74,2020-11-28,true,13.3,  good  
+147,GRACE,64,,eng,196343.42,2020-12-18,false,53.19,ok
+148,Carol,77,,sales,101270.9,2020-01-08,true,6.73,EXCELLENT
+149,Alice,20,LA,eng,53823.05,2020-04-27,true,57.61,bad
+150,Carol,51,Chicago,eng,191248.44,2020-03-21,true,42.72,bad
+151,GRACE,38,  Boston ,hr,61259.43,2020-04-28,true,30.07,EXCELLENT
+152,GRACE,53,  Boston ,sales,,2020-08-28,false,9.25,
+153,GRACE,,NYC,eng,153131.89,2020-08-07,false,30.32,ok
+154,Bob,66,LA,sales,64767.23,2020-09-11,false,38.07,bad
+155, frank ,49,,hr,159476.92,2020-04-12,false,41.39,ok
+156,Alice,77,MIAMI,sales,63352.6,2020-10-27,true,49.93,bad
+157,heidi,59,  Boston ,ops,58775.17,2020-08-06,true,99.03,
+158,Bob,,NYC,sales,69343.68,2020-01-07,true,, 
+159,,52,NYC,sales,76705.93,2020-01-17,true,67.4,
+160,Bob,33,seattle,ops,75445.21,2020-06-13,false,56.5,ok
+161,Bob,72,NYC,hr,94118.83,2020-11-01,true,17.14,EXCELLENT
+162, frank ,72,seattle,sales,65940.9,2020-10-16,false,4.66,bad
+163,Alice,72,LA,sales,169553.41,2020-05-06,true,24.05,EXCELLENT
+164, frank ,65,MIAMI,eng,156727.62,2020-02-14,true,83.87, 
+165,GRACE,,Chicago,hr,113402.59,2020-07-14,true,67.97,  good  
+166,Eve,63,Chicago,sales,163261.35,2020-07-11,false,,bad
+167,Eve,23,  Boston ,eng,,2020-06-18,true,59.69,
+168,GRACE,23,seattle,sales,127233.27,2020-07-06,true,26.89,
+169,GRACE,37,NYC,sales,152552.91,2020-10-07,false,10.7,EXCELLENT
+170,GRACE,39,  Boston ,sales,195618.31,2020-06-20,true,20.09,EXCELLENT
+171,Eve,58,seattle,ops,93929.4,2020-07-12,true,93.21, 
+172,Alice,47,LA,ops,,2020-07-22,false,13.92,bad
+173,GRACE,22,seattle,hr,120842.46,2020-12-14,true,3.68, 
+174,Bob,33,Chicago,eng,37530.44,2020-11-21,false,96.68,
+175,Bob,50,seattle,eng,67575.4,2020-08-25,true,58.86,bad
+176,heidi,44,NYC,sales,54084.78,2020-08-26,true,52.11,  good  
+177,heidi,,MIAMI,ops,140154.89,2020-03-24,true,51.6,bad
+178,heidi,43,LA,hr,97249.0,2020-04-15,true,,ok
+179,Bob,69,LA,sales,107783.57,2020-08-17,true,31.34,EXCELLENT
+180, frank ,47,,ops,186176.04,2020-11-05,false,11.79,ok
+181,Carol,44,seattle,sales,112733.94,2020-11-06,true,16.69,ok
+182,heidi,73,NYC,sales,168586.71,2020-09-21,false,40.91,EXCELLENT
+183,Bob,68,Chicago,sales,121393.47,2020-08-19,true,77.25,
+184,Bob,52,Chicago,eng,159200.7,2020-04-14,true,73.6,ok
+185,Alice,40,NYC,eng,161857.38,2020-12-19,true,35.06,EXCELLENT
+186,Carol,70,NYC,eng,77784.45,2020-06-23,false,28.93, 
+187,Bob,66,NYC,sales,51570.99,2020-04-05,true,32.21,EXCELLENT
+188,Eve,42,MIAMI,eng,98484.63,2020-12-12,false,95.03,  good  
+189,Bob,47,MIAMI,eng,165265.25,2020-07-27,true,49.47,bad
+190,Carol,49,MIAMI,eng,46927.71,2020-08-01,true,92.94,
+191,GRACE,62,MIAMI,ops,45867.8,2020-02-12,true,90.38,EXCELLENT
+192,Dave,23,NYC,eng,52558.96,2020-11-15,true,0.81,  good  
+193,GRACE,48,  Boston ,eng,47544.26,2020-05-05,false,77.35,ok
+194,,,MIAMI,ops,152813.44,2020-03-14,true,68.66,  good  
+195,Carol,55,Chicago,ops,164483.03,2020-11-03,true,55.34, 
+196,Alice,60,LA,eng,62069.91,2020-11-02,true,49.49,EXCELLENT
+197,Bob,,Chicago,sales,95762.5,2020-07-12,true,68.29,
+198,,,NYC,hr,116123.8,2020-09-25,false,42.36, 
+199,Carol,37,LA,sales,121186.33,2020-11-25,true,,EXCELLENT
+200,,23,NYC,eng,39354.87,2020-11-24,true,11.94,  good  
+201, frank ,68,Chicago,sales,157461.99,2020-12-04,true,33.5,
+202,Bob,50,  Boston ,sales,92506.92,2020-02-19,true,72.28,
+203,Alice,48,LA,eng,123987.01,2020-12-21,false,22.45,bad
+204,Bob,25,NYC,eng,196840.36,2020-02-15,false,77.35,  good  
+205,Alice,36,Chicago,sales,108867.54,2020-08-25,true,73.25,ok
+206,,52,,eng,,2020-11-13,true,72.72, 
+207,GRACE,21,LA,eng,37463.05,2020-09-14,true,89.56,  good  
+208,Carol,43,seattle,sales,193917.11,2020-05-28,false,92.6,bad
+209,Eve,78,,eng,56419.79,2020-08-11,false,12.07,ok
+210,heidi,25,,sales,,2020-06-05,true,71.12,EXCELLENT
+211,Eve,,  Boston ,eng,157173.34,2020-08-04,true,,
+212,GRACE,58,NYC,ops,,2020-02-07,true,44.34,
+213,,77,,hr,35011.99,2020-03-12,true,90.83,EXCELLENT
+214,Alice,57,Chicago,eng,,2020-07-05,false,19.95, 
+215,Alice,68,  Boston ,hr,88485.8,2020-06-13,false,17.98,
+216,,48,,sales,195576.58,2020-11-08,false,53.37,  good  
+217,Dave,80,Chicago,sales,59937.06,2020-12-23,false,,bad
+218,Carol,30,,hr,122161.18,2020-01-03,true,23.26, 
+219, frank ,30,Chicago,ops,40124.51,2020-12-05,true,84.65,  good  
+220,GRACE,39,LA,sales,191277.9,2020-08-21,false,17.42, 
+221,Dave,70,Chicago,ops,51649.22,2020-12-19,false,85.08,
+222, frank ,79,MIAMI,hr,53909.37,2020-04-12,false,16.79,  good  
+223, frank ,34,MIAMI,ops,163793.4,2020-01-13,false,73.26,EXCELLENT
+224,GRACE,42,  Boston ,eng,140664.83,2020-03-15,true,,  good  
+225,,28,LA,eng,190111.8,2020-06-20,true,89.32,EXCELLENT
+226,Carol,45,NYC,sales,99577.58,2020-12-18,false,66.06,
+227,heidi,,NYC,sales,136265.46,2020-02-01,true,17.08,  good  
+228,Bob,43,MIAMI,sales,122501.42,2020-07-12,true,44.58,EXCELLENT
+229,Eve,27,MIAMI,sales,88444.54,2020-10-08,true,6.1, 
+230,heidi,33,NYC,sales,35903.84,2020-09-26,true,67.75,  good  
+231,heidi,80,LA,sales,,2020-11-14,true,99.73, 
+232,Bob,53,Chicago,eng,107886.72,2020-12-20,true,52.26,
+233,Bob,54,,eng,179623.08,2020-05-13,true,48.56,  good  
+234,GRACE,56,  Boston ,ops,,2020-08-09,false,2.02,bad
+235,heidi,61,,ops,195617.3,2020-06-09,true,41.68,ok
+236,GRACE,66,Chicago,eng,,2020-12-17,false,13.56,
+237,Dave,30,LA,eng,186065.28,2020-05-12,false,50.51,  good  
+238,Dave,56,,eng,89459.18,2020-05-24,true,,  good  
+239,Dave,59,LA,hr,117257.81,2020-11-01,false,91.15, 
+240,Dave,69,MIAMI,sales,76814.35,2020-06-15,false,21.82, 
+241,GRACE,18,MIAMI,ops,125447.71,2020-05-10,true,,bad
+242,Eve,63,MIAMI,sales,117939.91,2020-01-26,true,40.41,ok
+243,heidi,34,  Boston ,eng,129114.03,2020-04-11,true,71.34,EXCELLENT
+244, frank ,72,MIAMI,sales,79943.29,2020-12-09,true,80.83,ok
+245, frank ,32,MIAMI,hr,163975.37,2020-05-19,false,46.38,  good  
+246,Bob,30,,eng,,2020-03-05,true,34.27,
+247,Carol,49,LA,eng,30801.3,2020-03-19,true,48.96,
+248,GRACE,43,  Boston ,eng,120743.04,2020-01-11,true,19.06,ok
+249, frank ,24,seattle,eng,170053.45,2020-05-15,true,52.03,EXCELLENT
+250,Carol,75,,hr,33251.2,2020-03-07,true,2.19,  good  
+251,Alice,58,seattle,eng,199095.64,2020-11-27,true,4.82,EXCELLENT
+252,Eve,27,MIAMI,ops,101548.15,2020-09-09,true,60.56,  good  
+253,Bob,68,LA,ops,171354.8,2020-06-23,false,,EXCELLENT
+254,heidi,,NYC,eng,143733.73,2020-02-25,true,7.5,bad
+255,heidi,36,NYC,sales,178603.88,2020-06-26,true,31.27,  good  
+256,,26,LA,hr,192365.16,2020-12-03,false,81.5,EXCELLENT
+257,heidi,42,  Boston ,sales,180641.06,2020-03-23,true,5.86,
+258,heidi,61,seattle,ops,133930.93,2020-12-05,false,92.04,EXCELLENT
+259,Bob,,,sales,128030.33,2020-11-28,false,51.91,
+260,Dave,60,  Boston ,eng,181650.52,2020-01-21,true,50.56,EXCELLENT
+261,Bob,38,Chicago,sales,123584.25,2020-04-03,false,44.42,  good  
+262,heidi,80,MIAMI,hr,100097.55,2020-01-27,true,79.18,bad
+263,Dave,47,Chicago,sales,173533.96,2020-10-20,false,71.67,
+264,,40,,eng,93561.36,2020-03-16,true,82.18,
+265,Dave,77,LA,sales,151853.95,2020-07-02,true,83.75,EXCELLENT
+266,Carol,18,NYC,hr,172598.74,2020-09-25,true,69.18,
+267, frank ,42,seattle,sales,76511.3,2020-05-15,true,13.82, 
+268, frank ,77,LA,eng,151445.37,2020-11-05,true,65.01, 
+269, frank ,66,  Boston ,sales,150721.02,2020-09-10,false,80.83,  good  
+270,Alice,30,,ops,146176.36,2020-01-23,false,20.4,bad
+271,Bob,61,,sales,125415.99,2020-12-10,true,66.45,EXCELLENT
+272, frank ,,Chicago,hr,171097.19,2020-12-23,true,36.77, 
+273,Dave,29,NYC,sales,154963.51,2020-01-14,false,55.66, 
+274,Alice,63,NYC,ops,131469.66,2020-11-20,true,30.12, 
+275, frank ,79,NYC,sales,100708.31,2020-02-12,true,88.34,bad
+276,Dave,57,seattle,sales,31496.63,2020-08-08,true,61.37,  good  
+277, frank ,68,  Boston ,sales,78080.93,2020-06-17,true,,ok
+278,Bob,28,,eng,136578.62,2020-11-25,true,86.5,  good  
+279,GRACE,78,MIAMI,hr,,2020-02-02,true,79.42, 
+280,Eve,46,  Boston ,hr,144460.78,2020-11-24,true,6.32,  good  
+281,Bob,50,,eng,44705.89,2020-08-13,false,,ok
+282,Carol,68,seattle,sales,54492.84,2020-12-21,false,,
+283,,56,seattle,ops,65708.99,2020-12-12,true,41.27,
+284,Carol,71,NYC,eng,174882.69,2020-09-15,true,54.97,  good  
+285,Dave,49,Chicago,sales,69870.58,2020-02-07,false,48.59,bad
+286,Carol,41,  Boston ,ops,71849.77,2020-12-21,false,27.67,bad
+287,heidi,67,seattle,sales,133126.7,2020-03-18,true,26.32,  good  
+288,Alice,,seattle,eng,,2020-05-18,true,47.21,bad
+289,Eve,50,  Boston ,eng,142655.34,2020-10-22,true,75.72,ok
+290,Carol,48,NYC,hr,69397.48,2020-04-02,true,20.68,bad
+291,heidi,20,Chicago,eng,137706.39,2020-12-09,true,54.44,EXCELLENT
+292,Bob,42,LA,ops,168930.25,2020-08-20,true,50.18,ok
+293,Eve,29,seattle,eng,142388.64,2020-06-24,true,48.15,ok
+294,,20,seattle,sales,117149.28,2020-03-02,true,25.83,EXCELLENT
+295,Alice,64,Chicago,sales,106364.57,2020-08-06,true,83.04, 
+296,Carol,50,MIAMI,hr,,2020-07-13,true,10.86, 
+297,Carol,29,seattle,eng,115565.97,2020-08-22,true,90.2,  good  
+298,GRACE,41,MIAMI,sales,189531.68,2020-07-12,true,80.46,
+299,Carol,67,,eng,179050.27,2020-04-01,true,,
+300,Alice,31,Chicago,eng,56312.36,2020-05-09,true,42.36,bad
+301,GRACE,44,seattle,ops,125045.95,2020-05-19,false,77.42,ok
+302,Bob,46,LA,eng,98095.35,2020-09-20,true,,EXCELLENT
+303,Alice,70,seattle,eng,74725.64,2020-10-02,true,38.43, 
+304,Eve,56,,sales,,2020-11-26,true,, 
+305,Dave,,LA,sales,44763.28,2020-07-12,true,39.51,
+306,Bob,53,,eng,89176.19,2020-05-08,true,96.31,EXCELLENT
+307,Eve,50,NYC,ops,190992.63,2020-05-18,true,25.01,EXCELLENT
+308,Dave,79,MIAMI,eng,176543.96,2020-05-03,false,63.37,ok
+309,GRACE,51,MIAMI,sales,78839.23,2020-12-27,false,7.6,EXCELLENT
+310,Dave,35,MIAMI,sales,114829.89,2020-12-08,false,20.68,ok
+311, frank ,24,NYC,sales,,2020-09-02,false,37.12, 
+312,heidi,66,Chicago,eng,51801.81,2020-07-16,true,3.26,ok
+313,Bob,47,NYC,sales,94502.76,2020-06-20,false,18.72,bad
+314, frank ,49,  Boston ,ops,92063.26,2020-08-06,true,13.11,ok
+315,Eve,53,  Boston ,sales,55423.17,2020-03-14,false,13.45, 
+316, frank ,37,,hr,46825.72,2020-04-27,false,47.65,EXCELLENT
+317,Eve,53,,eng,99999.35,2020-11-20,true,57.69, 
+318,Eve,61,,eng,94782.07,2020-11-05,true,64.06,EXCELLENT
+319,GRACE,22,Chicago,ops,141012.23,2020-10-21,false,27.12,bad
+320,heidi,29,LA,sales,72779.99,2020-12-03,true,16.69,  good  
+321,heidi,19,seattle,eng,47667.83,2020-02-21,false,30.94,bad
+322,Carol,71,NYC,ops,176920.99,2020-09-09,true,44.48, 
+323,heidi,58,  Boston ,sales,120743.3,2020-08-18,true,80.47,bad
+324,Carol,18,,ops,78749.58,2020-12-16,false,29.96,bad
+325,Alice,30,seattle,sales,57755.81,2020-07-27,false,22.06,ok
+326,Eve,65,Chicago,eng,61009.22,2020-11-15,true,45.28,EXCELLENT
+327,Alice,80,LA,ops,75763.17,2020-12-01,true,,ok
+328,Eve,49,  Boston ,eng,86142.27,2020-03-02,false,77.57,EXCELLENT
+329,Eve,,,hr,161108.31,2020-12-02,true,46.08, 
+330,Dave,61,Chicago,sales,37171.61,2020-09-04,false,48.12,bad
+331,Dave,33,Chicago,ops,129398.47,2020-04-01,true,58.11, 
+332,Bob,49,seattle,sales,40208.9,2020-03-23,true,79.15,ok
+333, frank ,46,NYC,ops,153147.86,2020-01-16,true,43.75,EXCELLENT
+334,Carol,38,Chicago,eng,185460.58,2020-02-17,true,44.94, 
+335,Alice,50,LA,eng,175660.98,2020-04-11,true,6.33,EXCELLENT
+336,heidi,27,Chicago,ops,48778.9,2020-02-02,true,,  good  
+337,,59,MIAMI,eng,149223.38,2020-06-08,true,,ok
+338,Bob,58,seattle,hr,169744.51,2020-01-27,true,,  good  
+339,Bob,79,NYC,eng,95506.28,2020-11-08,true,62.53, 
+340,Bob,54,  Boston ,hr,180080.08,2020-03-18,false,50.47, 
+341,heidi,75,Chicago,hr,159911.34,2020-12-11,true,24.07,EXCELLENT
+342,Eve,46,  Boston ,eng,197102.6,2020-09-05,false,0.66,ok
+343,Alice,78,Chicago,eng,124574.92,2020-03-04,true,46.04,bad
+344,Dave,69,seattle,sales,154825.21,2020-08-06,false,82.57, 
+345,Bob,,,eng,162620.72,2020-06-12,false,41.65,ok
+346,Alice,58,Chicago,ops,121788.05,2020-09-23,true,15.32,EXCELLENT
+347,Bob,36,LA,eng,110895.29,2020-09-13,false,8.51,ok
+348,heidi,49,seattle,eng,199503.39,2020-04-03,false,77.68,
+349,GRACE,40,Chicago,eng,160845.82,2020-06-20,false,62.32,ok
+350, frank ,64,NYC,sales,191319.96,2020-05-01,false,69.38,EXCELLENT
+351, frank ,52,seattle,ops,123296.01,2020-03-23,true,66.83,
+352,,30,seattle,hr,,2020-07-22,false,66.3,bad
+353,Alice,74,LA,eng,,2020-06-16,true,53.16, 
+354,,77,Chicago,sales,56690.89,2020-06-12,true,30.23, 
+355,Alice,74,,eng,191349.79,2020-06-13,true,13.73, 
+356,Dave,54,Chicago,ops,106358.76,2020-11-05,true,54.14,ok
+357,Carol,76,LA,eng,185909.06,2020-09-18,true,11.84,ok
+358, frank ,44,Chicago,sales,188652.51,2020-04-04,true,18.47, 
+359,Dave,32,Chicago,hr,52794.73,2020-08-23,true,37.4,EXCELLENT
+360,Carol,20,NYC,hr,67834.22,2020-04-25,true,6.61,EXCELLENT
+361,heidi,73,LA,eng,133348.09,2020-12-11,false,61.15, 
+362,Alice,46,NYC,sales,118179.45,2020-12-02,true,38.74,  good  
+363,heidi,37,Chicago,hr,80051.35,2020-12-17,true,46.36,  good  
+364,Bob,55,MIAMI,hr,100305.08,2020-03-15,true,89.66,
+365, frank ,76,LA,eng,45502.51,2020-11-12,true,52.38, 
+366,Carol,,LA,eng,178121.92,2020-03-28,true,17.89,EXCELLENT
+367,heidi,29,LA,eng,135835.26,2020-08-16,false,,EXCELLENT
+368,heidi,46,seattle,eng,77279.2,2020-04-02,true,14.83,
+369,Alice,71,Chicago,eng,48510.9,2020-03-22,false,61.11, 
+370,Carol,65,NYC,ops,84879.71,2020-02-25,false,,
+371,Eve,44,MIAMI,eng,48581.38,2020-11-17,true,48.37,bad
+372, frank ,54,Chicago,eng,125647.84,2020-11-16,false,80.8,ok
+373,,19,,sales,165925.94,2020-07-02,false,34.97,
+374,Dave,34,Chicago,eng,,2020-11-11,false,39.6,  good  
+375,Dave,39,  Boston ,eng,139760.88,2020-11-15,true,89.59,EXCELLENT
+376,Alice,37,MIAMI,eng,33182.13,2020-06-26,false,6.62,  good  
+377,GRACE,71,seattle,eng,49863.59,2020-05-23,false,70.98,  good  
+378,Dave,71,LA,sales,49079.32,2020-04-03,false,50.6, 
+379, frank ,64,Chicago,sales,,2020-09-22,true,,EXCELLENT
+380,,,,eng,86659.26,2020-02-17,true,,bad
+381,Dave,30,seattle,hr,144091.09,2020-03-09,true,1.53,
+382, frank ,35,MIAMI,eng,,2020-10-11,true,44.36,EXCELLENT
+383,Alice,21,  Boston ,eng,181516.9,2020-12-23,false,61.63,ok
+384,Bob,66,seattle,sales,109606.9,2020-11-21,true,76.65,
+385,Eve,43,MIAMI,ops,,2020-08-04,false,47.87,bad
+386,Carol,43,,eng,140406.74,2020-09-15,false,59.05,ok
+387,heidi,39,MIAMI,hr,126425.9,2020-12-08,true,66.26, 
+388,Bob,47,NYC,sales,82366.07,2020-10-04,true,81.41,EXCELLENT
+389,Alice,70,seattle,sales,167672.69,2020-11-05,false,53.13, 
+390,Dave,38,,ops,186145.28,2020-12-12,true,58.27, 
+391,Carol,21,seattle,eng,149570.2,2020-06-04,false,86.57, 
+392, frank ,43,seattle,sales,110728.14,2020-07-27,false,84.0,
+393,Bob,27,  Boston ,sales,44392.79,2020-07-28,false,89.36,EXCELLENT
+394,heidi,53,  Boston ,sales,,2020-08-28,true,23.67,EXCELLENT
+395,,20,MIAMI,eng,111860.59,2020-03-24,true,52.64,bad
+396,Bob,57,  Boston ,sales,,2020-11-18,true,,bad
+397,Alice,50,seattle,hr,89995.47,2020-05-10,true,3.53,bad
+398,,48,seattle,ops,167512.28,2020-05-16,true,12.68,bad
+399,Eve,,NYC,eng,155624.43,2020-06-26,true,26.13,EXCELLENT
+400,Alice,23,seattle,sales,172394.42,2020-07-25,false,23.79,ok
+401,,34,NYC,hr,97786.62,2020-12-25,true,23.37,EXCELLENT
+402,Carol,,,sales,83667.07,2020-01-04,true,63.74,EXCELLENT
+403,Eve,35,Chicago,hr,108388.46,2020-04-24,true,58.87,bad
+404,Carol,18,,hr,46608.79,2020-08-12,true,72.53,
+405,,56,,eng,138474.09,2020-02-03,true,12.99, 
+406,Carol,62,Chicago,eng,138592.69,2020-05-25,false,69.22,bad
+407,Bob,21,Chicago,ops,192452.97,2020-08-03,false,97.94,EXCELLENT
+408,heidi,52,LA,eng,185143.57,2020-02-02,true,7.04,
+409,heidi,,NYC,ops,55773.27,2020-07-19,true,51.54,EXCELLENT
+410,GRACE,67,NYC,eng,95352.06,2020-08-04,true,53.53,bad
+411,,79,Chicago,ops,43677.65,2020-05-21,true,,EXCELLENT
+412,Eve,75,MIAMI,eng,180486.41,2020-04-05,true,19.31, 
+413,,52,  Boston ,hr,,2020-06-02,false,,  good  
+414,heidi,73,LA,sales,,2020-03-16,true,1.91,
+415,,,Chicago,eng,107551.38,2020-10-03,true,11.42, 
+416,Dave,69,MIAMI,ops,50536.41,2020-09-05,false,83.64,  good  
+417,,35,  Boston ,ops,124079.31,2020-10-02,true,10.0, 
+418,,49,NYC,eng,150146.01,2020-05-14,true,80.74,ok
+419,Eve,44,LA,eng,131366.24,2020-10-03,true,82.65,
+420,Dave,51,seattle,eng,116281.93,2020-11-22,true,27.64,ok
+421,heidi,28,NYC,ops,78460.97,2020-06-20,false,4.33, 
+422,Alice,25,LA,eng,128559.5,2020-12-22,false,23.01,
+423,GRACE,42,NYC,hr,39237.69,2020-04-20,false,17.81,EXCELLENT
+424, frank ,30,NYC,eng,77702.71,2020-08-15,false,17.12,bad
+425,Carol,53,NYC,eng,113166.28,2020-10-16,false,27.92,ok
+426,GRACE,75,LA,eng,,2020-08-24,true,3.36,EXCELLENT
+427,Bob,33,,sales,99125.07,2020-06-10,true,64.76,EXCELLENT
+428,Carol,72,seattle,hr,108839.31,2020-12-13,true,78.99,EXCELLENT
+429,Alice,22,MIAMI,eng,80420.3,2020-12-20,true,57.52,  good  
+430, frank ,21,MIAMI,eng,48864.31,2020-10-02,false,36.64,  good  
+431,Dave,39,NYC,sales,189655.15,2020-12-07,true,76.09,bad
+432,GRACE,22,  Boston ,eng,171025.17,2020-09-22,true,89.95,bad
+433,Bob,74,NYC,sales,79023.36,2020-02-06,false,11.2,ok
+434,Alice,80,LA,hr,105456.21,2020-05-07,true,2.2, 
+435,GRACE,59,Chicago,sales,148466.81,2020-08-15,false,56.73,bad
+436,Eve,41,,sales,90030.55,2020-03-20,true,71.18,ok
+437,Carol,,Chicago,hr,74269.22,2020-09-23,true,66.56,ok
+438,Carol,25,  Boston ,sales,191124.14,2020-03-01,true,54.61,bad
+439,Eve,66,seattle,eng,153852.44,2020-06-23,true,73.16,ok
+440,Bob,43,LA,eng,85482.3,2020-04-19,true,22.21,bad
+441,Bob,46,NYC,hr,63056.51,2020-10-17,true,90.84,ok
+442,GRACE,,Chicago,hr,,2020-12-15,true,99.26,bad
+443,GRACE,44,seattle,sales,65323.24,2020-09-11,true,93.32,
+444,GRACE,35,seattle,eng,158391.44,2020-03-27,false,28.95,bad
+445,Eve,65,NYC,sales,74655.09,2020-11-16,true,65.38,EXCELLENT
+446,,66,NYC,ops,128781.18,2020-05-21,true,47.6,  good  
+447,Alice,28,LA,sales,53034.56,2020-05-12,false,63.62,  good  
+448,Bob,67,,sales,122431.1,2020-11-26,false,27.15,
+449, frank ,18,Chicago,hr,100039.07,2020-03-04,true,15.46,ok
+450,Bob,76,,eng,111518.1,2020-06-05,false,88.97,bad
+451,,70,LA,sales,146968.02,2020-04-05,true,42.48,
+452,heidi,20,NYC,eng,130839.95,2020-05-02,true,,  good  
+453,Dave,30,Chicago,sales,173796.46,2020-10-12,false,16.06, 
+454,Bob,55,seattle,sales,193924.85,2020-09-01,true,9.87, 
+455,heidi,55,MIAMI,sales,171906.17,2020-07-07,true,22.76,
+456,Bob,49,MIAMI,sales,36903.46,2020-02-13,false,45.69,EXCELLENT
+457,GRACE,72,,hr,189643.94,2020-01-22,false,67.21, 
+458,Bob,43,seattle,sales,187299.35,2020-02-12,true,33.86,
+459,GRACE,35,,ops,158571.5,2020-07-12,false,66.67,EXCELLENT
+460,Carol,24,  Boston ,sales,,2020-12-02,true,,ok
+461, frank ,57,,eng,160487.26,2020-04-10,true,49.79, 
+462,Alice,20,NYC,ops,174988.63,2020-01-02,true,55.67,bad
+463,Carol,26,  Boston ,eng,126705.39,2020-09-22,true,57.22,ok
+464,GRACE,55,seattle,ops,,2020-01-05,false,34.89,  good  
+465, frank ,45,Chicago,eng,142410.8,2020-11-10,true,8.49,
+466,,,MIAMI,eng,117509.17,2020-01-23,false,58.8,EXCELLENT
+467, frank ,69,MIAMI,ops,114444.34,2020-11-11,true,61.48,EXCELLENT
+468,Bob,52,Chicago,eng,98344.65,2020-12-03,true,84.42,bad
+469,heidi,40,MIAMI,eng,166701.54,2020-09-11,true,41.43, 
+470,Carol,58,,hr,66201.98,2020-12-15,false,93.72, 
+471,GRACE,64,seattle,hr,55116.43,2020-11-25,false,84.41,  good  
+472,GRACE,36,Chicago,sales,98997.21,2020-04-01,true,79.7,EXCELLENT
+473,GRACE,,LA,eng,73927.46,2020-11-18,true,,EXCELLENT
+474,Alice,23,Chicago,hr,182451.45,2020-02-13,true,84.28, 
+475,Bob,71,,ops,,2020-10-04,false,32.93,EXCELLENT
+476,Dave,31,LA,ops,104710.82,2020-10-02,false,53.35,  good  
+477,GRACE,33,,ops,110787.7,2020-05-01,true,96.68,  good  
+478,Dave,42,MIAMI,sales,50749.14,2020-08-13,true,90.98,bad
+479,Dave,73,  Boston ,sales,,2020-02-27,false,47.11,bad
+480,Bob,62,NYC,eng,153969.37,2020-06-15,true,,ok
+481,,30,Chicago,eng,56829.81,2020-11-25,true,84.7,bad
+482,Carol,61,Chicago,sales,44347.82,2020-07-13,true,22.45, 
+483,Dave,80,Chicago,sales,38463.1,2020-10-09,true,8.91,
+484,GRACE,77,MIAMI,sales,151305.83,2020-05-10,true,49.42,ok
+485,Eve,30,  Boston ,eng,79332.8,2020-10-15,true,36.96,
+486,heidi,38,  Boston ,sales,95194.23,2020-10-09,true,,bad
+487,heidi,56,,sales,,2020-09-20,false,30.25,
+488,Alice,34,  Boston ,hr,52426.32,2020-09-14,true,26.04,ok
+489,Eve,77,Chicago,ops,117885.36,2020-03-11,true,99.46,ok
+490,,27,LA,ops,57804.34,2020-02-16,true,44.15, 
+491,heidi,64,NYC,sales,177589.43,2020-03-24,true,82.26, 
+492,Alice,54,NYC,hr,145074.45,2020-01-10,true,98.13,bad
+493,Bob,,  Boston ,sales,111575.37,2020-05-20,true,0.58, 
+494, frank ,64,,sales,176757.4,2020-05-11,true,74.38, 
+495,GRACE,33,,eng,174898.79,2020-07-10,true,75.26,  good  
+496,GRACE,76,MIAMI,ops,143138.45,2020-09-07,false,44.54,bad
+497,GRACE,45,seattle,sales,,2020-06-15,true,22.42,ok
+498,Bob,45,,sales,197311.66,2020-05-27,true,52.31,  good  
+499,Alice,50,NYC,sales,126641.3,2020-05-19,true,,EXCELLENT
+500,Carol,20,MIAMI,eng,153096.1,2020-08-20,false,34.13,ok
+501,Bob,56,MIAMI,eng,33045.59,2020-01-06,true,47.71, 
+502,Eve,80,MIAMI,sales,144767.39,2020-02-05,true,1.39,  good  
+503,Dave,31,LA,hr,173155.25,2020-09-07,true,30.09,EXCELLENT
+504,Bob,27,  Boston ,hr,33336.72,2020-04-07,false,56.94,  good  
+505,Bob,63,  Boston ,sales,128372.42,2020-05-02,false,39.97, 
+506,heidi,21,  Boston ,eng,40796.8,2020-07-16,true,49.48,bad
+507,,36,  Boston ,sales,116298.11,2020-11-11,true,85.35,
+508,Eve,42,,sales,154879.39,2020-03-20,true,28.25,
+509,Dave,49,  Boston ,hr,81620.82,2020-01-01,false,88.09,ok
+510,Alice,39,seattle,eng,68096.26,2020-06-26,false,76.94, 
+511,Carol,73,MIAMI,eng,187527.46,2020-08-27,true,97.47, 
+512,Bob,20,LA,sales,184867.58,2020-05-23,false,76.2,  good  
+513, frank ,26,LA,hr,,2020-08-11,false,50.5,bad
+514,GRACE,60,,hr,163826.68,2020-07-14,false,89.81, 
+515, frank ,46,NYC,eng,,2020-06-13,true,43.41,  good  
+516,Carol,21,MIAMI,eng,195352.4,2020-11-23,true,87.35,bad
+517,Alice,75,LA,hr,139459.49,2020-10-26,true,65.2,EXCELLENT
+518,Eve,52,MIAMI,sales,118479.85,2020-04-03,true,55.18,
+519,Eve,67,  Boston ,eng,154437.65,2020-05-21,true,,  good  
+520,Alice,80,MIAMI,eng,151490.01,2020-11-18,true,23.38, 
+521,GRACE,33,seattle,ops,107232.63,2020-07-27,false,,ok
+522,,61,seattle,hr,178242.51,2020-11-14,false,68.9,EXCELLENT
+523,Carol,49,LA,eng,176756.18,2020-04-15,false,3.26, 
+524,Bob,44,Chicago,eng,118872.17,2020-05-12,false,,
+525,,75,Chicago,sales,113094.92,2020-06-03,true,41.76, 
+526, frank ,48,,sales,115809.86,2020-08-22,false,14.9,  good  
+527,GRACE,75,seattle,sales,181307.34,2020-11-03,true,70.72,bad
+528,Bob,23,seattle,eng,192739.78,2020-08-17,true,12.03,ok
+529,Eve,33,,hr,44390.15,2020-06-13,true,4.5,  good  
+530,Carol,73,  Boston ,eng,196563.64,2020-05-05,true,25.56,bad
+531,,79,NYC,ops,96289.75,2020-07-11,false,37.55,
+532,Dave,55,seattle,hr,191390.7,2020-06-15,true,40.71,EXCELLENT
+533,Alice,79,NYC,eng,140763.65,2020-10-14,false,8.39,ok
+534,Carol,28,seattle,eng,,2020-08-27,true,28.92,
+535,heidi,34,  Boston ,sales,66168.2,2020-05-02,true,73.92,
+536,Bob,64,Chicago,sales,133775.7,2020-06-22,false,63.52,EXCELLENT
+537, frank ,47,Chicago,sales,52733.38,2020-10-16,true,90.14,EXCELLENT
+538,heidi,52,MIAMI,eng,35261.08,2020-11-15,true,12.34,EXCELLENT
+539, frank ,71,MIAMI,eng,108657.73,2020-08-01,true,74.31,bad
+540,Eve,32,  Boston ,eng,77728.58,2020-12-20,true,0.71,
+541,Eve,49,LA,eng,144269.84,2020-03-03,true,,bad
+542,Dave,64,LA,eng,198631.73,2020-09-20,false,68.07,  good  
+543,Alice,38,  Boston ,sales,118110.2,2020-09-25,true,88.38,bad
+544,heidi,43,NYC,eng,198344.99,2020-12-14,true,91.7,bad
+545,,45,seattle,ops,172886.29,2020-08-08,false,83.25, 
+546,Bob,57,NYC,eng,51220.48,2020-01-13,false,89.01,
+547,,57,NYC,eng,125073.87,2020-07-13,true,61.73, 
+548,Alice,47,seattle,ops,140656.64,2020-01-15,true,32.82,
+549,Bob,71,seattle,eng,73568.64,2020-12-20,false,18.59,
+550,Eve,50,,eng,180487.72,2020-03-16,false,60.33,  good  
+551,,50,seattle,hr,88448.74,2020-11-07,true,34.16,EXCELLENT
+552, frank ,54,seattle,ops,57587.6,2020-01-16,true,92.0,ok
+553,Dave,65,,sales,93905.01,2020-01-12,true,,
+554,heidi,55,Chicago,eng,63850.89,2020-04-09,true,17.43,ok
+555,Alice,34,NYC,sales,94416.87,2020-02-11,true,30.51,bad
+556,GRACE,22,LA,sales,120534.3,2020-06-20,false,97.7,  good  
+557,Dave,36,Chicago,sales,165254.03,2020-09-19,false,20.92,EXCELLENT
+558,Bob,42,MIAMI,ops,114759.92,2020-06-23,false,52.55,EXCELLENT
+559,GRACE,68,NYC,sales,106853.61,2020-04-10,false,88.87,bad
+560,Bob,23,seattle,eng,36994.3,2020-06-14,false,46.76,EXCELLENT
+561,,46,MIAMI,eng,80068.03,2020-09-21,true,78.59,
+562,,30,MIAMI,ops,156685.93,2020-05-07,true,60.4, 
+563,Alice,36,,hr,169716.42,2020-01-16,true,51.26,ok
+564,Dave,65,LA,eng,158795.62,2020-08-11,true,31.31,EXCELLENT
+565,heidi,19,seattle,ops,,2020-11-27,false,33.98,EXCELLENT
+566,Eve,19,NYC,sales,196131.37,2020-10-21,true,91.38,EXCELLENT
+567,Dave,22,LA,ops,126817.55,2020-05-03,true,10.43,  good  
+568,,30,  Boston ,sales,79487.94,2020-08-02,false,51.85,EXCELLENT
+569,Bob,44,NYC,sales,52088.49,2020-07-27,true,66.48, 
+570,Dave,61,LA,sales,105774.37,2020-10-26,true,52.59,EXCELLENT
+571,Alice,36,  Boston ,sales,164698.95,2020-03-14,true,17.96,EXCELLENT
+572,Carol,24,NYC,sales,76541.97,2020-05-22,true,69.8,ok
+573,GRACE,53,Chicago,eng,115747.12,2020-07-15,true,25.28,
+574,heidi,65,LA,eng,72602.97,2020-03-11,true,74.87,
+575,Dave,46,,sales,,2020-02-06,false,12.42,
+576,Alice,27,LA,eng,181756.91,2020-08-23,true,83.65,  good  
+577,Eve,,,sales,187899.49,2020-04-07,true,,  good  
+578,Dave,22,NYC,sales,58540.09,2020-07-17,true,81.56,ok
+579,GRACE,25,NYC,sales,32549.08,2020-01-13,true,,bad
+580,,74,Chicago,hr,197127.42,2020-09-26,true,17.15, 
+581,GRACE,80,LA,sales,159491.77,2020-11-16,true,33.51, 
+582,Dave,63,LA,eng,82504.27,2020-04-20,true,5.99,bad
+583,GRACE,20,MIAMI,hr,155673.46,2020-05-11,true,,EXCELLENT
+584,Eve,32,Chicago,sales,121683.0,2020-11-08,true,69.63,EXCELLENT
+585,Carol,18,  Boston ,sales,38858.17,2020-04-05,true,17.37,ok
+586,Bob,47,MIAMI,hr,59994.04,2020-05-19,false,96.77,
+587, frank ,28,  Boston ,sales,103683.18,2020-08-01,false,42.74,bad
+588,Carol,29,  Boston ,ops,93774.97,2020-02-11,true,71.49,
+589, frank ,77,  Boston ,ops,95286.36,2020-10-03,false,88.5,  good  
+590,Carol,45,,sales,89258.38,2020-11-23,false,69.65,EXCELLENT
+591,Dave,76,MIAMI,eng,148570.14,2020-05-20,false,94.43,ok
+592,,67,MIAMI,hr,150031.86,2020-02-17,true,87.6,EXCELLENT
+593,Eve,52,  Boston ,sales,99973.53,2020-12-28,true,10.93,bad
+594,Eve,77,MIAMI,sales,,2020-02-25,true,41.78,bad
+595,Carol,29,LA,eng,191242.16,2020-04-06,true,5.9,ok
+596,GRACE,76,,eng,79831.35,2020-05-03,false,2.97,EXCELLENT
+597,,35,NYC,eng,46463.11,2020-01-13,true,52.01,bad
+598,heidi,56,Chicago,ops,199905.67,2020-06-22,false,,bad
+599,,73,MIAMI,sales,34365.67,2020-09-09,true,75.14,EXCELLENT
+600,heidi,60,MIAMI,ops,32827.15,2020-01-26,true,32.55, 
+601,Bob,78,  Boston ,sales,183884.47,2020-05-20,true,71.19, 
+602,Alice,68,,eng,197827.33,2020-08-04,false,66.26,ok
+603,Bob,,Chicago,ops,67463.93,2020-08-22,true,66.55,
+604, frank ,77,seattle,ops,94091.75,2020-12-24,false,65.39,EXCELLENT
+605,Dave,36,NYC,eng,189325.81,2020-02-19,false,12.74,EXCELLENT
+606,Alice,55,,hr,84339.31,2020-11-26,true,51.98,
+607,Alice,47,,sales,114971.55,2020-10-10,true,74.71,  good  
+608,Eve,62,,hr,137283.1,2020-05-23,false,5.88,ok
+609,Dave,77,MIAMI,sales,175652.4,2020-05-27,true,91.24,  good  
+610, frank ,48,,eng,119733.55,2020-12-07,true,85.63,ok
+611,Alice,63,MIAMI,sales,105120.24,2020-03-07,true,80.44,  good  
+612,Bob,72,  Boston ,sales,,2020-08-06,true,11.73,bad
+613,Carol,43,NYC,hr,81457.23,2020-03-21,true,37.54,  good  
+614,GRACE,59,NYC,eng,50748.77,2020-09-08,true,58.69,EXCELLENT
+615,Bob,29,MIAMI,ops,,2020-02-23,true,18.49,  good  
+616,,71,MIAMI,sales,51095.19,2020-11-04,true,86.2,  good  
+617, frank ,26,MIAMI,eng,73649.28,2020-02-04,true,29.86,ok
+618,Alice,20,seattle,ops,142056.79,2020-10-16,true,31.29,bad
+619,Dave,60,LA,sales,80950.57,2020-03-20,true,21.6,ok
+620,,34,MIAMI,hr,107531.52,2020-11-14,true,14.32,bad
+621,Dave,54,,sales,101346.7,2020-07-13,true,96.4,
+622,Bob,44,MIAMI,ops,162272.06,2020-04-09,true,9.79,ok
+623,Bob,25,MIAMI,eng,169628.35,2020-09-12,true,57.22,bad
+624,Alice,78,LA,sales,145228.02,2020-09-20,false,47.69,  good  
+625,Carol,27,MIAMI,sales,138662.89,2020-04-22,true,41.82,EXCELLENT
+626,heidi,35,seattle,sales,81881.86,2020-05-14,false,84.52,  good  
+627,Bob,21,Chicago,hr,,2020-07-22,true,93.24,EXCELLENT
+628,Bob,57,,sales,102246.41,2020-06-08,true,66.12, 
+629,Alice,79,,sales,59718.41,2020-03-17,false,95.25,EXCELLENT
+630,Bob,61,seattle,eng,79311.01,2020-05-07,true,73.8,ok
+631,Alice,75,  Boston ,eng,134640.14,2020-06-04,true,34.97,EXCELLENT
+632,Bob,30,seattle,hr,51053.25,2020-03-25,true,25.01,bad
+633,GRACE,52,NYC,sales,172690.77,2020-06-24,false,0.58,
+634,,43,Chicago,sales,143254.82,2020-11-09,true,42.11,ok
+635,GRACE,77,,eng,192805.36,2020-03-05,false,50.0,
+636, frank ,56,  Boston ,ops,112607.97,2020-04-20,true,72.92,bad
+637,Eve,33,  Boston ,sales,163061.88,2020-12-17,true,18.12, 
+638,Carol,26,Chicago,sales,102471.51,2020-02-28,true,38.04,ok
+639,GRACE,50,NYC,ops,91807.94,2020-12-14,true,,
+640, frank ,48,seattle,sales,72884.72,2020-06-10,true,, 
+641,Carol,65,MIAMI,eng,132801.35,2020-05-07,true,38.4,ok
+642,,79,MIAMI,sales,149792.21,2020-02-18,true,34.29,ok
+643,,30,MIAMI,eng,195771.45,2020-08-21,true,11.74,EXCELLENT
+644,Alice,35,LA,eng,40334.88,2020-04-24,false,49.5, 
+645,Carol,50,,eng,76154.01,2020-03-19,true,, 
+646,Eve,32,Chicago,sales,68068.01,2020-05-02,true,14.81,ok
+647,Alice,33,LA,eng,140269.74,2020-06-11,true,94.64,bad
+648,GRACE,36,NYC,eng,170068.4,2020-05-06,false,97.16,
+649,GRACE,34,MIAMI,sales,168864.0,2020-05-07,true,62.98,EXCELLENT
+650,Dave,45,  Boston ,sales,108096.32,2020-03-07,true,49.05,
+651,Carol,70,seattle,sales,42248.28,2020-11-13,true,72.43,  good  
+652,GRACE,25,,eng,52470.44,2020-05-05,true,59.96,  good  
+653,Bob,70,MIAMI,sales,111672.32,2020-08-27,true,30.74,
+654,Eve,,NYC,ops,47436.24,2020-07-05,true,,EXCELLENT
+655, frank ,32,MIAMI,sales,169873.43,2020-03-04,true,10.17,
+656, frank ,77,NYC,eng,55687.5,2020-06-20,true,67.94,bad
+657,Eve,24,  Boston ,ops,167822.3,2020-02-26,true,86.17,ok
+658,GRACE,68,  Boston ,eng,128233.29,2020-05-05,true,32.31,EXCELLENT
+659,heidi,62,seattle,ops,53497.62,2020-04-13,false,54.93,EXCELLENT
+660,Dave,55,seattle,sales,167919.65,2020-02-08,false,0.29,  good  
+661,heidi,76,Chicago,sales,80098.54,2020-09-14,true,21.07,
+662,Carol,19,  Boston ,sales,48021.67,2020-08-27,true,,
+663,,54,  Boston ,sales,109860.01,2020-09-23,false,47.02,EXCELLENT
+664,Alice,27,MIAMI,sales,,2020-07-22,false,55.42, 
+665,Dave,28,NYC,sales,156332.91,2020-01-08,false,18.37, 
+666,Bob,47,MIAMI,hr,58020.14,2020-11-14,true,26.99,bad
+667,,36,NYC,eng,31866.09,2020-04-18,true,,
+668,Alice,68,NYC,ops,31441.38,2020-05-13,true,19.49,bad
+669,Bob,75,NYC,sales,34026.5,2020-08-19,true,29.01,
+670,Bob,32,,sales,160700.37,2020-09-17,true,60.87,bad
+671,Carol,41,  Boston ,sales,161609.75,2020-04-20,true,7.5,
+672,Alice,73,,eng,114815.08,2020-03-10,true,6.82,
+673,Carol,47,  Boston ,hr,140549.65,2020-02-19,false,3.96,EXCELLENT
+674,Carol,50,Chicago,sales,100243.02,2020-11-02,true,,ok
+675,Alice,24,LA,eng,67918.72,2020-11-03,false,46.59,
+676,Carol,76,  Boston ,sales,,2020-06-20,false,21.26,  good  
+677,Alice,78,MIAMI,eng,35324.95,2020-07-02,false,78.96,
+678,Alice,61,Chicago,eng,54095.44,2020-02-10,true,45.14,ok
+679,Eve,21,  Boston ,ops,57970.66,2020-07-16,false,53.55,EXCELLENT
+680,GRACE,53,seattle,sales,143553.62,2020-06-22,true,74.28,
+681,heidi,49,NYC,sales,99085.73,2020-01-15,true,63.43,
+682,Dave,30,seattle,eng,94184.62,2020-04-22,true,95.51,
+683,Eve,73,  Boston ,hr,100389.13,2020-09-14,true,97.41,ok
+684, frank ,56,  Boston ,sales,147053.61,2020-05-23,true,93.79,  good  
+685,Bob,19,  Boston ,sales,157793.55,2020-02-21,false,50.34,bad
+686,Dave,47,NYC,hr,191593.75,2020-08-14,true,70.38,  good  
+687,Dave,35,Chicago,hr,,2020-07-02,true,2.62, 
+688, frank ,79,  Boston ,hr,62752.27,2020-01-26,true,42.91,EXCELLENT
+689,Carol,38,  Boston ,sales,166199.24,2020-11-19,false,84.3,bad
+690,Carol,31,NYC,sales,160905.48,2020-10-23,true,92.06,
+691,Carol,58,Chicago,sales,182644.57,2020-09-27,true,72.63,EXCELLENT
+692,Alice,77,NYC,eng,177379.64,2020-10-04,true,14.18,
+693,heidi,76,  Boston ,eng,100336.67,2020-11-03,true,68.73,bad
+694,heidi,29,LA,sales,,2020-06-12,false,99.49,  good  
+695,Eve,30,seattle,eng,159363.37,2020-06-04,true,2.95,  good  
+696,Carol,48,NYC,eng,140827.17,2020-08-14,true,94.63,bad
+697,Eve,24,,sales,164996.92,2020-08-14,false,42.37,bad
+698,GRACE,54,MIAMI,hr,,2020-09-09,true,40.98, 
+699,Alice,69,,sales,42348.86,2020-06-05,false,12.23,  good  
+700,Dave,68,LA,hr,78214.42,2020-04-04,true,27.8,  good  
+701,GRACE,45,Chicago,eng,166463.28,2020-05-14,true,12.41,bad
+702,Dave,,,eng,184979.33,2020-07-02,true,,
+703,Bob,44,Chicago,ops,98058.54,2020-06-16,true,4.71,EXCELLENT
+704,Bob,78,NYC,eng,53584.85,2020-12-24,false,22.63,bad
+705,Alice,73,,eng,,2020-06-23,true,79.16,ok
+706,heidi,38,,hr,138273.62,2020-09-17,true,57.79,bad
+707,heidi,34,MIAMI,eng,172042.16,2020-11-24,true,69.5,
+708,Alice,47,LA,ops,65472.45,2020-09-17,false,76.05,EXCELLENT
+709,Bob,32,  Boston ,eng,117288.89,2020-04-03,false,42.31, 
+710,Carol,24,LA,hr,,2020-11-17,false,35.2,
+711,GRACE,43,seattle,hr,,2020-11-13,true,92.8,ok
+712,Eve,49,NYC,sales,72320.52,2020-02-02,true,57.52,
+713,Dave,62,  Boston ,sales,154767.14,2020-05-16,true,17.1,bad
+714,Eve,24,MIAMI,sales,81905.11,2020-04-06,false,68.14,bad
+715,Carol,60,Chicago,ops,179813.78,2020-01-20,false,96.95,EXCELLENT
+716,heidi,,MIAMI,sales,119295.76,2020-03-25,true,10.0,bad
+717, frank ,34,Chicago,eng,170717.41,2020-06-17,true,85.7, 
+718,Eve,64,LA,sales,142092.38,2020-08-01,true,57.76,EXCELLENT
+719,Bob,79,NYC,sales,145396.26,2020-08-17,true,26.53,bad
+720,GRACE,35,NYC,sales,88356.66,2020-07-26,false,56.67,bad
+721,Alice,61,MIAMI,ops,136045.17,2020-05-16,false,6.46,
+722,Eve,25,Chicago,ops,,2020-05-05,false,87.87, 
+723,Carol,63,MIAMI,eng,186104.17,2020-01-16,false,24.87,EXCELLENT
+724,Bob,76,Chicago,hr,145416.95,2020-10-05,true,76.77,EXCELLENT
+725,Eve,37,MIAMI,sales,93914.21,2020-07-04,true,52.66, 
+726, frank ,45,  Boston ,eng,34491.76,2020-02-25,true,61.52,ok
+727, frank ,52,Chicago,hr,51409.09,2020-08-26,true,,  good  
+728,Bob,24,seattle,ops,176933.4,2020-10-22,true,,ok
+729,heidi,75,,sales,82851.44,2020-01-26,false,62.37,
+730,Bob,33,  Boston ,eng,,2020-02-10,false,48.37,ok
+731,Eve,61,MIAMI,hr,,2020-03-27,true,65.75, 
+732,heidi,60,seattle,sales,76780.83,2020-02-15,false,81.35,bad
+733,,,MIAMI,eng,105561.5,2020-06-05,false,88.24,  good  
+734, frank ,73,Chicago,eng,,2020-11-05,false,65.59,EXCELLENT
+735,Carol,66,  Boston ,sales,112236.59,2020-10-22,true,57.6, 
+736, frank ,55,seattle,eng,37637.95,2020-03-08,true,66.53,EXCELLENT
+737,Dave,69,,sales,153787.74,2020-07-03,true,61.19,  good  
+738, frank ,,LA,sales,106416.64,2020-11-19,true,19.97,EXCELLENT
+739,Dave,28,seattle,sales,,2020-11-04,true,3.32,  good  
+740,GRACE,73,LA,sales,139179.5,2020-04-19,false,50.09, 
+741,Bob,58,NYC,sales,163005.85,2020-02-16,true,5.15,  good  
+742,Eve,34,Chicago,sales,,2020-10-08,true,93.18,EXCELLENT
+743,Bob,77,Chicago,eng,87467.69,2020-06-25,true,13.93,bad
+744,Alice,22,seattle,sales,171950.59,2020-06-03,false,59.81,  good  
+745,heidi,35,NYC,eng,68291.66,2020-08-10,true,,ok
+746,GRACE,,  Boston ,hr,148224.89,2020-07-18,true,11.56, 
+747, frank ,39,NYC,eng,130064.97,2020-12-25,true,56.8,  good  
+748,Dave,22,  Boston ,eng,83401.4,2020-04-10,true,60.61,  good  
+749,Bob,52,MIAMI,ops,182598.83,2020-08-23,false,94.14,bad
+750,Dave,35,seattle,eng,88928.03,2020-10-16,false,7.84, 
+751,Dave,64,LA,sales,148718.13,2020-08-04,true,,bad
+752,Eve,23,,hr,33204.24,2020-08-02,true,20.57,EXCELLENT
+753,,66,NYC,ops,186858.78,2020-10-07,true,34.09,EXCELLENT
+754,Alice,53,MIAMI,ops,175947.4,2020-08-14,true,71.92,bad
+755,GRACE,77,NYC,sales,,2020-04-25,true,29.58,  good  
+756, frank ,34,,eng,51132.09,2020-06-27,false,84.76,  good  
+757,,40,,hr,39959.42,2020-05-20,true,,ok
+758,Eve,49,MIAMI,eng,141516.29,2020-11-02,true,68.44, 
+759,,63,Chicago,ops,,2020-04-12,true,7.75,
+760,Dave,41,MIAMI,sales,102500.81,2020-01-11,true,78.82,EXCELLENT
+761, frank ,80,NYC,eng,79448.35,2020-10-01,true,60.9, 
+762, frank ,42,NYC,sales,94785.24,2020-02-03,true,56.54, 
+763,Bob,51,seattle,eng,118457.12,2020-04-27,true,29.31,ok
+764, frank ,38,NYC,hr,154575.72,2020-06-03,false,56.05,bad
+765,Dave,44,,sales,187371.88,2020-07-22,true,66.59,bad
+766,Bob,44,LA,sales,179845.01,2020-03-15,true,16.68, 
+767,heidi,26,,sales,,2020-09-28,true,91.86,
+768,Dave,25,,eng,133488.76,2020-12-02,true,73.87,EXCELLENT
+769,heidi,45,  Boston ,sales,61186.63,2020-09-03,true,89.56,bad
+770,heidi,46,MIAMI,eng,69484.8,2020-01-19,true,89.73,EXCELLENT
+771,GRACE,29,NYC,sales,180005.31,2020-07-17,false,57.51,  good  
+772,Carol,35,LA,ops,189664.83,2020-10-25,true,92.45,
+773,,,seattle,sales,31133.07,2020-01-12,true,28.18,EXCELLENT
+774,Carol,36,MIAMI,eng,105548.86,2020-05-03,true,99.31,  good  
+775,Bob,32,Chicago,ops,76938.37,2020-09-22,true,70.68,  good  
+776, frank ,53,MIAMI,sales,136638.46,2020-10-13,true,67.33,ok
+777,Carol,36,MIAMI,eng,175716.66,2020-01-14,true,49.07,
+778,Eve,58,MIAMI,eng,141679.96,2020-05-27,true,87.5,EXCELLENT
+779,GRACE,52,NYC,ops,101330.98,2020-04-22,false,11.58,bad
+780, frank ,63,  Boston ,hr,132179.99,2020-01-10,false,50.75,
+781, frank ,38,,hr,,2020-08-24,true,33.98,bad
+782,Dave,28,,eng,133827.74,2020-09-01,true,2.11,bad
+783,Bob,51,seattle,sales,172485.34,2020-12-08,false,80.13,bad
+784,Dave,20,,eng,115254.88,2020-01-06,false,30.15,
+785,Bob,42,LA,ops,,2020-09-24,true,76.24,  good  
+786,Carol,55,LA,ops,163411.2,2020-12-01,false,27.4,bad
+787,heidi,45,  Boston ,hr,78351.91,2020-09-08,false,1.72,EXCELLENT
+788,Bob,54,  Boston ,hr,92869.68,2020-11-10,false,14.38,
+789,Carol,78,LA,hr,134803.04,2020-12-27,true,,EXCELLENT
+790,Eve,71,Chicago,eng,,2020-12-07,true,79.47,bad
+791,Dave,63,seattle,sales,43843.83,2020-12-03,false,, 
+792,Carol,73,NYC,hr,59022.75,2020-08-05,true,87.42,  good  
+793,GRACE,64,MIAMI,ops,134567.08,2020-11-06,true,29.02, 
+794, frank ,34,LA,sales,152422.14,2020-03-06,true,71.51,bad
+795,Carol,,MIAMI,sales,45954.13,2020-02-02,true,46.87,bad
+796,Dave,18,Chicago,hr,129359.63,2020-10-25,false,93.43,
+797,Carol,31,Chicago,sales,165470.36,2020-07-11,true,77.2,bad
+798,heidi,18,LA,eng,54903.58,2020-01-11,true,, 
+799,GRACE,38,,eng,96851.93,2020-12-16,false,31.18,
+800,Dave,78,Chicago,hr,125282.6,2020-05-22,true,55.79,bad
+801, frank ,67,MIAMI,eng,125164.98,2020-04-13,false,17.9,  good  
+802, frank ,18,Chicago,ops,185687.21,2020-01-20,false,3.35,EXCELLENT
+803,Eve,21,,sales,187687.72,2020-11-15,false,17.38, 
+804,Alice,57,LA,sales,178055.25,2020-07-27,true,5.6,  good  
+805,Eve,30,MIAMI,sales,174199.1,2020-12-06,true,72.21,  good  
+806,GRACE,60,NYC,eng,55077.37,2020-03-15,true,27.55, 
+807,Alice,53,Chicago,sales,44636.19,2020-02-04,true,18.25,bad
+808,Alice,,MIAMI,eng,179123.73,2020-05-27,true,64.23,ok
+809,Carol,42,LA,eng,83641.97,2020-04-09,true,17.71,EXCELLENT
+810,heidi,41,MIAMI,sales,146796.78,2020-10-13,true,53.79,EXCELLENT
+811,Eve,62,seattle,ops,45428.78,2020-05-07,false,26.08, 
+812,Carol,47,Chicago,sales,,2020-12-04,true,35.89,ok
+813, frank ,75,Chicago,hr,122952.28,2020-08-26,true,45.64,EXCELLENT
+814,heidi,34,seattle,sales,,2020-04-25,true,10.79,bad
+815,GRACE,28,Chicago,sales,190283.88,2020-10-25,true,12.99,  good  
+816,Eve,27,  Boston ,hr,30143.35,2020-03-10,false,8.04,ok
+817,Dave,53,Chicago,sales,88601.02,2020-11-13,true,21.25,EXCELLENT
+818,Dave,24,Chicago,sales,97980.21,2020-05-27,true,73.04,EXCELLENT
+819, frank ,65,NYC,eng,60287.21,2020-06-11,true,82.32,EXCELLENT
+820,Dave,,Chicago,ops,95291.31,2020-03-10,false,38.68,  good  
+821,GRACE,43,,eng,88868.77,2020-11-28,false,,
+822,GRACE,18,MIAMI,eng,81502.27,2020-11-04,true,80.71, 
+823,heidi,72,Chicago,sales,196724.87,2020-07-28,true,, 
+824,heidi,47,NYC,hr,92407.7,2020-11-12,false,42.57,  good  
+825,Carol,,Chicago,eng,131282.41,2020-01-18,true,39.62,
+826,Carol,45,Chicago,sales,134930.99,2020-12-27,true,,bad
+827,Carol,64,NYC,sales,43390.03,2020-12-10,false,40.07,bad
+828,Bob,45,,ops,199136.13,2020-09-28,true,, 
+829,GRACE,62,Chicago,eng,132785.84,2020-11-10,false,0.51,EXCELLENT
+830,Eve,56,MIAMI,sales,68220.21,2020-04-03,true,28.78,EXCELLENT
+831, frank ,48,NYC,ops,88882.27,2020-08-28,true,49.9,ok
+832,Eve,60,NYC,eng,,2020-12-17,false,30.4,EXCELLENT
+833,Alice,55,Chicago,hr,,2020-05-18,true,49.08,
+834,Bob,31,NYC,sales,177031.86,2020-12-13,true,40.85,EXCELLENT
+835,Eve,41,MIAMI,sales,159498.03,2020-09-18,false,22.51,EXCELLENT
+836,heidi,73,Chicago,ops,159698.93,2020-11-04,false,58.02,EXCELLENT
+837,Alice,26,seattle,eng,126999.4,2020-01-11,true,24.99,EXCELLENT
+838,,56,MIAMI,eng,176784.51,2020-03-15,false,72.31,EXCELLENT
+839,Dave,36,NYC,hr,108062.8,2020-08-08,true,97.28,  good  
+840, frank ,76,  Boston ,eng,,2020-11-14,true,99.55,  good  
+841,Eve,52,,eng,151509.92,2020-12-02,false,81.17,  good  
+842,heidi,25,,eng,158108.24,2020-03-12,false,65.65,ok
+843,Dave,39,NYC,sales,113568.08,2020-05-11,false,68.92,EXCELLENT
+844,Eve,66,seattle,sales,179629.0,2020-12-10,false,94.48,bad
+845,heidi,27,MIAMI,eng,79696.59,2020-11-08,true,85.09,ok
+846,Eve,50,seattle,eng,183000.68,2020-11-05,true,85.26,bad
+847,heidi,73,LA,hr,32419.54,2020-06-08,false,20.64, 
+848,Bob,40,seattle,eng,172796.11,2020-09-08,true,20.25,EXCELLENT
+849, frank ,35,seattle,eng,178344.65,2020-01-15,true,52.29,ok
+850,Dave,63,NYC,ops,,2020-04-24,true,90.61,
+851,Dave,66,  Boston ,eng,84205.92,2020-04-16,true,44.19,  good  
+852,Dave,37,seattle,eng,152396.85,2020-11-07,true,80.58,EXCELLENT
+853,Eve,56,MIAMI,eng,112157.54,2020-11-10,false,86.73,bad
+854,Eve,25,LA,ops,181872.42,2020-08-06,true,6.56,
+855,heidi,61,LA,eng,159684.95,2020-09-10,false,76.64,bad
+856,Dave,27,LA,sales,174900.74,2020-03-11,true,98.12,EXCELLENT
+857,Eve,34,,ops,54647.71,2020-06-27,true,31.53, 
+858,,78,  Boston ,sales,195747.58,2020-01-27,true,20.22,bad
+859,,45,Chicago,sales,63906.86,2020-09-15,false,10.68,bad
+860,heidi,,MIAMI,sales,112797.03,2020-10-19,false,,bad
+861, frank ,36,LA,eng,85172.74,2020-07-27,true,87.4, 
+862,Bob,38,,eng,120274.67,2020-01-05,true,87.07,bad
+863, frank ,46,LA,hr,68705.99,2020-04-22,true,25.9,
+864,GRACE,69,NYC,eng,185206.97,2020-01-19,false,99.57,bad
+865,heidi,39,MIAMI,eng,195618.68,2020-09-06,true,84.63,EXCELLENT
+866,Dave,67,,hr,181190.48,2020-03-21,false,7.3,bad
+867,GRACE,43,NYC,hr,33208.18,2020-07-05,false,85.56,bad
+868,Dave,54,MIAMI,sales,62104.05,2020-05-06,true,2.62,  good  
+869, frank ,38,LA,sales,81498.02,2020-05-08,true,,
+870,,73,MIAMI,eng,105958.11,2020-04-25,false,59.02,ok
+871,Bob,31,  Boston ,ops,157446.04,2020-04-07,true,79.98,bad
+872,,42,  Boston ,eng,90295.79,2020-02-14,true,30.07,  good  
+873,GRACE,19,Chicago,ops,37712.81,2020-03-19,true,12.79,EXCELLENT
+874,Alice,31,MIAMI,eng,100528.98,2020-03-06,true,96.53,ok
+875,Bob,19,Chicago,ops,184526.74,2020-06-01,true,33.16,  good  
+876,Carol,20,,eng,58855.84,2020-06-08,true,,EXCELLENT
+877,GRACE,52,,sales,30122.68,2020-05-05,false,65.64, 
+878,Bob,65,seattle,sales,117504.79,2020-03-08,true,8.22,EXCELLENT
+879,Bob,34,MIAMI,sales,195572.65,2020-09-17,true,98.76,ok
+880, frank ,55,,hr,137419.64,2020-03-01,true,63.46,ok
+881,,48,Chicago,eng,98961.67,2020-08-20,false,54.59,bad
+882, frank ,75,Chicago,hr,161241.32,2020-02-22,false,76.33,bad
+883,Alice,26,  Boston ,eng,123579.01,2020-06-10,false,43.62,  good  
+884,Carol,78,seattle,sales,,2020-12-24,false,52.56, 
+885,Alice,41,MIAMI,eng,58348.09,2020-11-06,true,63.43,ok
+886,GRACE,,  Boston ,eng,195241.51,2020-08-11,true,72.15,  good  
+887,Eve,64,NYC,hr,53851.56,2020-03-25,true,39.12,EXCELLENT
+888,Dave,40,Chicago,hr,50990.14,2020-11-05,true,44.34,
+889,Bob,51,MIAMI,sales,142271.64,2020-02-18,true,61.0,bad
+890,Alice,75,MIAMI,eng,58637.52,2020-08-25,false,22.46, 
+891, frank ,72,,hr,101684.6,2020-05-27,true,73.24, 
+892,Eve,,MIAMI,sales,129583.3,2020-07-22,false,10.4,EXCELLENT
+893,GRACE,73,  Boston ,eng,130358.32,2020-02-19,true,11.75,bad
+894,GRACE,63,Chicago,hr,174879.62,2020-09-02,false,81.32,EXCELLENT
+895,Alice,,Chicago,hr,166322.19,2020-05-12,true,34.4,ok
+896,Alice,62,Chicago,sales,65594.77,2020-09-21,false,74.07,ok
+897,Bob,57,,sales,83810.8,2020-12-03,true,40.61,ok
+898,Dave,63,Chicago,ops,158311.04,2020-06-01,true,18.98, 
+899,Eve,52,seattle,sales,45871.82,2020-11-13,false,14.58,bad
+900,GRACE,79,,eng,195026.7,2020-04-15,true,24.59,
+901,Dave,80,LA,sales,54714.04,2020-01-28,true,48.33, 
+902,Dave,72,  Boston ,hr,156954.77,2020-06-26,false,43.13,ok
+903,,62,,sales,71972.21,2020-03-04,true,70.84,  good  
+904,Dave,63,seattle,sales,109098.69,2020-01-15,true,43.79,  good  
+905,,46,NYC,hr,177488.12,2020-11-12,true,95.47,bad
+906,Alice,49,,hr,66584.7,2020-09-23,true,30.47, 
+907,Carol,80,Chicago,eng,39005.06,2020-10-04,true,61.39,ok
+908,Dave,67,LA,eng,140399.19,2020-02-11,true,9.42,EXCELLENT
+909,GRACE,26,LA,ops,60159.86,2020-05-16,true,18.46,ok
+910,Bob,66,Chicago,eng,40353.15,2020-11-12,true,16.85,
+911, frank ,19,seattle,eng,192470.99,2020-10-16,true,53.52,  good  
+912,Carol,54,  Boston ,sales,116245.88,2020-08-01,true,3.88,  good  
+913,Eve,24,LA,sales,183039.2,2020-10-05,true,92.0, 
+914,heidi,60,Chicago,sales,70706.73,2020-04-26,false,,EXCELLENT
+915,Bob,23,Chicago,eng,127764.75,2020-07-25,true,64.32,ok
+916,Dave,58,  Boston ,hr,34051.81,2020-09-16,true,38.88,bad
+917,Alice,20,NYC,eng,157134.74,2020-03-21,false,73.93,  good  
+918,GRACE,79,,hr,155551.81,2020-03-17,false,,
+919,Carol,63,MIAMI,sales,127094.71,2020-01-13,true,90.03,
+920,Dave,76,LA,sales,93203.24,2020-01-05,true,59.88,bad
+921,GRACE,63,MIAMI,sales,155227.71,2020-12-01,false,82.36,ok
+922,heidi,18,  Boston ,hr,51911.0,2020-02-21,true,11.53,
+923, frank ,65,MIAMI,sales,97694.77,2020-05-28,true,26.15,EXCELLENT
+924,Dave,53,LA,eng,109722.69,2020-04-02,false,18.45,  good  
+925, frank ,27,,eng,160354.33,2020-04-24,false,,ok
+926,Eve,40,MIAMI,hr,56026.58,2020-02-08,true,62.72,
+927,,33,Chicago,sales,123010.97,2020-02-22,true,40.99, 
+928, frank ,27,MIAMI,hr,,2020-07-25,true,11.96,  good  
+929,,70,seattle,ops,146553.7,2020-12-08,true,49.06,EXCELLENT
+930,Carol,74,LA,sales,59640.04,2020-05-06,false,74.0,
+931,heidi,74,LA,sales,172823.01,2020-07-14,false,46.06,EXCELLENT
+932, frank ,43,seattle,sales,151140.28,2020-12-22,true,36.34,EXCELLENT
+933,Eve,27,seattle,ops,183794.93,2020-10-14,true,19.94,ok
+934,GRACE,,LA,sales,59297.93,2020-11-19,true,64.12,ok
+935, frank ,73,,ops,133760.87,2020-09-24,true,87.59,
+936,Alice,73,,ops,64511.2,2020-04-10,true,36.29, 
+937,heidi,63,Chicago,eng,57168.11,2020-03-14,true,53.23,ok
+938,heidi,35,LA,sales,190718.31,2020-02-25,true,13.56,EXCELLENT
+939,Alice,70,  Boston ,sales,,2020-08-22,true,34.38,  good  
+940,Bob,57,  Boston ,eng,198792.46,2020-11-07,true,32.07,  good  
+941,,75,LA,ops,62643.93,2020-09-01,false,31.86,ok
+942,Eve,45,Chicago,sales,,2020-09-02,true,87.2,  good  
+943,Alice,30,  Boston ,sales,144223.67,2020-06-12,true,85.36,EXCELLENT
+944,Carol,64,LA,ops,44162.04,2020-11-03,true,91.33,
+945,Carol,24,LA,sales,127224.5,2020-02-28,true,,bad
+946,Bob,58,  Boston ,ops,163642.38,2020-02-02,true,13.87,  good  
+947,,68,LA,eng,95773.16,2020-04-16,true,70.82,ok
+948,Alice,,LA,ops,54461.77,2020-04-23,true,70.29,ok
+949,Dave,58,Chicago,eng,138901.15,2020-05-27,false,73.54,bad
+950,,22,MIAMI,hr,43591.77,2020-12-15,true,97.72,bad
+951, frank ,56,NYC,sales,172753.28,2020-12-26,false,37.04,EXCELLENT
+952,Dave,,Chicago,hr,85142.52,2020-07-15,false,45.22,EXCELLENT
+953,Alice,68,,hr,92170.71,2020-11-06,true,59.29,
+954,heidi,39,  Boston ,ops,171062.29,2020-05-08,true,48.65,EXCELLENT
+955,Carol,60,NYC,ops,150024.1,2020-03-08,true,94.33,EXCELLENT
+956,Eve,39,MIAMI,eng,50714.06,2020-05-11,true,37.34,ok
+957,,46,LA,ops,147007.9,2020-06-21,false,78.68, 
+958,Dave,79,MIAMI,sales,150377.83,2020-04-16,true,, 
+959,GRACE,57,seattle,eng,183073.19,2020-12-09,true,44.95,bad
+960, frank ,21,LA,ops,90548.69,2020-09-05,false,95.67,bad
+961,Dave,59,seattle,ops,154681.39,2020-04-17,true,28.25,EXCELLENT
+962,Alice,31,NYC,sales,,2020-08-25,true,44.67,ok
+963, frank ,35,LA,hr,78409.67,2020-06-01,true,5.24,EXCELLENT
+964, frank ,42,MIAMI,ops,97241.41,2020-01-21,false,32.4,  good  
+965,Alice,63,NYC,sales,55766.89,2020-12-08,true,75.47,
+966, frank ,49,NYC,sales,164253.88,2020-09-27,true,81.44,  good  
+967,Eve,21,seattle,sales,173291.84,2020-01-02,true,75.85,ok
+968, frank ,58,NYC,ops,113678.63,2020-12-14,true,6.8,  good  
+969,,62,Chicago,sales,97520.85,2020-01-21,true,62.28,bad
+970,Carol,66,Chicago,ops,96747.51,2020-08-01,false,60.34, 
+971,Dave,20,NYC,sales,64024.25,2020-12-10,true,67.42,bad
+972,Alice,32,,eng,,2020-03-28,false,20.64,EXCELLENT
+973,heidi,56,  Boston ,eng,78508.22,2020-04-03,true,,  good  
+974,Alice,,  Boston ,eng,,2020-06-07,true,19.08,
+975,GRACE,37,NYC,ops,107677.7,2020-04-04,true,74.43,  good  
+976,heidi,25,LA,eng,148136.16,2020-01-23,true,47.97,ok
+977,GRACE,,  Boston ,hr,,2020-01-22,true,95.94,bad
+978,Dave,19,,sales,,2020-11-02,true,83.54,EXCELLENT
+979,Alice,23,  Boston ,eng,57862.1,2020-06-24,true,54.08,bad
+980,GRACE,80,Chicago,sales,157782.07,2020-09-14,false,96.14,bad
+981, frank ,59,,sales,,2020-09-28,true,14.51,ok
+982,Carol,68,MIAMI,hr,179722.91,2020-09-02,true,, 
+983,Carol,61,Chicago,ops,154415.3,2020-09-13,true,65.69, 
+984,GRACE,24,MIAMI,sales,182189.84,2020-01-26,true,79.99,  good  
+985,Eve,43,LA,eng,191763.6,2020-01-01,false,12.11,
+986,heidi,45,MIAMI,sales,131585.35,2020-06-07,false,42.85,EXCELLENT
+987,Alice,,Chicago,ops,149107.36,2020-07-25,true,76.98, 
+988, frank ,61,NYC,hr,,2020-05-18,true,8.3,  good  
+989, frank ,80,Chicago,sales,175289.17,2020-07-04,true,68.38,  good  
+990,,29,MIAMI,eng,,2020-10-04,true,51.67,EXCELLENT
+991,,56,NYC,eng,63850.92,2020-01-13,true,80.68,
+992,Carol,73,,sales,105593.29,2020-02-04,true,13.92, 
+993,heidi,68,NYC,sales,92609.01,2020-07-16,true,27.89,
+994,Bob,78,  Boston ,sales,184124.76,2020-02-01,true,8.64,ok
+995, frank ,48,,eng,100253.48,2020-04-07,true,30.03,
+996,Alice,18,MIAMI,eng,31505.77,2020-03-11,true,86.06,ok
+997,heidi,24,seattle,eng,,2020-11-05,true,14.54,EXCELLENT
+998,Bob,33,  Boston ,ops,189393.45,2020-07-02,false,4.29,
+999, frank ,56,LA,sales,111492.19,2020-09-14,true,87.19,ok
+1000,Eve,22,NYC,eng,44423.25,2020-03-25,true,3.99,bad
+827,Carol,64,NYC,sales,43390.03,2020-12-10,false,40.07,bad
+940,Bob,57,  Boston ,eng,198792.46,2020-11-07,true,32.07,  good  
+350, frank ,64,NYC,sales,191319.96,2020-05-01,false,69.38,EXCELLENT
+311, frank ,24,NYC,sales,,2020-09-02,false,37.12, 
+857,Eve,34,,ops,54647.71,2020-06-27,true,31.53, 
+549,Bob,71,seattle,eng,73568.64,2020-12-20,false,18.59,
+620,,34,MIAMI,hr,107531.52,2020-11-14,true,14.32,bad
+335,Alice,50,LA,eng,175660.98,2020-04-11,true,6.33,EXCELLENT
+942,Eve,45,Chicago,sales,,2020-09-02,true,87.2,  good  
+316, frank ,37,,hr,46825.72,2020-04-27,false,47.65,EXCELLENT
+876,Carol,20,,eng,58855.84,2020-06-08,true,,EXCELLENT
+972,Alice,32,,eng,,2020-03-28,false,20.64,EXCELLENT
+482,Carol,61,Chicago,sales,44347.82,2020-07-13,true,22.45, 
+524,Bob,44,Chicago,eng,118872.17,2020-05-12,false,,
+500,Carol,20,MIAMI,eng,153096.1,2020-08-20,false,34.13,ok
+396,Bob,57,  Boston ,sales,,2020-11-18,true,,bad
+776, frank ,53,MIAMI,sales,136638.46,2020-10-13,true,67.33,ok
+893,GRACE,73,  Boston ,eng,130358.32,2020-02-19,true,11.75,bad
+860,heidi,,MIAMI,sales,112797.03,2020-10-19,false,,bad
+705,Alice,73,,eng,,2020-06-23,true,79.16,ok
+604, frank ,77,seattle,ops,94091.75,2020-12-24,false,65.39,EXCELLENT
+712,Eve,49,NYC,sales,72320.52,2020-02-02,true,57.52,
+574,heidi,65,LA,eng,72602.97,2020-03-11,true,74.87,
+946,Bob,58,  Boston ,ops,163642.38,2020-02-02,true,13.87,  good  
+699,Alice,69,,sales,42348.86,2020-06-05,false,12.23,  good  
+620,,34,MIAMI,hr,107531.52,2020-11-14,true,14.32,bad
+614,GRACE,59,NYC,eng,50748.77,2020-09-08,true,58.69,EXCELLENT
+677,Alice,78,MIAMI,eng,35324.95,2020-07-02,false,78.96,
+805,Eve,30,MIAMI,sales,174199.1,2020-12-06,true,72.21,  good  
+588,Carol,29,  Boston ,ops,93774.97,2020-02-11,true,71.49,
+141, frank ,21,  Boston ,hr,146632.52,2020-12-25,false,69.03,bad
+481,,30,Chicago,eng,56829.81,2020-11-25,true,84.7,bad
+346,Alice,58,Chicago,ops,121788.05,2020-09-23,true,15.32,EXCELLENT
+94,Bob,50,seattle,sales,182299.05,2020-10-21,true,32.15,ok
+709,Bob,32,  Boston ,eng,117288.89,2020-04-03,false,42.31, 
+502,Eve,80,MIAMI,sales,144767.39,2020-02-05,true,1.39,  good  
+999, frank ,56,LA,sales,111492.19,2020-09-14,true,87.19,ok
+351, frank ,52,seattle,ops,123296.01,2020-03-23,true,66.83,
+546,Bob,57,NYC,eng,51220.48,2020-01-13,false,89.01,
+530,Carol,73,  Boston ,eng,196563.64,2020-05-05,true,25.56,bad
+632,Bob,30,seattle,hr,51053.25,2020-03-25,true,25.01,bad
+647,Alice,33,LA,eng,140269.74,2020-06-11,true,94.64,bad
+65,Bob,61,LA,hr,196317.41,2020-12-28,true,44.37,
+258,heidi,61,seattle,ops,133930.93,2020-12-05,false,92.04,EXCELLENT
+645,Carol,50,,eng,76154.01,2020-03-19,true,, 
+275, frank ,79,NYC,sales,100708.31,2020-02-12,true,88.34,bad
+957,,46,LA,ops,147007.9,2020-06-21,false,78.68, 
+278,Bob,28,,eng,136578.62,2020-11-25,true,86.5,  good  
+896,Alice,62,Chicago,sales,65594.77,2020-09-21,false,74.07,ok
+296,Carol,50,MIAMI,hr,,2020-07-13,true,10.86, 

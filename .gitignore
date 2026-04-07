@@ -137,3 +137,21 @@ dist
 # Vite logs files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+backend/.venv/
+backend/dist/
+backend/build/
+.pytest_cache/
+
+# Electron
+mvp-electron/dist-electron/
+mvp-electron/release/
+mvp-electron/.tsbuild/
+
+# DataForge runtime data (local storage backend)
+.dataforge/
