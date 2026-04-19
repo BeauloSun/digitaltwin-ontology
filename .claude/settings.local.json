@@ -13,7 +13,14 @@
       "Bash(backend/.venv/Scripts/python.exe backend/tests/smoke_test.py)",
       "Bash(npm install:*)",
       "Bash(npm run:*)",
-      "Bash(node_modules/.bin/electron --version)"
+      "Bash(node_modules/.bin/electron --version)",
+      "Read(//e/e/DOC/Learning/manju-frontend/magnificent-frontend/**)",
+      "Bash(rm -f src/app.jsx src/auth.jsx src/canvas.jsx src/landing.jsx src/workspace.jsx)",
+      "Bash(cp -r magnificent-frontend/src .)",
+      "Bash(cp -r magnificent-frontend/dist .)",
+      "Bash(rmdir magnificent-frontend *)",
+      "Bash(rm -rf magnificent-frontend)",
+      "Bash(cmd.exe //c \"rmdir E:\\\\DOC\\\\Learning\\\\manju-frontend\\\\magnificent-frontend\")"
     ]
   }
 }
