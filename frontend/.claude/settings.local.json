@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm --version)",
+      "Bash(mkdir -p backend/src/dataforge_engine/routes backend/src/dataforge_engine/engine backend/src/dataforge_engine/storage backend/tests backend/sample_data)",
+      "Bash(python -m venv backend/.venv)",
+      "Bash(backend/.venv/Scripts/python.exe -m pip install --upgrade pip --quiet)",
+      "Bash(backend/.venv/Scripts/python.exe -m pip install fastapi \"uvicorn[standard]\" polars pydantic python-multipart \"openpyxl\" \"fastexcel\" --quiet)",
+      "Bash(backend/.venv/Scripts/python.exe -c \"import fastapi, polars, pydantic, uvicorn; print\\(''fastapi'', fastapi.__version__\\); print\\(''polars'', polars.__version__\\); print\\(''pydantic'', pydantic.VERSION\\); print\\(''uvicorn'', uvicorn.__version__\\)\")",
+      "Bash(backend/.venv/Scripts/python.exe -m pip install -e backend --quiet)",
+      "Bash(backend/.venv/Scripts/python.exe backend/sample_data/generate.py)",
+      "Bash(backend/.venv/Scripts/python.exe -m pip install httpx --quiet)",
+      "Bash(backend/.venv/Scripts/python.exe backend/tests/smoke_test.py)",
+      "Bash(npm install:*)",
+      "Bash(npm run:*)",
+      "Bash(node_modules/.bin/electron --version)",
+      "Read(//e/e/DOC/Learning/manju-frontend/magnificent-frontend/**)",
+      "Bash(rm -f src/app.jsx src/auth.jsx src/canvas.jsx src/landing.jsx src/workspace.jsx)",
+      "Bash(cp -r magnificent-frontend/src .)",
+      "Bash(cp -r magnificent-frontend/dist .)",
+      "Bash(rmdir magnificent-frontend *)",
+      "Bash(rm -rf magnificent-frontend)",
+      "Bash(cmd.exe //c \"rmdir E:\\\\DOC\\\\Learning\\\\manju-frontend\\\\magnificent-frontend\")"
+    ]
+  }
+}
