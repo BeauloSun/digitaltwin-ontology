@@ -1,5 +1,5 @@
 ================================================================================
-CLAUDE DESIGN PROMPT  —  "ATLAS"  (working name)
+CLAUDE DESIGN PROMPT  —  "Manju"  (working name)
 A Data-Ontology / Data-Fabric Platform for Traditional Businesses
 
 Build ONE internal POC/demo WEBAPP that contains BOTH deliverables as

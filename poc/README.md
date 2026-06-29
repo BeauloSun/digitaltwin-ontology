@@ -1,4 +1,4 @@
-# ATLAS — POC (Data Ontology Platform)
+# Manju — POC (Data Ontology Platform)
 
 Idiomatic **React + Vite** prototype: an interactive **System Design explorer**
 and an interactive **3D ontology sphere** (Product POC) in one webapp. Ported
@@ -26,9 +26,9 @@ src/
                       (state + logic methods + render() JSX)
   styles.css          All styles (verbatim from the original artifact) + #root rule
   data/
-    atlas.js          Mock ontologies — exports ATLAS_BIZ = { cement, lamp }
+    manju.js          Mock ontologies — exports MANJU_BIZ = { cement, lamp }
 _artifact/            Pristine backup of the original downloaded artifact
-                      (Atlas System Design.dc.html, support.js, atlas-data.js)
+                      (Manju System Design.dc.html, support.js, manju-data.js)
 vite.config.js        Vite + @vitejs/plugin-react
 ```
 
@@ -37,7 +37,7 @@ vite.config.js        Vite + @vitejs/plugin-react
 `App.jsx` is a single React class component:
 
 - **State** lives in `this.state`; `this.set(patch, cb)` wraps `setState` and
-  persists to `localStorage` (`atlas-sd-v1`). "Reset to defaults" clears it.
+  persists to `localStorage` (`manju-sd-v1`). "Reset to defaults" clears it.
 - **Logic methods** (graph betweenness, blast-radius, silos, the sphere 3D
   projection in `drawSphere`, the dependency-resolver `resolve`, the
   `DECISIONS`/`NODE_DEFS`/`EDGE_DEFS` models, etc.) are plain JS — ported verbatim.
@@ -47,7 +47,7 @@ vite.config.js        Vite + @vitejs/plugin-react
   the architecture diagram (drag/zoom/pan, `_wire` + `_onDown/_onMove/...`) and
   the ontology sphere (`wireSphere`, animation loop in `startLoop`).
 
-To change content (datasets, relationships, insights), edit `src/data/atlas.js`.
+To change content (datasets, relationships, insights), edit `src/data/manju.js`.
 To change UI/logic, edit `src/App.jsx`. To change styling, edit `src/styles.css`.
 
 ## What works (verified)

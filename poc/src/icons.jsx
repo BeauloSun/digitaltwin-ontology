@@ -22,7 +22,7 @@ const GEN = {
   fivetran: 'plug', estuary: 'flow', dagster: 'flow', restate: 'workflow', redpanda: 'broker',
   iceberg: 'iceberg', falkor: 'graph', ingraph: 'graph', consolidated: 'graph', crossplane: 'loop',
   workos: 'shielduser', managed: 'shield', serverless: 'cloud',
-  'cp-app': 'browser', 'cp-api': 'server', 'cp-agent': 'robot', 'dp-ocr': 'scan',
+  'cp-app': 'browser', 'cp-desktop': 'monitor', 'cp-api': 'server', 'cp-agent': 'robot', 'dp-ocr': 'scan',
   'dp-parse': 'ai', 'dp-review': 'usercheck', 'dp-landing': 'bucket', 'dp-iot': 'antenna',
   'dp-router': 'branch', 'dp-lineage': 'flow', 'dp-catalog': 'book', 'dp-vector': 'dots',
   'dp-insight': 'ai', 'dp-statebackend': 'db',
@@ -31,6 +31,7 @@ const GEN = {
 const GLYPHS = {
   robot: (<><rect x="5" y="8" width="14" height="11" rx="2.5" /><path d="M12 4.5v3.5" /><circle cx="12" cy="3.4" r="1.4" /><circle cx="9.6" cy="13" r="1.25" /><circle cx="14.4" cy="13" r="1.25" /><path d="M3.5 12.5v1.5M20.5 12.5v1.5" /></>),
   browser: (<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 9h18" /><path d="M6 7h.01M8 7h.01" /></>),
+  monitor: (<><rect x="3" y="4.5" width="18" height="12" rx="2" /><path d="M9 20.5h6" /><path d="M12 16.5v4" /></>),
   server: (<><rect x="4" y="4.5" width="16" height="6" rx="1.5" /><rect x="4" y="13.5" width="16" height="6" rx="1.5" /><path d="M7 7.5h.01M7 16.5h.01" /></>),
   db: (<><ellipse cx="12" cy="6" rx="7" ry="2.7" /><path d="M5 6v12c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7V6" /><path d="M5 12c0 1.5 3.1 2.7 7 2.7s7-1.2 7-2.7" /></>),
   scan: (<><path d="M4 8V6a2 2 0 0 1 2-2h2" /><path d="M16 4h2a2 2 0 0 1 2 2v2" /><path d="M20 16v2a2 2 0 0 1-2 2h-2" /><path d="M8 20H6a2 2 0 0 1-2-2v-2" /><path d="M4 12h16" /></>),

@@ -1,9 +1,9 @@
 {
-  "name": "atlas-poc",
+  "name": "manju-poc",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "ATLAS — Data Ontology Platform POC (system design explorer + 3D ontology sphere)",
+  "description": "Manju — Data Ontology Platform POC (system design explorer + 3D ontology sphere)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

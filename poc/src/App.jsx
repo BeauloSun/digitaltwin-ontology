@@ -1,5 +1,5 @@
 import React from 'react';
-import { ATLAS_BIZ } from './data/atlas.js';
+import { MANJU_BIZ } from './data/manju.js';
 import { NodeIcon } from './icons.jsx';
 
 export default class App extends React.Component {
@@ -7,7 +7,7 @@ export default class App extends React.Component {
     super(props);
     this.defPos = {};
     this.livePos = {};
-    this.biz = ATLAS_BIZ;
+    this.biz = MANJU_BIZ;
     this._drag = {mode:null,id:null,sx:0,sy:0,opx:0,opy:0,moved:false};
     this.state = {
       area:'system', sysTab:'architecture', plane:'both', showStreaming:true,
@@ -20,26 +20,26 @@ export default class App extends React.Component {
       notes:{},
       anchor:'cement',
       prodTab:'sphere', ontoPane:'insights', selNode:null, selLink:null,
-      search:'', hiddenDomains:{}, autoRotate:true,
+      search:'', hiddenDomains:{}, autoRotate:false,
       askVal:'', answer:null,
       descA:null, descRel:'feeds', descB:null, descKey:'', descCard:'1:N', descNote:'',
       addedEdges:{cement:[],lamp:[]}, removedEdges:{cement:[],lamp:[]},
       storageOv:{cement:{},lamp:{}}, ingestOv:{cement:{},lamp:{}},
       reviewEdits:{}, reviewCommitted:false
     };
-    this.sphere={rot:{x:-0.25,y:0.5},zoom:1,drag:null,hover:null,positions:{},sig:null,raf:0,lastT:0,screen:{}};
+    this.sphere={R:this.eulerR(-0.25,0.5),zoom:1,drag:null,hover:null,positions:{},sig:null,raf:0,lastT:0,screen:{}};
   }
   defaults(){return{ingestion:'fivetran',pipelineOrch:'dagster',appOrch:'temporal',streaming:'confluent',lakehouse:'iceberg',warehouse:'snowflake',docStore:'mongo',graphStore:'neo4j',vectorStore:'standalone',iac:'pulumi',auth:'workos',secrets:'vault',runtime:'kubernetes'};}
 
   /* ---------- persistence ---------- */
   componentDidMount(){
-    try{const raw=localStorage.getItem('atlas-sd-v1');if(raw){const s=JSON.parse(raw);this.setState(st=>({...st,...s,selected:null,impact:null,flowPlaying:false,selNode:null,selLink:null,answer:null,search:''}));}}catch(e){}
+    try{const raw=localStorage.getItem('manju-sd-v1');if(raw){const s=JSON.parse(raw);this.setState(st=>({...st,...s,selected:null,impact:null,flowPlaying:false,selNode:null,selLink:null,answer:null,search:''}));}}catch(e){}
     this._wire();
     this.startLoop();
     requestAnimationFrame(()=>{this.applyTransforms();if(this.state.area==='system'&&this.state.sysTab==='architecture')setTimeout(()=>this.zoomFit(),60);});
   }
   componentDidUpdate(){this.applyTransforms();this.syncSphere();}
-  startLoop(){if(this._loopTimer)return;this._loopTimer=setInterval(()=>{try{this.syncSphere();if(this._scanvas)this.drawSphere(performance.now());}catch(e){window.__sphereErr=String(e&&e.message||e);}},40);}
+  startLoop(){if(this._raf)return;const tick=(t)=>{try{this.syncSphere();if(this._scanvas)this.drawSphere(t);}catch(e){window.__sphereErr=String(e&&e.message||e);}this._raf=requestAnimationFrame(tick);};this._raf=requestAnimationFrame(tick);}
   syncSphere(){
     const active=this.state.area==='product'&&this.state.prodTab==='sphere';
     const el=active?document.querySelector('.spherecanvas'):null;
@@ -48,7 +48,7 @@ export default class App extends React.Component {
   }
   persist(){
     const{area,sysTab,plane,showStreaming,tech,positions,extraNodes,removedNodes,router,notes,anchor,prodTab,addedEdges,removedEdges,storageOv,ingestOv}=this.state;
-    try{localStorage.setItem('atlas-sd-v1',JSON.stringify({area,sysTab,plane,showStreaming,tech,positions,extraNodes,removedNodes,router,notes,anchor,prodTab,addedEdges,removedEdges,storageOv,ingestOv}));}catch(e){}
+    try{localStorage.setItem('manju-sd-v1',JSON.stringify({area,sysTab,plane,showStreaming,tech,positions,extraNodes,removedNodes,router,notes,anchor,prodTab,addedEdges,removedEdges,storageOv,ingestOv}));}catch(e){}
   }
   set(patch,cb){this.setState(patch,()=>{this.persist();cb&&cb();});}
 
@@ -100,6 +100,14 @@ export default class App extends React.Component {
       {id:'kubernetes',name:'Kubernetes',rat:'Portable control plane; required if Crossplane is chosen.',trade:'Cluster ops overhead.'},
       {id:'serverless',name:'Serverless containers',rat:'ECS Fargate / Cloud Run — no cluster to manage; cheaper at low scale.',trade:'Not compatible with Crossplane reconcilers.'}]}
   ];}
+  /* ordered layer bands rendered as dotted zone boxes around their nodes */
+  LAYERS(){return[
+    {id:'frontend',name:'Frontend · UI',color:'#5aa6ff'},
+    {id:'middle',name:'Middle Layer · Control Plane',color:'#e7b24d'},
+    {id:'agentic',name:'Agentic Layer',color:'#a78bfa'},
+    {id:'processing',name:'Backend Processors',color:'#3fe3d6'},
+    {id:'storage',name:'Cloud Databases & Storage',color:'#3fd99b'}
+  ];}
   LOCKED(){return[
     {id:'llm',layer:'Reasoning · LLM',title:'Primary LLM',name:'Claude (Opus 4.8)',why:'OCR-JSON parsing, schema inference, relationship reasoning, storage routing and GraphRAG — one model across the spine.'},
     {id:'sphere',layer:'3D ontology · POC',title:'Sphere renderer',name:'react-force-graph (Three.js)',why:'Signature rotatable data-topology sphere; the locked POC visualisation.'},
@@ -126,38 +134,39 @@ export default class App extends React.Component {
 
   /* ---------- architecture graph ---------- */
   NODE_DEFS(){return[
-    {id:'cp-app',pl:'control',g:'frontend',x:40,y:40,fixed:'Operator Webapp',sub:'React console',what:'The FDE & customer console — connect sources, author relationships, review insights.'},
-    {id:'cp-auth',pl:'control',g:'security',x:40,y:165,tech:'auth',sub:'SSO / SCIM',what:'B2B identity: enterprise SSO and directory sync for customer staff.'},
-    {id:'cp-api',pl:'control',g:'control',x:270,y:40,fixed:'Control Plane API',sub:'FastAPI services',what:'Multi-tenant control plane orchestrating all single-tenant data planes.'},
-    {id:'cp-agent',pl:'control',g:'process',x:270,y:165,fixed:'Onboarding Agent',sub:'Claude Opus 4.8',what:'Drives schema inference, relationship reasoning and the storage router.'},
-    {id:'cp-temporal',pl:'control',g:'control',x:500,y:40,tech:'appOrch',sub:'Durable workflows',what:'Long-running, human-in-the-loop onboarding workflows with retries & signals.'},
-    {id:'cp-provisioner',pl:'control',g:'provision',x:500,y:165,tech:'iac',sub:'Programmatic IaC',what:'Stands up each customer\u2019s isolated data plane from code.'},
-    {id:'cp-runtime',pl:'control',g:'control',x:730,y:40,tech:'runtime',sub:'Control-plane runtime',what:'Hosts the control-plane services.'},
-    {id:'cp-vault',pl:'control',g:'security',x:730,y:165,tech:'secrets',sub:'Customer credentials',what:'Vaults scoped source credentials and managed-resource secrets.',cond:c=>c.secrets==='vault'},
-    {id:'dp-reconciler',pl:'control',g:'provision',x:960,y:40,fixed:'Reconcilers (CRDs)',sub:'Control loops',what:'Crossplane reconciles managed resources as Kubernetes CRDs.',cond:c=>c.iac==='crossplane'},
-    {id:'dp-statebackend',pl:'control',g:'provision',x:960,y:165,fixed:'Remote State Backend',sub:'S3 + lock table',what:'Terraform/OpenTofu remote state with locking.',cond:c=>c.iac==='terraform'},
-    {id:'dp-ocr',pl:'data',g:'external',x:40,y:330,fixed:'OCR Partner API',sub:'Black-box \u2192 JSON',what:'External contracted OCR; returns JSON for hand-written docs.'},
-    {id:'dp-ingest',pl:'data',g:'ingest',x:40,y:470,tech:'ingestion',sub:'Connectors / ELT+CDC',what:'Pulls Excel/CSV, databases, S3 and SaaS into the landing zone.'},
-    {id:'dp-iot',pl:'data',g:'stream',x:40,y:640,tier:'stream',fixed:'IoT Gateway',sub:'MQTT ingest',what:'Sensor/PLC telemetry over MQTT (opt-in streaming tier).'},
-    {id:'dp-parse',pl:'data',g:'process',x:270,y:330,fixed:'LLM Parse + Schema',sub:'Claude \u2192 typed dataset',what:'Parses OCR JSON into structured datasets with inferred schema & keys.'},
-    {id:'dp-debezium',pl:'data',g:'ingest',x:270,y:490,fixed:'Debezium CDC',sub:'Log-based capture',what:'Change-data-capture for the self-hosted Airbyte path.',cond:c=>c.ingestion==='airbyte'},
-    {id:'dp-streaming',pl:'data',g:'stream',x:270,y:640,tier:'stream',tech:'streaming',sub:'Event backbone',what:'Durable event log for streaming/IoT ingestion.'},
-    {id:'dp-review',pl:'data',g:'process',x:500,y:330,fixed:'Human Review',sub:'FDE + customer SME',what:'First-class review/approval of parsed schema & relationships.'},
-    {id:'dp-flink',pl:'data',g:'stream',x:500,y:640,tier:'stream',fixed:'Stream Processing',sub:'Apache Flink',what:'Transforms event streams before they land.'},
-    {id:'dp-landing',pl:'data',g:'storage',x:730,y:430,fixed:'Object Landing (S3)',sub:'Raw zone',what:'Scoped-credential landing zone for all raw inputs.'},
-    {id:'dp-router',pl:'data',g:'process',x:960,y:330,fixed:'Storage Router',sub:'Claude + rules',what:'Decides connect-in-place vs ingest-and-store, and the target store.'},
-    {id:'dp-pipeline',pl:'data',g:'process',x:960,y:560,tech:'pipelineOrch',sub:'Asset pipelines',what:'Builds curated tables/assets feeding the ontology.'},
-    {id:'dp-lineage',pl:'data',g:'process',x:960,y:700,fixed:'OpenLineage / Marquez',sub:'Lineage service',what:'External lineage capture when the orchestrator lacks native lineage.',cond:c=>c.pipelineOrch!=='dagster'},
-    {id:'dp-lake',pl:'data',g:'storage',x:1200,y:300,tech:'lakehouse',sub:'Lakehouse tables',what:'Open table format for relational/analytic data.'},
-    {id:'dp-mongo',pl:'data',g:'storage',x:1200,y:470,tech:'docStore',sub:'Messy / doc data',what:'Stores OCR-d ledgers and semi-structured documents.',cond:c=>c.docStore==='mongo'},
-    {id:'dp-warehouse',pl:'data',g:'storage',x:1200,y:640,tech:'warehouse',sub:'Analytics engine',what:'Query engine over the lakehouse tables.'},
-    {id:'dp-catalog',pl:'data',g:'storage',x:1440,y:300,fixed:'Table Catalog',sub:'Catalog + lineage',what:'REST catalog governing table metadata.',cond:c=>c.warehouse!=='databricks',label:c=>'Open Catalog (Polaris)'},
-    {id:'dp-vector',pl:'data',g:'storage',x:1440,y:470,fixed:'Vector Store',sub:'GraphRAG embeddings',what:'ANN index for retrieval over graph context.',cond:c=>c.vectorStore==='standalone'},
-    {id:'dp-graph',pl:'data',g:'graph',x:1660,y:400,tech:'graphStore',sub:'Ontology graph',what:'The living knowledge graph — the semantic layer.'},
-    {id:'dp-insight',pl:'data',g:'graph',x:1890,y:400,fixed:'Insight Engine',sub:'Graph algos + GraphRAG',what:'Centrality, impact paths, silos, anomalies + cited NL answers.'}
+    {id:'cp-app',pl:'control',g:'frontend',layer:'frontend',x:40,y:60,fixed:'Operator Webapp',sub:'React console',what:'The FDE & customer console — connect sources, author relationships, review insights.'},
+    {id:'cp-desktop',pl:'control',g:'frontend',layer:'frontend',x:40,y:210,fixed:'Desktop Application',sub:'Electron / Tauri client',what:'Native desktop client for FDEs — offline-capable onboarding, local document capture and review.'},
+    {id:'cp-auth',pl:'control',g:'security',layer:'middle',x:320,y:210,tech:'auth',sub:'SSO / SCIM',what:'B2B identity: enterprise SSO and directory sync for customer staff.'},
+    {id:'cp-api',pl:'control',g:'control',layer:'middle',x:320,y:60,fixed:'Control Plane API',sub:'FastAPI services',what:'Multi-tenant control plane orchestrating all single-tenant data planes.'},
+    {id:'cp-agent',pl:'control',g:'process',layer:'agentic',x:820,y:60,fixed:'Onboarding Agent',sub:'Claude Opus 4.8',what:'Drives schema inference, relationship reasoning and the storage router.'},
+    {id:'cp-temporal',pl:'control',g:'control',layer:'middle',x:540,y:60,tech:'appOrch',sub:'Durable workflows',what:'Long-running, human-in-the-loop onboarding workflows with retries & signals.'},
+    {id:'cp-provisioner',pl:'control',g:'provision',layer:'middle',x:540,y:210,tech:'iac',sub:'Programmatic IaC',what:'Stands up each customer\u2019s isolated data plane from code.'},
+    {id:'cp-runtime',pl:'control',g:'control',layer:'middle',x:320,y:360,tech:'runtime',sub:'Control-plane runtime',what:'Hosts the control-plane services.'},
+    {id:'cp-vault',pl:'control',g:'security',layer:'middle',x:320,y:510,tech:'secrets',sub:'Customer credentials',what:'Vaults scoped source credentials and managed-resource secrets.',cond:c=>c.secrets==='vault'},
+    {id:'dp-reconciler',pl:'control',g:'provision',layer:'middle',x:540,y:360,fixed:'Reconcilers (CRDs)',sub:'Control loops',what:'Crossplane reconciles managed resources as Kubernetes CRDs.',cond:c=>c.iac==='crossplane'},
+    {id:'dp-statebackend',pl:'control',g:'provision',layer:'middle',x:540,y:510,fixed:'Remote State Backend',sub:'S3 + lock table',what:'Terraform/OpenTofu remote state with locking.',cond:c=>c.iac==='terraform'},
+    {id:'dp-ocr',pl:'data',g:'external',layer:'processing',x:1320,y:60,fixed:'OCR Partner API',sub:'Black-box \u2192 JSON',what:'External contracted OCR; returns JSON for hand-written docs.'},
+    {id:'dp-ingest',pl:'data',g:'ingest',layer:'processing',x:1320,y:210,tech:'ingestion',sub:'Connectors / ELT+CDC',what:'Pulls Excel/CSV, databases, S3 and SaaS into the landing zone.'},
+    {id:'dp-iot',pl:'data',g:'stream',layer:'processing',x:1540,y:60,tier:'stream',fixed:'IoT Gateway',sub:'MQTT ingest',what:'Sensor/PLC telemetry over MQTT (opt-in streaming tier).'},
+    {id:'dp-parse',pl:'data',g:'process',layer:'agentic',x:820,y:210,fixed:'LLM Parse + Schema',sub:'Claude \u2192 typed dataset',what:'Parses OCR JSON into structured datasets with inferred schema & keys.'},
+    {id:'dp-debezium',pl:'data',g:'ingest',layer:'processing',x:1540,y:210,fixed:'Debezium CDC',sub:'Log-based capture',what:'Change-data-capture for the self-hosted Airbyte path.',cond:c=>c.ingestion==='airbyte'},
+    {id:'dp-streaming',pl:'data',g:'stream',layer:'processing',x:1540,y:360,tier:'stream',tech:'streaming',sub:'Event backbone',what:'Durable event log for streaming/IoT ingestion.'},
+    {id:'dp-review',pl:'data',g:'process',layer:'agentic',x:820,y:360,fixed:'Human Review',sub:'FDE + customer SME',what:'First-class review/approval of parsed schema & relationships.'},
+    {id:'dp-flink',pl:'data',g:'stream',layer:'processing',x:1540,y:510,tier:'stream',fixed:'Stream Processing',sub:'Apache Flink',what:'Transforms event streams before they land.'},
+    {id:'dp-landing',pl:'data',g:'storage',layer:'storage',x:1820,y:60,fixed:'Object Landing (S3)',sub:'Raw zone',what:'Scoped-credential landing zone for all raw inputs.'},
+    {id:'dp-router',pl:'data',g:'process',layer:'agentic',x:1040,y:60,fixed:'Storage Router',sub:'Claude + rules',what:'Decides connect-in-place vs ingest-and-store, and the target store.'},
+    {id:'dp-pipeline',pl:'data',g:'process',layer:'processing',x:1320,y:360,tech:'pipelineOrch',sub:'Asset pipelines',what:'Builds curated tables/assets feeding the ontology.'},
+    {id:'dp-lineage',pl:'data',g:'process',layer:'processing',x:1320,y:510,fixed:'OpenLineage / Marquez',sub:'Lineage service',what:'External lineage capture when the orchestrator lacks native lineage.',cond:c=>c.pipelineOrch!=='dagster'},
+    {id:'dp-lake',pl:'data',g:'storage',layer:'storage',x:1820,y:210,tech:'lakehouse',sub:'Lakehouse tables',what:'Open table format for relational/analytic data.'},
+    {id:'dp-mongo',pl:'data',g:'storage',layer:'storage',x:2040,y:60,tech:'docStore',sub:'Messy / doc data',what:'Stores OCR-d ledgers and semi-structured documents.',cond:c=>c.docStore==='mongo'},
+    {id:'dp-warehouse',pl:'data',g:'storage',layer:'storage',x:1820,y:360,tech:'warehouse',sub:'Analytics engine',what:'Query engine over the lakehouse tables.'},
+    {id:'dp-catalog',pl:'data',g:'storage',layer:'storage',x:1820,y:510,fixed:'Table Catalog',sub:'Catalog + lineage',what:'REST catalog governing table metadata.',cond:c=>c.warehouse!=='databricks',label:c=>'Open Catalog (Polaris)'},
+    {id:'dp-vector',pl:'data',g:'storage',layer:'storage',x:2040,y:210,fixed:'Vector Store',sub:'GraphRAG embeddings',what:'ANN index for retrieval over graph context.',cond:c=>c.vectorStore==='standalone'},
+    {id:'dp-graph',pl:'data',g:'graph',layer:'storage',x:2040,y:360,tech:'graphStore',sub:'Ontology graph',what:'The living knowledge graph — the semantic layer.'},
+    {id:'dp-insight',pl:'data',g:'graph',layer:'agentic',x:1040,y:210,fixed:'Insight Engine',sub:'Graph algos + GraphRAG',what:'Centrality, impact paths, silos, anomalies + cited NL answers.'}
   ];}
   EDGE_DEFS(){return[
-    {f:'cp-app',t:'cp-api'},{f:'cp-auth',t:'cp-api'},{f:'cp-api',t:'cp-agent'},
+    {f:'cp-app',t:'cp-api'},{f:'cp-desktop',t:'cp-api'},{f:'cp-auth',t:'cp-api'},{f:'cp-api',t:'cp-agent'},
     {f:'cp-api',t:'cp-temporal',k:'orch'},{f:'cp-api',t:'cp-provisioner',k:'prov'},
     {f:'cp-runtime',t:'cp-api',k:'prov'},
     {f:'cp-vault',t:'cp-provisioner',k:'prov',cond:c=>c.secrets==='vault'},
@@ -236,8 +245,22 @@ export default class App extends React.Component {
     const world=this._world;if(!world)return;
     const{pan,zoom}=this.state;
     world.style.transform=`translate(${pan.x}px,${pan.y}px) scale(${zoom})`;
-    world.querySelectorAll('.anode').forEach(el=>{const p=this.effPos(el.dataset.id);el.style.transform=`translate(${p.x}px,${p.y}px)`;});
     const NW=236,NH=104;
+    const zb={};
+    world.querySelectorAll('.anode').forEach(el=>{
+      const p=this.effPos(el.dataset.id);el.style.transform=`translate(${p.x}px,${p.y}px)`;
+      const lay=el.dataset.layer;
+      if(lay){const g=zb[lay]||(zb[lay]={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9});
+        if(p.x<g.x0)g.x0=p.x;if(p.y<g.y0)g.y0=p.y;if(p.x+NW>g.x1)g.x1=p.x+NW;if(p.y+NH>g.y1)g.y1=p.y+NH;}
+    });
+    const PX=30,PT=40,PB=26;
+    world.querySelectorAll('.zonebox').forEach(el=>{
+      const g=zb[el.dataset.zone];
+      if(!g||g.x0>g.x1){el.style.display='none';return;}
+      el.style.display='block';
+      el.style.left=(g.x0-PX)+'px';el.style.top=(g.y0-PT)+'px';
+      el.style.width=(g.x1-g.x0+PX*2)+'px';el.style.height=(g.y1-g.y0+PT+PB)+'px';
+    });
     const center=id=>{const p=this.effPos(id);return{x:p.x+NW/2,y:p.y+NH/2};};
     this._edges&&this._edges.querySelectorAll('path[data-edge]').forEach(pa=>{
       const[f,t]=pa.dataset.edge.split('__');const a=center(f),b=center(t);
@@ -294,7 +317,7 @@ export default class App extends React.Component {
   closeNode(){if(this.state.selected)this.set({selected:null});}
   editLabel(e){const id=this.state.selected;const ex=(this.state.extraNodes||[]).map(n=>n.id===id?{...n,fixed:e.target.value}:n);if((this.state.extraNodes||[]).some(n=>n.id===id))this.set({extraNodes:ex});else this.set({positions:{...this.state.positions},_lbl:{...(this.state._lbl||{}),[id]:e.target.value}});}
   deleteNode(){const id=this.state.selected;if(!id)return;if((this.state.extraNodes||[]).some(n=>n.id===id))this.set({extraNodes:this.state.extraNodes.filter(n=>n.id!==id),selected:null});else this.set({removedNodes:{...this.state.removedNodes,[id]:1},selected:null});}
-  addNode(){const id='x-'+Date.now();const p=this.state.pan,z=this.state.zoom;const x=(120-p.x)/z,y=(120-p.y)/z;const nd={id,pl:this.state.plane==='control'?'control':'data',g:'process',x,y,fixed:'New component',sub:'Describe role',what:'Custom node added in the explorer.'};this.defPos[id]={x,y};this.set({extraNodes:[...(this.state.extraNodes||[]),nd],selected:id});}
+  addNode(){const id='x-'+Date.now();const p=this.state.pan,z=this.state.zoom;const x=(120-p.x)/z,y=(120-p.y)/z;const nd={id,pl:this.state.plane==='control'?'control':'data',g:'process',layer:this.state.plane==='control'?'middle':'processing',x,y,fixed:'New component',sub:'Describe role',what:'Custom node added in the explorer.'};this.defPos[id]={x,y};this.set({extraNodes:[...(this.state.extraNodes||[]),nd],selected:id});}
 
   /* ---------- flows ---------- */
   PILLARS(){return[
@@ -381,7 +404,7 @@ export default class App extends React.Component {
 
   /* ================= PRODUCT POC ================= */
   loadBiz(){
-    if(window.ATLAS_BIZ){this.biz=window.ATLAS_BIZ;this.forceUpdate();return;}
+    if(window.MANJU_BIZ){this.biz=window.MANJU_BIZ;this.forceUpdate();return;}
     if((this._bizTries=(this._bizTries||0)+1)<40)setTimeout(()=>this.loadBiz(),80);
   }
   curKey(){return this.state.anchor;}
@@ -430,15 +453,23 @@ export default class App extends React.Component {
   sphereCanvasRef(el){if(el){this._scanvas=el;this.wireSphere(el);}else{this._scanvas=null;}}
   ensureSphere(){const b=this.curBiz();if(!b)return null;const sig=this.curKey()+':'+b.edges.length+':'+b.nodes.length;
     if(this.sphere.sig!==sig){this.sphere.positions=this.buildSphere(b);this.sphere.sig=sig;}return b;}
-  rotMat(){const{x,y}=this.sphere.rot;const cx=Math.cos(x),sx=Math.sin(x),cy=Math.cos(y),sy=Math.sin(y);
-    return p=>{let X=p.x*cy+p.z*sy,Z=-p.x*sy+p.z*cy,Y=p.y*cx-Z*sx,Z2=p.y*sx+Z*cx;return{x:X,y:Y,z:Z2};};}
+  /* ---- free-rotation trackball matrix (no gimbal limit) ---- */
+  rotX(a){const c=Math.cos(a),s=Math.sin(a);return[[1,0,0],[0,c,-s],[0,s,c]];}
+  rotY(a){const c=Math.cos(a),s=Math.sin(a);return[[c,0,s],[0,1,0],[-s,0,c]];}
+  mul3(a,b){const r=[[0,0,0],[0,0,0],[0,0,0]];for(let i=0;i<3;i++)for(let j=0;j<3;j++){let s=0;for(let k=0;k<3;k++)s+=a[i][k]*b[k][j];r[i][j]=s;}return r;}
+  eulerR(x,y){return this.mul3(this.rotX(x),this.rotY(y));}
+  /* re-orthonormalize R so accumulated float drift never skews the sphere */
+  orthR(){const R=this.sphere.R;const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];const nm=v=>{const m=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/m,v[1]/m,v[2]/m];};
+    const r0=nm(R[0]);const d1=dot(R[1],r0);const r1=nm([R[1][0]-d1*r0[0],R[1][1]-d1*r0[1],R[1][2]-d1*r0[2]]);
+    const r2=[r0[1]*r1[2]-r0[2]*r1[1],r0[2]*r1[0]-r0[0]*r1[2],r0[0]*r1[1]-r0[1]*r1[0]];this.sphere.R=[r0,r1,r2];}
+  rotMat(){const R=this.sphere.R;return p=>({x:R[0][0]*p.x+R[0][1]*p.y+R[0][2]*p.z,y:R[1][0]*p.x+R[1][1]*p.y+R[1][2]*p.z,z:R[2][0]*p.x+R[2][1]*p.y+R[2][2]*p.z});}
   drawSphere(t){
     const el=this._scanvas;if(!el)return;const b=this.ensureSphere();if(!b)return;
     const dpr=Math.min(2,window.devicePixelRatio||1);const w=el.clientWidth,h=el.clientHeight;
     if(el.width!==Math.round(w*dpr)||el.height!==Math.round(h*dpr)){el.width=Math.round(w*dpr);el.height=Math.round(h*dpr);}
     const ctx=el.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
     const dt=this.sphere.lastT?(t-this.sphere.lastT):16;this.sphere.lastT=t;
-    if(this.state.autoRotate&&!this.sphere.drag)this.sphere.rot.y+=dt*0.00018;
+    if(this.state.autoRotate&&!this.sphere.drag){this.sphere.R=this.mul3(this.rotY(dt*0.00018),this.sphere.R);this.orthR();}
     const cx=w/2,cy=h/2,R=Math.min(w,h)*0.44*this.sphere.zoom;
     const rot=this.rotMat();const st=this.state;const hidden=st.hiddenDomains;
     // globe wireframe
@@ -496,7 +527,7 @@ export default class App extends React.Component {
   segDist(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1;const l2=dx*dx+dy*dy||1;let t=((px-x1)*dx+(py-y1)*dy)/l2;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));}
   wireSphere(el){if(el._wired)return;el._wired=true;
     const pt=ev=>{const r=el.getBoundingClientRect();return{x:ev.clientX-r.left,y:ev.clientY-r.top};};
-    el.addEventListener('pointermove',ev=>{const p=pt(ev);if(this.sphere.drag){const d=this.sphere.drag;this.sphere.rot.y+=(p.x-d.x)*0.008;this.sphere.rot.x+=(p.y-d.y)*0.008;this.sphere.rot.x=Math.max(-1.4,Math.min(1.4,this.sphere.rot.x));this.sphere.drag={x:p.x,y:p.y,moved:d.moved+Math.abs(p.x-d.x)+Math.abs(p.y-d.y)};}else{const h=this.hitNode(p.x,p.y);if(h!==this.sphere.hover){this.sphere.hover=h;el.style.cursor=h?'pointer':'grab';}}});
+    el.addEventListener('pointermove',ev=>{const p=pt(ev);if(this.sphere.drag){const d=this.sphere.drag;const dx=(p.x-d.x)*0.008,dy=(p.y-d.y)*0.008;this.sphere.R=this.mul3(this.mul3(this.rotX(-dy),this.rotY(dx)),this.sphere.R);this.orthR();this.sphere.drag={x:p.x,y:p.y,moved:d.moved+Math.abs(p.x-d.x)+Math.abs(p.y-d.y)};}else{const h=this.hitNode(p.x,p.y);if(h!==this.sphere.hover){this.sphere.hover=h;el.style.cursor=h?'pointer':'grab';}}});
     el.addEventListener('pointerdown',ev=>{const p=pt(ev);this.sphere.drag={x:p.x,y:p.y,moved:0,sx:p.x,sy:p.y};el.classList.add('grab');el.setPointerCapture&&el.setPointerCapture(ev.pointerId);});
     el.addEventListener('pointerup',ev=>{const d=this.sphere.drag;this.sphere.drag=null;el.classList.remove('grab');const p=pt(ev);
       if(d&&d.moved<5){const n=this.hitNode(p.x,p.y);if(n){this.selectN(n);}else{const l=this.hitLink(p.x,p.y);if(l)this.selectL(l);else this.clearSel();}}});
@@ -507,7 +538,7 @@ export default class App extends React.Component {
   selectL(e){this.set({selLink:e,selNode:null,ontoPane:'detail'});}
   clearSel(){if(this.state.selNode||this.state.selLink)this.set({selNode:null,selLink:null});}
   toggleRotate(){this.set({autoRotate:!this.state.autoRotate});}
-  resetView(){this.sphere.rot={x:-0.25,y:0.5};this.sphere.zoom=1;this.set({});}
+  resetView(){this.sphere.R=this.eulerR(-0.25,0.5);this.sphere.zoom=1;this.set({});}
   onSearch(e){this.set({search:e.target.value});}
   toggleDomain(d){const h={...this.state.hiddenDomains};if(h[d])delete h[d];else h[d]=1;this.set({hiddenDomains:h});}
   /* ---- ask the ontology ---- */
@@ -641,8 +672,9 @@ export default class App extends React.Component {
       const dim=s.plane!=='both'&&n.pl!==s.plane&&n.g!=='external';
       const cls='anode g-'+n.g+(s.selected===n.id?' sel':'')+(s.flash[n.id]?' flash':'')+(dim?' dim':'');
       const iconKey=n.tech?c[n.tech]:n.id;
-      return{id:n.id,label:lbl[n.id]||n.label,sub:n.sub,what:n.what||'',group:n.g,tech:n.tech?this.optName(n.tech,c[n.tech]):(n.extra?'custom':''),iconKey,cls};
+      return{id:n.id,label:lbl[n.id]||n.label,sub:n.sub,what:n.what||'',group:n.g,layer:n.layer||'',tech:n.tech?this.optName(n.tech,c[n.tech]):(n.extra?'custom':''),iconKey,cls};
     });
+    const zones=this.LAYERS().map(l=>({id:l.id,name:l.name,color:l.color}));
     const edges=this.EDGE_DEFS().filter(e=>!e.cond||e.cond(c)).filter(e=>{
       const ids=new Set(gnodes.map(n=>n.id));return ids.has(e.f)&&ids.has(e.t)&&(e.tier!=='stream'||stream);
     }).map(e=>{
@@ -711,7 +743,7 @@ export default class App extends React.Component {
       addNode:()=>this.addNode(),autoLayout:()=>this.autoLayout(),
       canvasRef:el=>{this._canvas=el;if(el)this._wire();},worldRef:el=>this._world=el,edgesRef:el=>this._edges=el,
       zoomIn:()=>this.zoomBy(1.15),zoomOut:()=>this.zoomBy(0.87),zoomFit:()=>this.zoomFit(),
-      nodes,edges,selectedNode:selected,closeNode:()=>this.closeNode(),editLabel:e=>this.editLabel(e),deleteNode:()=>this.deleteNode(),
+      nodes,edges,zones,selectedNode:selected,closeNode:()=>this.closeNode(),editLabel:e=>this.editLabel(e),deleteNode:()=>this.deleteNode(),
       decisions:allDecisions,resetTech:()=>this.set({tech:this.defaults(),impact:null}),
       impact,hasImpact,closeImpact:()=>this.set({impact:null}),
       pillars,flowSteps,playLabel,flowCap,flowPlay:()=>this.flowPlay(),flowStep:()=>this.flowStepFn(),flowReset:()=>this.flowReset(),
@@ -722,7 +754,7 @@ export default class App extends React.Component {
   }
 
   componentWillUnmount(){
-    clearInterval(this._loopTimer);clearInterval(this._flowT);
+    cancelAnimationFrame(this._raf);clearInterval(this._flowT);
     clearTimeout(this._flashT);clearTimeout(this._askT);clearTimeout(this._neT);
     if(this._winWired){window.removeEventListener('pointermove',this._onMove);window.removeEventListener('pointerup',this._onUp);}
   }
@@ -746,7 +778,7 @@ export default class App extends React.Component {
                 <line x1="11" y1="11" x2="4" y2="15.5" stroke="#3fe3d6" strokeWidth="1" opacity=".4"/>
               </svg>
             </div>
-            <div><div className="brandname">ATLAS</div><div className="brandsub">Data Ontology Platform</div></div>
+            <div><div className="brandname">Manju</div><div className="brandsub">Data Ontology Platform</div></div>
           </div>
           <div className="areanav">
             <button className={v.sysCls} onClick={v.goSystem}><span className="dot"></span>System Design</button>
@@ -785,6 +817,11 @@ export default class App extends React.Component {
                   <div className="canvas" ref={v.canvasRef}>
                     <div className="gridbg"></div>
                     <div className="world" ref={v.worldRef}>
+                      {v.zones.map(z=>(
+                        <div key={z.id} className="zonebox" data-zone={z.id} style={{'--zone':z.color}}>
+                          <div className="zonelabel">{z.name}</div>
+                        </div>
+                      ))}
                       <svg className="aedges" ref={v.edgesRef}>
                         <defs>
                           <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="rgba(150,170,190,.5)"/></marker>
@@ -793,7 +830,7 @@ export default class App extends React.Component {
                         {v.edges.map(e=>(<path key={e.id} className={e.cls} data-edge={e.id} markerEnd={e.marker}/>))}
                       </svg>
                       {v.nodes.map(n=>(
-                        <div key={n.id} className={n.cls} data-id={n.id}>
+                        <div key={n.id} className={n.cls} data-id={n.id} data-layer={n.layer}>
                           <div className="nicon"><NodeIcon iconKey={n.iconKey}/></div>
                           <div className="nbody">
                             <span className="ngrp">{n.group}</span>

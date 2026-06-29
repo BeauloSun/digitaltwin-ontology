@@ -1,4 +1,4 @@
-/* ATLAS — anchor-business ontologies for the Product POC.
+/* Manju — anchor-business ontologies for the Product POC.
    Two complete verticals. Each dataset: schema columns, sample rows, storage
    target, ingestion mode, freshness, record count. Edges are directed in
    IMPACT/data-flow terms: a -> b means b is downstream of a (if a degrades,
@@ -243,4 +243,4 @@
     ]
   };
 
-  export const ATLAS_BIZ = { cement, lamp };
+  export const MANJU_BIZ = { cement, lamp };
