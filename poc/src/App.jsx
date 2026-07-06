@@ -20,7 +20,8 @@ export default class App extends React.Component {
       notes:{},
       anchor:'cement',
       prodTab:'sphere', ontoPane:'insights', selNode:null, selLink:null,
-      search:'', hiddenDomains:{}, autoRotate:false,
+      sphereView:'galaxy', selProject:null, rowStory:null, deployScn:'saas', archScn:'saas',
+      search:'', hiddenDomains:{}, autoRotate:true,
       askVal:'', answer:null,
       descA:null, descRel:'feeds', descB:null, descKey:'', descCard:'1:N', descNote:'',
       addedEdges:{cement:[],lamp:[]}, removedEdges:{cement:[],lamp:[]},
@@ -33,7 +34,9 @@ export default class App extends React.Component {
 
   /* ---------- persistence ---------- */
   componentDidMount(){
-    try{const raw=localStorage.getItem('manju-sd-v1');if(raw){const s=JSON.parse(raw);this.setState(st=>({...st,...s,selected:null,impact:null,flowPlaying:false,selNode:null,selLink:null,answer:null,search:''}));}}catch(e){}
+    try{const raw=localStorage.getItem('manju-sd-v1');if(raw){const s=JSON.parse(raw);
+      if(s.sysTab&&s.sysTab!=='architecture'&&s.sysTab!=='deploy')s.sysTab='architecture';
+      this.setState(st=>({...st,...s,selected:null,impact:null,flowPlaying:false,selNode:null,selLink:null,answer:null,search:'',rowStory:null}));}}catch(e){}
     this._wire();
     this.startLoop();
     requestAnimationFrame(()=>{this.applyTransforms();if(this.state.area==='system'&&this.state.sysTab==='architecture')setTimeout(()=>this.zoomFit(),60);});
@@ -47,8 +50,8 @@ export default class App extends React.Component {
     else if(!el&&this._scanvas){this._scanvas=null;}
   }
   persist(){
-    const{area,sysTab,plane,showStreaming,tech,positions,extraNodes,removedNodes,router,notes,anchor,prodTab,addedEdges,removedEdges,storageOv,ingestOv}=this.state;
-    try{localStorage.setItem('manju-sd-v1',JSON.stringify({area,sysTab,plane,showStreaming,tech,positions,extraNodes,removedNodes,router,notes,anchor,prodTab,addedEdges,removedEdges,storageOv,ingestOv}));}catch(e){}
+    const{area,sysTab,plane,showStreaming,tech,positions,extraNodes,removedNodes,router,notes,anchor,prodTab,addedEdges,removedEdges,storageOv,ingestOv,sphereView,selProject,deployScn,archScn}=this.state;
+    try{localStorage.setItem('manju-sd-v1',JSON.stringify({area,sysTab,plane,showStreaming,tech,positions,extraNodes,removedNodes,router,notes,anchor,prodTab,addedEdges,removedEdges,storageOv,ingestOv,sphereView,selProject,deployScn,archScn}));}catch(e){}
   }
   set(patch,cb){this.setState(patch,()=>{this.persist();cb&&cb();});}
 
@@ -108,13 +111,38 @@ export default class App extends React.Component {
     {id:'processing',name:'Backend Processors',color:'#3fe3d6'},
     {id:'storage',name:'Cloud Databases & Storage',color:'#3fd99b'}
   ];}
-  LOCKED(){return[
-    {id:'llm',layer:'Reasoning · LLM',title:'Primary LLM',name:'Claude (Opus 4.8)',why:'OCR-JSON parsing, schema inference, relationship reasoning, storage routing and GraphRAG — one model across the spine.'},
-    {id:'sphere',layer:'3D ontology · POC',title:'Sphere renderer',name:'react-force-graph (Three.js)',why:'Signature rotatable data-topology sphere; the locked POC visualisation.'},
-    {id:'ocr',layer:'OCR · external',title:'OCR partner',name:'Contracted partner API',why:'Black-box service with a fixed JSON contract; not evaluated or swapped here.'}
-  ];}
   optName(dec,id){const d=this.DECISIONS().find(x=>x.id===dec);if(!d)return id;const o=d.options.find(x=>x.id===id);return o?o.name:id;}
-  decTitle(dec){const d=this.DECISIONS().find(x=>x.id===dec);return d?d.title:dec;}
+  /* where each layer physically runs, per deployment scenario (colors match A2) */
+  ZONERUN(){return{
+    saas:{frontend:['MANJU CLOUD','#3fe3d6'],middle:['MANJU CLOUD','#3fe3d6'],agentic:['MANJU CLOUD','#3fe3d6'],processing:['MANJU CLOUD · SHARED, RLS-ISOLATED','#3fe3d6'],storage:['MANJU CLOUD · SHARED, RLS-ISOLATED','#3fe3d6']},
+    hybrid:{frontend:['MANJU CLOUD','#3fe3d6'],middle:['MANJU CLOUD · CONTROL ONLY','#3fe3d6'],agentic:['CUSTOMER VPC','#5aa6ff'],processing:['CUSTOMER VPC','#5aa6ff'],storage:['CUSTOMER VPC — DATA STAYS HERE','#5aa6ff']},
+    vpc:{frontend:['MANJU CLOUD','#3fe3d6'],middle:['MANJU CLOUD','#3fe3d6'],agentic:['DEDICATED VPC · PER CUSTOMER','#e7b24d'],processing:['DEDICATED VPC · PER CUSTOMER','#e7b24d'],storage:['DEDICATED VPC · BYOK','#e7b24d']},
+    airgap:{frontend:['CUSTOMER DATACENTER','#e7b24d'],middle:['CUSTOMER DATACENTER','#e7b24d'],agentic:['CUSTOMER DATACENTER · LOCAL LLM','#e7b24d'],processing:['CUSTOMER DATACENTER','#e7b24d'],storage:['CUSTOMER DATACENTER','#e7b24d']}
+  };}
+  /* per-scenario node overrides: label / sub swaps so the diagram tells the truth */
+  SCN_NODES(){return{
+    saas:{
+      'dp-warehouse':{sub:'pooled · per-tenant RLS'},
+      'dp-mongo':{sub:'pooled · per-tenant RLS'},
+      'dp-graph':{sub:'pooled ontology · RLS'},
+      'cp-agent':{sub:'Claude API via egress gateway'}},
+    hybrid:{
+      'cp-agent':{sub:'LLM via in-VPC endpoint'},
+      'cp-provisioner':{sub:'cross-account IaC role'},
+      'dp-landing':{sub:'raw zone · customer bucket'}},
+    vpc:{
+      'cp-provisioner':{sub:'stamps dedicated VPCs'},
+      'cp-vault':{sub:'BYOK · customer-managed keys'},
+      'cp-agent':{sub:'per-tenant egress gateway'}},
+    airgap:{
+      'cp-auth':{label:'Local Identity',sub:'Keycloak / LDAP'},
+      'cp-agent':{label:'Onboarding Agent',sub:'self-hosted LLM · GPU'},
+      'dp-parse':{label:'LLM Parse + Schema',sub:'local model → typed dataset'},
+      'cp-provisioner':{label:'Release Bundles',sub:'signed offline updates'},
+      'dp-ocr':{label:'On-prem OCR',sub:'inside the fence'},
+      'dp-ingest':{label:'Offline Connectors',sub:'in-DC sources only'},
+      'dp-insight':{sub:'graph algos · local GraphRAG'}}
+  };}
 
   /* resolve forced dependencies; returns {c, adj:[[key,name,reason,conflict]]} */
   resolve(raw){
@@ -193,7 +221,9 @@ export default class App extends React.Component {
     {f:'dp-vector',t:'dp-insight',cond:c=>c.vectorStore==='standalone'},
     {f:'dp-graph',t:'dp-insight'},
     {f:'dp-iot',t:'dp-streaming',tier:'stream'},{f:'dp-streaming',t:'dp-flink',tier:'stream'},
-    {f:'dp-flink',t:'dp-lake',tier:'stream'},{f:'dp-flink',t:'dp-mongo',tier:'stream',cond:c=>c.docStore==='mongo'}
+    {f:'dp-flink',t:'dp-lake',tier:'stream'},{f:'dp-flink',t:'dp-mongo',tier:'stream',cond:c=>c.docStore==='mongo'},
+    {f:'cp-agent',t:'dp-parse',k:'orch'},
+    {f:'dp-insight',t:'cp-api',k:'orch'}
   ];}
 
   nodeLabel(def,c){if(def.tech)return this.optName(def.tech,c[def.tech]);if(def.label)return def.label(c);return def.fixed;}
@@ -209,33 +239,6 @@ export default class App extends React.Component {
     return out;
   }
   graphIds(c,withStream){const m={};this.graphNodes(c,withStream).forEach(n=>m[n.id]=n.label);return m;}
-
-  /* ---------- choice swap + impact ---------- */
-  pickOption(dec,opt){
-    const oldRaw={...this.state.tech};
-    if(oldRaw[dec]===opt){return;}
-    const oldR=this.resolve(oldRaw).c;
-    const newRaw={...oldRaw,[dec]:opt};
-    const res=this.resolve(newRaw);const newC=res.c;
-    const stream=this.state.showStreaming;
-    const before=this.graphIds(oldR,stream),after=this.graphIds(newC,stream);
-    const changes=[];const flash={};
-    Object.keys(after).forEach(id=>{if(!(id in before)){changes.push({t:'add',s:'+',txt:after[id]});flash[id]=1;}});
-    Object.keys(before).forEach(id=>{if(!(id in after)){changes.push({t:'rem',s:'\u2212',txt:before[id]});}});
-    Object.keys(after).forEach(id=>{if(id in before&&before[id]!==after[id]){changes.push({t:'mod',s:'~',txt:before[id]+'  \u2192  '+after[id]});flash[id]=1;}});
-    const deps=[];
-    Object.keys(newC).forEach(k=>{if(k!==dec&&oldR[k]!==newC[k]){const a=res.adj.find(x=>x[0]===k);deps.push({t:a&&a[3]?'conf':'dep',s:a&&a[3]?'!':'~',txt:this.decTitle(k)+' \u2192 '+this.optName(k,newC[k])+(a?'  ('+a[2]+')':'')});}});
-    const notes=this.affectedNotes(dec,newC,oldR);
-    const fromLabel={a:this.optName(dec,oldRaw[dec]),b:this.optName(dec,opt)};
-    this.set({tech:newC,flash,impact:{dec,title:this.decTitle(dec),from:fromLabel,changes,deps,notes}});
-    clearTimeout(this._flashT);this._flashT=setTimeout(()=>this.set({flash:{}}),2000);
-  }
-  affectedNotes(dec,c,oldR){
-    const map={ingestion:['Lineage & ops','Continuous ingestion'],pipelineOrch:['Lineage & ops'],appOrch:['Reliability'],streaming:['Cost & right-sizing','Continuous ingestion'],lakehouse:['Storage consolidation'],warehouse:['Storage consolidation'],docStore:['Storage consolidation','Ontology model'],graphStore:['Ontology model','Storage consolidation'],vectorStore:['Storage consolidation'],iac:['Provisioning & tenancy'],auth:['Security & tenancy'],secrets:['Security & tenancy'],runtime:['Provisioning & tenancy']};
-    const set=new Set(map[dec]||[]);
-    Object.keys(c).forEach(k=>{if(oldR[k]!==c[k]&&map[k])map[k].forEach(n=>set.add(n));});
-    return[...set];
-  }
 
   /* ---------- layout / transforms ---------- */
   effPos(id){return this.livePos[id]||this.state.positions[id]||this.defPos[id]||{x:0,y:0};}
@@ -319,88 +322,133 @@ export default class App extends React.Component {
   deleteNode(){const id=this.state.selected;if(!id)return;if((this.state.extraNodes||[]).some(n=>n.id===id))this.set({extraNodes:this.state.extraNodes.filter(n=>n.id!==id),selected:null});else this.set({removedNodes:{...this.state.removedNodes,[id]:1},selected:null});}
   addNode(){const id='x-'+Date.now();const p=this.state.pan,z=this.state.zoom;const x=(120-p.x)/z,y=(120-p.y)/z;const nd={id,pl:this.state.plane==='control'?'control':'data',g:'process',layer:this.state.plane==='control'?'middle':'processing',x,y,fixed:'New component',sub:'Describe role',what:'Custom node added in the explorer.'};this.defPos[id]={x,y};this.set({extraNodes:[...(this.state.extraNodes||[]),nd],selected:id});}
 
-  /* ---------- flows ---------- */
-  PILLARS(){return[
-    {id:'connect',ix:'PILLAR 1',name:'Connect \u00b7 OCR \u00b7 Parse',steps:[
-      {name:'Capture source',desc:'Upload Excel/CSV, connect DB/S3, or scan paper docs.',tech:'Webapp + connectors'},
-      {name:'OCR partner',desc:'Scanned image/PDF \u2192 partner OCR returns JSON.',tech:'OCR API (black-box)'},
-      {name:'LLM parse',desc:'Claude turns OCR JSON into a typed dataset + inferred schema.',tech:'Claude Opus 4.8'},
-      {name:'Human review',desc:'FDE + SME correct schema, keys & types, then commit.',tech:'Temporal review step'},
-      {name:'Land',desc:'Committed dataset lands in the scoped object zone.',tech:'S3 landing'}
-    ]},
-    {id:'describe',ix:'PILLAR 2',name:'Describe \u2192 Ontology',steps:[
-      {name:'Per-dataset note',desc:'Describe each dataset in guard-railed language.',tech:'Templated authoring'},
-      {name:'Relationship templates',desc:'\u201cA feeds B on key with cardinality\u201d + free text.',tech:'Guard-rails + free text'},
-      {name:'LLM types it',desc:'Claude emits typed objects, link types, join keys.',tech:'Claude \u2192 typed ontology'},
-      {name:'Build graph',desc:'Typed links written to the ontology graph store.',tech:'Graph store'},
-      {name:'Render sphere',desc:'3D topology renders; islands allowed.',tech:'react-force-graph'}
-    ]},
-    {id:'route',ix:'PILLAR 3',name:'Storage Route \u2192 Provision',steps:[
-      {name:'Profile dataset',desc:'Source type, structure, volume, freshness, residency.',tech:'Profiler'},
-      {name:'Router decides',desc:'Connect-in-place vs ingest-and-store + target store.',tech:'Claude + rules'},
-      {name:'Plan preview',desc:'Show the provisioning plan before apply.',tech:'IaC plan'},
-      {name:'Provision',desc:'Create managed resources in the customer stack.',tech:'Provisioner'},
-      {name:'Bind & verify',desc:'Wire credentials via the vault; verify health.',tech:'Secrets vault'}
-    ]},
-    {id:'flow',ix:'PILLAR 4',name:'Continuous Ingestion',steps:[
-      {name:'Pick mode',desc:'Re-scan paper, file drop, DB CDC, batch ELT, or IoT.',tech:'Per-dataset config'},
-      {name:'Capture change',desc:'Scheduled jobs or log-based CDC capture new data.',tech:'CDC / scheduler'},
-      {name:'Stream (opt-in)',desc:'IoT \u2192 broker \u2192 stream processing for real-time.',tech:'Kafka + Flink'},
-      {name:'Merge',desc:'Idempotent upserts into lakehouse / document store.',tech:'Pipeline orchestrator'},
-      {name:'Freshness',desc:'Track lag & freshness; backfill on schema drift.',tech:'Observability'}
-    ]}
+  /* ---------- deployment scenarios ---------- */
+  DEPLOYS(){return[
+    {id:'saas',icon:'☁️',name:'Shared SaaS',cost:'$',who:'SMBs · pilots · budget-first',
+     summary:'One shared deployment, many tenants. Isolation is logical: every tenant gets its own schema, per-tenant encryption keys and row-level security on a consolidated Postgres-based stack. The cheapest way to start — and a tenant can graduate to a dedicated plane later without re-onboarding.',
+     facts:[
+       {k:'Isolation',v:'Logical — per-tenant schema + row-level security'},
+       {k:'Data residency',v:'Manju cloud region of choice (EU · ME · APAC)'},
+       {k:'LLM placement',v:'Shared Claude API behind an egress gateway with PII redaction + zero-retention terms'},
+       {k:'Infra profile',v:'Consolidated: one Postgres (relational + graph + vector) — no per-tenant Snowflake/Neo4j'},
+       {k:'Compliance',v:'SOC 2 · TLS 1.3 · AES-256 at rest · full audit log'},
+       {k:'Onboarding',v:'Hours — self-serve connectors + remote FDE'}],
+     pros:['Lowest cost and fastest start','Zero infra for the customer','Upgrades land for everyone at once'],
+     cons:['Logical (not physical) isolation','Data lives outside the customer’s network','Noisy-neighbour risk managed by quotas'],
+     boundaries:[
+       {x:20,y:96,w:250,h:330,label:'CUSTOMER PREMISES',color:'#5aa6ff'},
+       {x:330,y:20,w:600,h:480,label:'MANJU CLOUD · SHARED MULTI-TENANT',color:'#3fe3d6'},
+       {x:965,y:160,w:180,h:150,label:'EXTERNAL AI',color:'#a78bfa'}],
+     boxes:[
+       {x:50,y:150,title:'ERP · databases',sub:'scoped read-only creds'},
+       {x:50,y:260,title:'Files · paper scans',sub:'file drop · OCR partner'},
+       {x:360,y:60,title:'Ingestion gateway',sub:'TLS · per-tenant keys'},
+       {x:680,y:60,title:'Control plane',sub:'console · API · billing'},
+       {x:360,y:180,w:260,h:170,title:'Shared data plane',sub:'consolidated Postgres stack',lanes:['Tenant A · schema + RLS','Tenant B · schema + RLS','Tenant C · schema + RLS']},
+       {x:690,y:250,title:'LLM egress gateway',sub:'PII redaction · audit',color:'#a78bfa'},
+       {x:990,y:210,w:130,title:'Claude API',sub:'zero retention'}],
+     flows:[
+       {d:'M 240 179 C 300 179 300 89 360 89',color:'#5aa6ff',dur:'2.6s',label:'batch / CDC',lx:262,ly:132},
+       {d:'M 240 289 C 300 289 305 100 360 92',color:'#5aa6ff',dur:'3.4s'},
+       {d:'M 490 118 L 490 180',color:'#3fe3d6',dur:'2s'},
+       {d:'M 775 118 C 775 170 640 190 620 210',color:'#e7b24d',dur:'3s',kind:'ctl',label:'policy · tenancy',lx:730,ly:172},
+       {d:'M 620 290 L 690 279',color:'#a78bfa',dur:'2.4s'},
+       {d:'M 880 279 C 940 279 940 239 990 239',color:'#a78bfa',dur:'2.4s',label:'redacted context',lx:905,ly:312}]},
+    {id:'hybrid',icon:'🔗',name:'Hybrid · BYOC',cost:'$$',who:'Mid-market & enterprise · data stays home',
+     summary:'We operate the brain; the customer keeps the body. The control plane stays with us, but the entire data plane is provisioned by IaC inside the customer’s own cloud account. Raw data, derived insights and (optionally) the LLM never leave their VPC — only tenant metadata, health signals and provisioning commands cross the boundary.',
+     facts:[
+       {k:'Isolation',v:'Physical for data — the plane runs in the customer’s cloud account'},
+       {k:'Data residency',v:'Customer’s own cloud region — sovereignty by construction'},
+       {k:'LLM placement',v:'In-VPC private endpoint (e.g. Bedrock/Vertex) or self-hosted model'},
+       {k:'Infra profile',v:'Scale-out stack in their account — they pay cloud costs directly'},
+       {k:'Compliance',v:'GDPR / data-sovereignty friendly · customer’s own controls apply'},
+       {k:'Onboarding',v:'Days — provisioner deploys via a cross-account role'}],
+     pros:['Data never leaves the customer’s network','Their existing cloud security stack applies','We still ship updates centrally'],
+     cons:['Needs a customer cloud team','Debugging crosses an org boundary','Cloud spend visible to (and paid by) customer'],
+     boundaries:[
+       {x:20,y:20,w:1120,h:150,label:'MANJU CLOUD · CONTROL PLANE ONLY — NO CUSTOMER DATA',color:'#3fe3d6'},
+       {x:20,y:212,w:1120,h:288,label:'CUSTOMER CLOUD ACCOUNT · VPC — ALL DATA STAYS HERE',color:'#5aa6ff'}],
+     boxes:[
+       {x:60,y:70,title:'Operator console',sub:'FDE + customer users'},
+       {x:320,y:70,title:'Control plane API',sub:'tenant metadata only'},
+       {x:580,y:70,title:'Provisioner · IaC',sub:'cross-account role'},
+       {x:850,y:70,title:'Vault',sub:'short-lived scoped creds'},
+       {x:60,y:310,title:'Sources · ERP / files / IoT',sub:'never leave the VPC'},
+       {x:340,y:270,w:260,h:170,title:'Managed data plane',sub:'full stack · in-VPC',lanes:['Lakehouse + warehouse','Graph + vector store','Insight engine + agent']},
+       {x:680,y:310,title:'LLM in-VPC',sub:'private endpoint / self-hosted',color:'#a78bfa'},
+       {x:930,y:310,title:'Private link',sub:'mTLS · allow-listed APIs'}],
+     flows:[
+       {d:'M 250 99 L 320 99',color:'#3fe3d6',dur:'2.2s'},
+       {d:'M 675 128 C 675 200 500 200 480 270',color:'#e7b24d',dur:'3.2s',kind:'ctl',label:'provision · upgrade',lx:600,ly:208},
+       {d:'M 945 128 C 1025 170 1025 250 1025 310',color:'#e7b24d',dur:'3.6s',kind:'ctl',label:'leased creds',lx:1052,ly:230},
+       {d:'M 250 339 L 340 339',color:'#5aa6ff',dur:'2.4s',label:'data stays in-VPC',lx:250,ly:380},
+       {d:'M 600 355 L 680 339',color:'#a78bfa',dur:'2.4s'},
+       {d:'M 510 128 C 510 180 440 200 445 270',color:'#3fe3d6',dur:'3s',label:'API over private link',lx:395,ly:212}]},
+    {id:'vpc',icon:'🏰',name:'Dedicated VPC',cost:'$$$',who:'Confidential clients · fully managed',
+     summary:'A physically isolated stack per customer inside our cloud: dedicated VPC, customer-managed keys (BYOK), private connectivity back to their premises — but still fully operated by us. The middle ground for firms that demand hard isolation without running any infrastructure.',
+     facts:[
+       {k:'Isolation',v:'Dedicated VPC + dedicated stores per customer · BYOK'},
+       {k:'Data residency',v:'Region pinned per customer contract'},
+       {k:'LLM placement',v:'Per-tenant egress gateway to Claude API — or an in-VPC model on request'},
+       {k:'Infra profile',v:'Scale-out: lakehouse + warehouse + graph + vector per tenant'},
+       {k:'Compliance',v:'SOC 2 → ISO 27001 path · BYOK · private connectivity · per-tenant audit'},
+       {k:'Onboarding',v:'Days — the provisioner stands up the whole stack from code'}],
+     pros:['Hard isolation, zero customer ops','Customer holds the encryption keys','Per-tenant tuning and SLAs'],
+     cons:['Highest managed cost per tenant','Fleet of stacks to operate (needs strong IaC)','Still hosted outside the customer’s network'],
+     boundaries:[
+       {x:20,y:120,w:230,h:280,label:'CUSTOMER PREMISES',color:'#5aa6ff'},
+       {x:300,y:20,w:630,h:480,label:'MANJU CLOUD',color:'#3fe3d6'},
+       {x:330,y:150,w:270,h:330,label:'CUSTOMER A · DEDICATED VPC',color:'#e7b24d'},
+       {x:640,y:150,w:270,h:330,label:'CUSTOMER B · DEDICATED VPC',color:'#e7b24d'},
+       {x:955,y:170,w:185,h:140,label:'EXTERNAL AI',color:'#a78bfa'}],
+     boxes:[
+       {x:40,y:200,title:'Customer A sources',sub:'VPN / private link'},
+       {x:450,y:50,title:'Shared control plane',sub:'provisioning · SSO · billing'},
+       {x:370,y:200,title:'Full stack · tenant A',sub:'lakehouse · graph · vector'},
+       {x:370,y:300,title:'BYOK KMS',sub:'customer-managed keys'},
+       {x:370,y:400,title:'Egress gateway',sub:'PII redaction · audit',color:'#a78bfa'},
+       {x:680,y:200,title:'Full stack · tenant B',sub:'isolated twin'},
+       {x:680,y:300,title:'BYOK KMS',sub:'customer-managed keys'},
+       {x:985,y:210,w:130,title:'Claude API',sub:'zero retention'}],
+     flows:[
+       {d:'M 230 229 C 290 229 310 229 370 229',color:'#5aa6ff',dur:'2.6s',label:'private link',lx:285,ly:214},
+       {d:'M 545 108 C 545 150 500 160 480 200',color:'#e7b24d',dur:'3s',kind:'ctl'},
+       {d:'M 640 108 C 700 150 760 160 775 200',color:'#e7b24d',dur:'3s',kind:'ctl',label:'provision',lx:745,ly:150},
+       {d:'M 465 258 L 465 300',color:'#3fe3d6',dur:'2.2s'},
+       {d:'M 465 358 L 465 400',color:'#3fe3d6',dur:'2.2s'},
+       {d:'M 560 429 C 800 429 900 280 985 244',color:'#a78bfa',dur:'3.4s',label:'redacted context only',lx:830,ly:390}]},
+    {id:'airgap',icon:'🔒',name:'On-prem · air-gapped',cost:'$$$$',who:'Government · defense · heavily regulated',
+     summary:'The entire platform — including a self-hosted open-weights LLM on the customer’s GPUs — runs inside their datacenter with no network path to us at all. Updates arrive as signed, offline release bundles; audit stays fully on-prem.',
+     facts:[
+       {k:'Isolation',v:'Complete — no network route between us and the deployment'},
+       {k:'Data residency',v:'Customer datacenter, full stop'},
+       {k:'LLM placement',v:'Self-hosted open-weights model (GPU cluster) — no external AI calls'},
+       {k:'Infra profile',v:'Consolidated stack on customer hardware / private Kubernetes'},
+       {k:'Compliance',v:'Air-gap · signed offline updates · SBOM per release · on-prem audit'},
+       {k:'Onboarding',v:'Weeks — on-site FDE deployment and operator training'}],
+     pros:['Meets the strictest sovereignty rules','Zero third-party AI exposure','Customer owns the full audit trail'],
+     cons:['Highest total cost (hardware + on-site)','Slower update cadence','Weaker LLM than frontier APIs — quality gap to manage'],
+     boundaries:[
+       {x:20,y:60,w:250,h:180,label:'MANJU · RELEASE FACTORY',color:'#3fe3d6'},
+       {x:340,y:20,w:800,h:480,label:'CUSTOMER DATACENTER · AIR-GAPPED',color:'#e7b24d'}],
+     boxes:[
+       {x:50,y:120,title:'Signed release bundle',sub:'images · SBOM · licenses'},
+       {x:380,y:80,w:250,h:170,title:'Full platform stack',sub:'private Kubernetes',lanes:['Consolidated data plane','Ontology + insight engine','Trust / audit log']},
+       {x:720,y:110,title:'Self-hosted LLM',sub:'open weights · GPU cluster',color:'#a78bfa'},
+       {x:380,y:340,title:'Sources · SCADA / ERP / files',sub:'all inside the fence'},
+       {x:720,y:340,title:'Operator console',sub:'admin + audit · on-prem'},
+       {x:990,y:340,w:120,title:'Internet',sub:'no route',color:'#f0796b'}],
+     flows:[
+       {d:'M 240 149 C 300 149 320 140 380 140',color:'#e7b24d',dur:'4.5s',kind:'ctl',label:'offline transfer · one-way',lx:262,ly:120},
+       {d:'M 570 340 C 560 300 540 280 520 250',color:'#5aa6ff',dur:'2.6s'},
+       {d:'M 630 150 L 720 145',color:'#a78bfa',dur:'2.4s',label:'local inference',lx:640,ly:190},
+       {d:'M 810 340 C 780 300 700 260 630 220',color:'#3fe3d6',dur:'3s'},
+       {d:'M 910 369 L 990 369',color:'#f0796b',blocked:true,bx:915,by:358}]}
   ];}
-  flowPlay(){if(this.state.flowPlaying){this.set({flowPlaying:false});clearInterval(this._flowT);return;}
-    this.set({flowPlaying:true,flowStep:this.state.flowStep>=this.curPillar().steps.length?0:this.state.flowStep});
-    this._flowT=setInterval(()=>{const max=this.curPillar().steps.length;if(this.state.flowStep>=max){clearInterval(this._flowT);this.set({flowPlaying:false});}else this.set({flowStep:this.state.flowStep+1});},900);
-  }
-  curPillar(){return this.PILLARS().find(p=>p.id===this.state.flowPillar);}
-  flowStepFn(){const max=this.curPillar().steps.length;this.set({flowStep:Math.min(max,this.state.flowStep+1)});}
-  flowReset(){clearInterval(this._flowT);this.set({flowStep:0,flowPlaying:false});}
-  pickPillar(id){clearInterval(this._flowT);this.set({flowPillar:id,flowStep:0,flowPlaying:false});}
-
-  /* ---------- router ---------- */
-  routerCfg(){return[
-    {id:'src',label:'Source type',options:[['paper','Paper / scanned'],['db','Existing database'],['s3','S3 bucket'],['saas','SaaS app'],['files','Loose files']]},
-    {id:'quality',label:'Structure quality',options:[['messy','Messy / ad-hoc'],['semi','Semi-structured'],['clean','Clean relational']]},
-    {id:'volume',label:'Volume',options:[['low','Low'],['mid','Medium'],['high','High']]},
-    {id:'freshness',label:'Freshness need',options:[['batch','Batch'],['cdc','Near-real-time'],['stream','Streaming']]},
-    {id:'residency',label:'Residency / control',options:[['none','No constraint'],['inplace','Must stay in source'],['region','Region-locked']]}
-  ];}
-  routerResult(){
-    const r=this.state.router,t=this.state.tech;
-    const inPlace=(r.src==='db'||r.src==='s3'||r.src==='saas')&&r.quality!=='messy'&&r.residency!=='none';
-    let verdict,reason,target,targetWhy,mode;
-    if(inPlace){verdict='Connect in place';reason='The source is already a governed modern store with adequate structure and a residency constraint — take scoped read credentials rather than copying data.';target=r.src==='s3'?'Customer S3 (read-only)':r.src==='db'?'Customer database (read replica)':'SaaS API (scoped token)';targetWhy='No new managed storage provisioned; lineage references the external source.';}
-    else{verdict='Ingest & store';reason=r.quality==='messy'||r.src==='paper'?'Messy or non-digital data needs parsing and a flexible schema before it is usable — store it in the managed plane.':'Volume/freshness or lack of a governed source favours pulling the data into the managed plane.';
-      if(r.src==='paper'||r.quality==='messy')target=t.docStore==='consolidated'?this.optName('graphStore',t.graphStore)+' (multi-model)':'MongoDB Atlas';
-      else target=this.optName('warehouse',t.warehouse)+' on '+this.optName('lakehouse',t.lakehouse);
-      targetWhy=r.src==='paper'||r.quality==='messy'?'Document store handles OCR-d, irregular records with evolving schema.':'Lakehouse tables + warehouse give governed SQL analytics.';}
-    mode=r.freshness==='stream'?'Live IoT \u2192 '+this.optName('streaming',t.streaming)+' \u2192 Flink':r.freshness==='cdc'?(t.ingestion==='airbyte'?'Debezium CDC':'Managed CDC'):r.src==='paper'?'Scheduled re-scan (OCR)':'Scheduled batch ELT';
-    return{verdict,reason,target,targetWhy,mode,inPlace};
-  }
-  setRouter(k,v){this.set({router:{...this.state.router,[k]:v}});}
-
-  /* ---------- notes ---------- */
-  NOTES(){
-    const t=this.state.tech;
-    const noteList=[
-      {id:'ontology',title:'Ontology model',keys:['graphStore','docStore'],body:()=>`Datasets become typed objects; natural-language relationships become typed links (feeds, consumed-by, same-entity, aggregated-into, references) with a join key, cardinality and a confidence score. The graph lives in ${this.optName('graphStore',t.graphStore)}${t.graphStore==='arango'?' as a consolidated multi-model store (objects, links and vectors together)':', with documents in '+(t.docStore==='mongo'?'MongoDB Atlas':'the graph store')}. Links are versioned so the ontology can evolve without losing lineage.`},
-      {id:'storage',title:'Storage consolidation',keys:['warehouse','lakehouse','docStore','vectorStore','graphStore'],body:()=>`Relational/analytic data sits on ${this.optName('lakehouse',t.lakehouse)} queried by ${this.optName('warehouse',t.warehouse)}. ${t.warehouse==='databricks'?'Databricks subsumes the table catalog (Unity Catalog) and part of the lakehouse layer.':'A separate Open Catalog (Polaris) governs Iceberg metadata.'} ${t.docStore==='consolidated'?'Documents and vectors are folded into the multi-model graph store — fewer moving parts.':'Messy/doc data is in MongoDB Atlas'+(t.vectorStore==='standalone'?'; embeddings in a standalone vector store.':t.vectorStore==='mongoatlas'?'; embeddings via Atlas Vector Search.':'; embeddings in the graph index.')}`},
-      {id:'provision',title:'Provisioning & tenancy',keys:['iac','runtime'],body:()=>`Each customer gets a dedicated single-tenant data plane, provisioned and torn down by the shared control plane using ${this.optName('iac',t.iac)}. ${t.iac==='crossplane'?'Resources are Kubernetes CRDs reconciled continuously — the control-plane runtime is therefore Kubernetes.':t.iac==='terraform'?'State is held in a remote backend with locking; the provisioner shells out via terraform-exec/CDKTF.':'IaC runs as a library driven directly by the onboarding agent.'} Control-plane runtime: ${this.optName('runtime',t.runtime)}.`},
-      {id:'lineage',title:'Lineage & ops',keys:['pipelineOrch','ingestion'],body:()=>`${t.ingestion==='airbyte'?'Self-hosted Airbyte keeps data in-tenant and uses Debezium for log-based CDC.':this.optName('ingestion',t.ingestion)+' provides managed connectors and CDC — no ingestion infra to run.'} ${t.pipelineOrch==='dagster'?'Dagster gives asset-native lineage end-to-end.':this.optName('pipelineOrch',t.pipelineOrch)+' is task-centric, so OpenLineage/Marquez captures lineage.'} Every dataset and link is traceable source-to-insight.`},
-      {id:'security',title:'Security & tenancy',keys:['auth','secrets'],body:()=>`Per-tenant isolation with least-privilege scoped credentials. Identity via ${this.optName('auth',t.auth)} (enterprise SSO + SCIM). Source and resource secrets in ${t.secrets==='vault'?'a self-hosted HashiCorp Vault with dynamic, leased secrets':'a managed cloud Secrets Manager'}. Encryption in transit and at rest; full audit logging; PII tagging carried on the ontology.`},
-      {id:'cost',title:'Cost & right-sizing',keys:['streaming'],body:()=>`Traditional firms are often low-volume — default to simple scheduled batch. The streaming/IoT tier (${this.optName('streaming',t.streaming)} + Flink) is strictly opt-in, reserved for customers with real-time sensors or high event volume. ${t.streaming==='redpanda'?'Redpanda is ZooKeeper-free and BYOC, trimming streaming ops cost.':'Confluent is managed but premium — only switch it on when it earns its keep.'}`},
-      {id:'phasing',title:'Phased plan & risks',keys:[],body:()=>`POC: cement + lamp anchors on mock data, two areas wired. Pilot: one real customer, FDE-led onboarding, 5\u201310 datasets, batch only. GA: multi-tenant control plane, opt-in streaming, SSO/SCIM, billing. Top risks: OCR quality on poor scans, relationship-authoring fidelity, and per-tenant cost at low volume.`},
-      {id:'glossary',title:'Glossary',keys:[],body:()=>`Ontology \u2014 typed graph of datasets + relationships (the semantic layer). Control plane \u2014 multi-tenant orchestrator. Data plane \u2014 one customer\u2019s isolated stack. Storage router \u2014 decides connect-in-place vs ingest-and-store. GraphRAG \u2014 retrieval over graph paths for cited NL answers.`}
-    ];
-    return noteList;
-  }
-
+  pickDeploy(id){this.set({deployScn:id});}
   /* ---------- nav ---------- */
   resetAll(){this.livePos={};this.set({tech:this.defaults(),positions:{},extraNodes:[],removedNodes:{},notes:{},router:{src:'paper',quality:'messy',volume:'low',freshness:'batch',residency:'none'},impact:null,selected:null});}
 
-  saveNote(e){const id=e.target.dataset.note;this.set({notes:{...this.state.notes,[id]:e.target.innerText}});}
 
   /* ================= PRODUCT POC ================= */
   loadBiz(){
@@ -415,6 +463,56 @@ export default class App extends React.Component {
     const base=b.edges.filter(e=>!removed.has(e.a+'>'+e.b));
     const added=(this.state.addedEdges[k]||[]);
     return{...b,edges:[...base,...added]};
+  }
+  /* ---- layer 1: projects (Context) ---- */
+  curProject(){const b=this.curBiz();if(!b)return null;const s=this.state;
+    if(s.selProject&&s.selProject!=='all')return(b.projects||[]).find(p=>p.id===s.selProject)||null;return null;}
+  /* business scoped to a project (layer-1 drill-in) */
+  projScoped(b,pid){
+    const p=(b.projects||[]).find(x=>x.id===pid);if(!p)return b;
+    const mem=new Set(p.members);
+    return{...b,nodes:b.nodes.filter(n=>mem.has(n.id)),edges:b.edges.filter(e=>mem.has(e.a)&&mem.has(e.b))};
+  }
+  /* business scoped to the selected project for the sphere (galaxy drill-in) */
+  sphereBiz(){
+    const b=this.curBiz();if(!b)return null;const s=this.state;
+    if(s.sphereView!=='project'||!s.selProject||s.selProject==='all')return b;
+    return this.projScoped(b,s.selProject);
+  }
+  drillProject(id,node){this.sphere.ghover=null;this.set({sphereView:'project',selProject:id,selNode:node||null,selLink:null,ontoPane:node?'detail':'insights',search:'',answer:null});}
+  backToGalaxy(){this.sphere.ghover=null;this.sphere.trans=null;this.set({sphereView:'galaxy',selProject:null,selNode:null,selLink:null,ontoPane:'insights',answer:null,search:''});}
+  viewAllDatasets(){this.set({sphereView:'project',selProject:'all',selNode:null,selLink:null,ontoPane:'insights'});}
+  /* animated transitions: zoom into one project sphere / merge all into one */
+  startDrill(pid,node){
+    if(this.sphere.trans)return;
+    const b=this.curBiz();
+    if(!b||this.state.sphereView!=='galaxy'||!this.ensureGalaxy()){this.drillProject(pid,node);return;}
+    this.sphere.ghover=null;
+    this.sphere.trans={mode:'drill',pid,node:node||null,t0:0,dur:900,target:this.buildSphere(this.projScoped(b,pid))};
+  }
+  startMerge(){
+    if(this.sphere.trans)return;
+    const b=this.curBiz();
+    if(!b||this.state.sphereView!=='galaxy'||!this.ensureGalaxy()){this.viewAllDatasets();return;}
+    this.sphere.ghover=null;
+    this.sphere.trans={mode:'merge',t0:0,dur:950,target:this.buildSphere(b)};
+  }
+  /* reverse: animate from the current project / all-datasets sphere back out to the galaxy */
+  startBack(){
+    if(this.sphere.trans)return;
+    const b=this.curBiz();const s=this.state;
+    if(!b||s.sphereView!=='project'||!b.projects||!b.projects.length||!this.ensureGalaxy()){this.backToGalaxy();return;}
+    const all=s.selProject==='all'||!s.selProject;
+    const tr={mode:all?'unmerge':'undrill',pid:all?null:s.selProject,t0:0,dur:900,
+      target:all?this.buildSphere(b):this.buildSphere(this.projScoped(b,s.selProject))};
+    this.backToGalaxy();            // flip state to galaxy now; the transition plays on top
+    this.sphere.trans=tr;           // set after backToGalaxy (it clears trans)
+  }
+  finishTrans(){
+    const tr=this.sphere.trans;this.sphere.trans=null;if(!tr)return;
+    if(tr.mode==='drill')this.drillProject(tr.pid,tr.node);
+    else if(tr.mode==='merge')this.viewAllDatasets();
+    /* undrill / unmerge: state is already galaxy — nothing to finalize */
   }
   nodeById(b,id){return b.nodes.find(n=>n.id===id);}
   domColor(b,id){const n=this.nodeById(b,id);return n?(b.domains[n.domain]||'#7e8c98'):'#7e8c98';}
@@ -451,8 +549,168 @@ export default class App extends React.Component {
   }
   recordScale(r){return Math.max(5,Math.min(16,4+Math.log10(Math.max(10,r))*1.7));}
   sphereCanvasRef(el){if(el){this._scanvas=el;this.wireSphere(el);}else{this._scanvas=null;}}
-  ensureSphere(){const b=this.curBiz();if(!b)return null;const sig=this.curKey()+':'+b.edges.length+':'+b.nodes.length;
+  ensureSphere(){const b=this.sphereBiz();if(!b)return null;const sig=this.curKey()+':'+(this.state.selProject||'firm')+':'+b.edges.length+':'+b.nodes.length;
     if(this.sphere.sig!==sig){this.sphere.positions=this.buildSphere(b);this.sphere.sig=sig;}return b;}
+  /* ---- galaxy layout: one small sphere per project, shared datasets in each ---- */
+  ensureGalaxy(){
+    const b=this.curBiz();if(!b||!b.projects||!b.projects.length)return null;
+    const sig='gal:'+this.curKey()+':'+b.projects.length+':'+b.nodes.length;
+    if(this.sphere.gsig===sig)return this.sphere.galaxy;
+    const P=b.projects.length;const centers={};
+    b.projects.forEach((p,i)=>{
+      const y=P>1?(1-(i+0.5)/P*2)*0.58:0;
+      const th=Math.PI*(3-Math.sqrt(5))*i+0.7;
+      const r=Math.sqrt(Math.max(0.08,0.76*0.76-y*y));
+      centers[p.id]={x:Math.cos(th)*r,y,z:Math.sin(th)*r};
+    });
+    let seed=7;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+    const items=[];const shared={};
+    b.projects.forEach(p=>{p.members.forEach(ds=>{
+      if(!this.nodeById(b,ds))return;
+      let x=rnd()-0.5,y=rnd()-0.5,z=rnd()-0.5;const m=Math.hypot(x,y,z)||1;
+      const c=centers[p.id];const pr=0.30;
+      items.push({key:p.id+':'+ds,pid:p.id,ds,x:c.x+x/m*pr,y:c.y+y/m*pr,z:c.z+z/m*pr});
+      (shared[ds]=shared[ds]||[]).push(p.id);
+    });});
+    const arcs=[];Object.keys(shared).forEach(ds=>{const ps=shared[ds];if(ps.length<2)return;
+      for(let i=0;i<ps.length-1;i++)arcs.push({ds,a:ps[i]+':'+ds,b:ps[i+1]+':'+ds});});
+    this.sphere.galaxy={centers,items,arcs,shared};this.sphere.gsig=sig;
+    return this.sphere.galaxy;
+  }
+  drawGalaxy(ctx,w,h){
+    const b=this.curBiz();const g=this.ensureGalaxy();if(!b||!g)return;
+    const cx=w/2,cy=h/2,R=Math.min(w,h)*0.44*this.sphere.zoom;
+    const rot=this.rotMat();const hov=this.sphere.ghover;
+    const pscreen={};b.projects.forEach(p=>{const r=rot(g.centers[p.id]);pscreen[p.id]={x:cx+r.x*R,y:cy+r.y*R,z:r.z};});
+    const iscreen={};g.items.forEach(it=>{const r=rot({x:it.x,y:it.y,z:it.z});iscreen[it.key]={x:cx+r.x*R,y:cy+r.y*R,z:r.z};});
+    const pr=0.30*R;
+    this.sphere.gpscreen=pscreen;this.sphere.giscreen=iscreen;this.sphere.gpr=pr;
+    const focusDs=hov&&hov.type==='ds'?hov.ds:null;
+    // shared-dataset arcs between project spheres
+    g.arcs.forEach(a=>{const A=iscreen[a.a],B=iscreen[a.b];if(!A||!B)return;
+      const hot=focusDs===a.ds;
+      ctx.strokeStyle=this.rgba('#7af0e6',hot?0.9:0.10+0.10*((A.z+B.z)/2+1));
+      ctx.lineWidth=hot?1.8:1;ctx.setLineDash([5,5]);
+      const mx=(A.x+B.x)/2,my=(A.y+B.y)/2-30;
+      ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.quadraticCurveTo(mx,my,B.x,B.y);ctx.stroke();ctx.setLineDash([]);});
+    // project balls back-to-front
+    const order=b.projects.slice().sort((p,q)=>pscreen[p.id].z-pscreen[q.id].z);
+    order.forEach(p=>{
+      const P=pscreen[p.id];const depth=(P.z+1)/2;
+      const hotP=hov&&hov.type==='project'&&hov.id===p.id;
+      const grad=ctx.createRadialGradient(P.x-pr*0.3,P.y-pr*0.35,pr*0.1,P.x,P.y,pr);
+      grad.addColorStop(0,this.rgba(p.color,0.10+0.08*depth));grad.addColorStop(1,this.rgba(p.color,0.02));
+      ctx.fillStyle=grad;ctx.beginPath();ctx.arc(P.x,P.y,pr,0,7);ctx.fill();
+      ctx.strokeStyle=this.rgba(p.color,hotP?0.9:0.26+0.22*depth);ctx.lineWidth=hotP?1.8:1.1;
+      ctx.beginPath();ctx.arc(P.x,P.y,pr,0,7);ctx.stroke();
+      g.items.filter(it=>it.pid===p.id).sort((x,y)=>iscreen[x.key].z-iscreen[y.key].z).forEach(it=>{
+        const S=iscreen[it.key];const n=this.nodeById(b,it.ds);if(!n)return;
+        const d2=(S.z+1)/2;const rad=Math.max(2.4,this.recordScale(n.records)*0.36)*(0.6+0.4*d2)*this.sphere.zoom;
+        const isShared=(g.shared[it.ds]||[]).length>1;const hotD=focusDs===it.ds;
+        ctx.beginPath();ctx.arc(S.x,S.y,rad,0,7);
+        ctx.fillStyle=this.rgba(b.domains[n.domain]||'#7e8c98',hotD?1:0.35+0.5*d2);ctx.fill();
+        if(isShared){ctx.beginPath();ctx.arc(S.x,S.y,rad+2,0,7);ctx.strokeStyle=this.rgba('#7af0e6',hotD?0.95:0.15+0.35*d2);ctx.lineWidth=1;ctx.stroke();}
+        if(hotD){ctx.font='600 11px IBM Plex Sans, sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
+          const tw=ctx.measureText(n.name).width;ctx.fillStyle='rgba(10,12,15,0.85)';ctx.fillRect(S.x-tw/2-4,S.y+rad+3,tw+8,15);
+          ctx.fillStyle='#e6edf2';ctx.fillText(n.name,S.x,S.y+rad+4);}
+      });
+      const sharedCount=p.members.filter(m=>(g.shared[m]||[]).length>1).length;
+      ctx.font='700 12.5px IBM Plex Sans, sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
+      ctx.fillStyle=this.rgba('#e6edf2',0.55+0.45*depth);
+      ctx.fillText(p.icon+' '+p.name,P.x,P.y+pr+8);
+      ctx.font='500 10.5px IBM Plex Mono, monospace';
+      ctx.fillStyle=this.rgba('#8ea0ad',0.4+0.4*depth);
+      ctx.fillText(p.members.length+' datasets · '+sharedCount+' shared',P.x,P.y+pr+25);
+    });
+  }
+  /* transition frame: galaxy <-> one project (drill/undrill) or galaxy <-> merged sphere (merge/unmerge) */
+  drawTrans(ctx,w,h,t){
+    const tr=this.sphere.trans;const b=this.curBiz();const g=this.ensureGalaxy();
+    if(!tr)return;if(!b||!g){this.finishTrans();return;}
+    if(!tr.t0)tr.t0=t;
+    const k=Math.min(1,(t-tr.t0)/tr.dur);
+    if(k>=1){this.finishTrans();return;}
+    const e=k<0.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+    /* f = progress toward the single big sphere; reverse modes play the same path backwards */
+    const fwd=tr.mode==='drill'||tr.mode==='merge';
+    const f=fwd?e:1-e;
+    const late=Math.max(0,(f-0.55)/0.45);
+    const cx=w/2,cy=h/2,R=Math.min(w,h)*0.44*this.sphere.zoom;
+    const rot=this.rotMat();const zm=this.sphere.zoom;
+    const merge=tr.mode==='merge'||tr.mode==='unmerge';
+    const tgtCol=merge?'#3fe3d6':((b.projects.find(p=>p.id===tr.pid)||{}).color||'#3fe3d6');
+    // final big sphere fading in: gradient + circle + rings
+    const radial=ctx.createRadialGradient(cx-R*0.25,cy-R*0.3,R*0.1,cx,cy,R*1.05);
+    radial.addColorStop(0,this.rgba(tgtCol,0.10*late));radial.addColorStop(0.7,'rgba(40,80,90,'+(0.04*late)+')');radial.addColorStop(1,this.rgba(tgtCol,0));
+    ctx.fillStyle=radial;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.strokeStyle=this.rgba(tgtCol,0.20*Math.max(late,merge?0:f*0.4));ctx.lineWidth=1.2;ctx.stroke();
+    if(late>0){
+      const ring=(fn)=>{for(let half=0;half<2;half++){ctx.beginPath();let started=false;for(let i=0;i<=64;i++){const a=i/64*Math.PI*2;const p=rot(fn(a));const front=p.z>=0;if(front!==(half===0)){started=false;continue;}const x=cx+p.x*R,y=cy+p.y*R;if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);}ctx.strokeStyle=half===0?'rgba(130,160,180,'+(0.16*late)+')':'rgba(130,160,180,'+(0.05*late)+')';ctx.lineWidth=1;ctx.stroke();}};
+      for(let q=-2;q<=2;q++){const lat=q/3;const r=Math.sqrt(1-lat*lat);ring(a=>({x:Math.cos(a)*r,y:lat,z:Math.sin(a)*r}));}
+      for(let q=0;q<3;q++){const ph=q/3*Math.PI;ring(a=>({x:Math.cos(a)*Math.cos(ph),y:Math.sin(a),z:Math.cos(a)*Math.sin(ph)}));}
+    }
+    // project circles: selected (or all, in merge) shrink toward the big sphere; others fade + drift away
+    const pr0=0.30;
+    b.projects.forEach(p=>{
+      const c=g.centers[p.id];const sel=merge||p.id===tr.pid;
+      const sc=sel?(1-f):(1+0.45*f);
+      const ctr=rot({x:c.x*sc,y:c.y*sc,z:c.z*sc});
+      const sx=cx+ctr.x*R,sy=cy+ctr.y*R;const depth=(ctr.z+1)/2;
+      const pr=(sel?pr0+(1-pr0)*f:pr0)*R;
+      const a=sel?(0.26+0.22*depth)*(1-f*0.85):(0.26+0.22*depth)*(1-f);
+      if(a>0.01){ctx.beginPath();ctx.arc(sx,sy,pr,0,7);ctx.strokeStyle=this.rgba(p.color,a);ctx.lineWidth=1.1;ctx.stroke();}
+      const la=(1-f)*(0.55+0.45*depth);
+      if(la>0.02){ctx.font='700 12.5px IBM Plex Sans, sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
+        ctx.fillStyle=this.rgba('#e6edf2',la);ctx.fillText(p.icon+' '+p.name,sx,sy+pr+8);}
+    });
+    // dataset dots: lerp galaxy position -> target position on the unit sphere
+    const nodePos={};
+    g.items.forEach(it=>{
+      const c=g.centers[it.pid];const sel=merge||it.pid===tr.pid;
+      const n=this.nodeById(b,it.ds);if(!n)return;
+      let px,py,pz,alpha,rad;
+      if(sel){
+        const tp=tr.target[it.ds]||{x:0,y:0,z:0};
+        px=it.x*(1-f)+tp.x*f;py=it.y*(1-f)+tp.y*f;pz=it.z*(1-f)+tp.z*f;
+        const P=rot({x:px,y:py,z:pz});const d2=(P.z+1)/2;
+        const r0=Math.max(2.4,this.recordScale(n.records)*0.36)*(0.6+0.4*d2)*zm;
+        const r1=this.recordScale(n.records)*(0.55+0.45*d2)*zm;
+        rad=r0+(r1-r0)*f;alpha=0.45+0.55*d2;
+        nodePos[it.ds]={x:cx+P.x*R,y:cy+P.y*R,z:P.z};
+        ctx.beginPath();ctx.arc(cx+P.x*R,cy+P.y*R,rad,0,7);
+        ctx.fillStyle=this.rgba(b.domains[n.domain]||'#7e8c98',alpha);ctx.fill();
+        ctx.lineWidth=1;ctx.strokeStyle=this.rgba('#06080a',0.6*alpha);ctx.stroke();
+      }else{
+        px=it.x*(1+0.45*f);py=it.y*(1+0.45*f);pz=it.z*(1+0.45*f);
+        const P=rot({x:px,y:py,z:pz});const d2=(P.z+1)/2;
+        rad=Math.max(2.4,this.recordScale(n.records)*0.36)*(0.6+0.4*d2)*zm;
+        alpha=(0.35+0.5*d2)*(1-f);
+        if(alpha>0.02){ctx.beginPath();ctx.arc(cx+P.x*R,cy+P.y*R,rad,0,7);
+          ctx.fillStyle=this.rgba(b.domains[n.domain]||'#7e8c98',alpha);ctx.fill();}
+      }
+    });
+    // target edges fade in late
+    if(late>0){
+      const eb=merge?b:this.projScoped(b,tr.pid);
+      const etype={feeds:'#3fe3d6',consumed_by:'#5aa6ff',same_entity:'#a78bfa',aggregated_into:'#e7b24d',references:'#7e8c98'};
+      eb.edges.forEach(ed=>{const A=nodePos[ed.a],B=nodePos[ed.b];if(!A||!B)return;
+        const depth=(A.z+B.z)/2;const da=0.32+0.5*((depth+1)/2);
+        ctx.strokeStyle=this.rgba(etype[ed.type]||'#7e8c98',ed.conf*da*0.55*late);ctx.lineWidth=1;
+        ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();});
+    }
+  }
+  hitGalaxy(mx,my){
+    const b=this.curBiz();const is=this.sphere.giscreen,ps=this.sphere.gpscreen,g=this.sphere.galaxy;
+    if(!b||!g||!is||!ps)return null;
+    let best=null,bd=10;
+    g.items.forEach(it=>{const S=is[it.key];if(!S)return;const d=Math.hypot(S.x-mx,S.y-my);
+      if(d<bd&&S.z>-0.95){bd=d;best={type:'ds',ds:it.ds,pid:it.pid};}});
+    if(best)return best;
+    let bz=-1e9;
+    b.projects.forEach(p=>{const P=ps[p.id];if(!P)return;const d=Math.hypot(P.x-mx,P.y-my);
+      if(d<this.sphere.gpr&&P.z>bz){bz=P.z;best={type:'project',id:p.id};}});
+    return best;
+  }
   /* ---- free-rotation trackball matrix (no gimbal limit) ---- */
   rotX(a){const c=Math.cos(a),s=Math.sin(a);return[[1,0,0],[0,c,-s],[0,s,c]];}
   rotY(a){const c=Math.cos(a),s=Math.sin(a);return[[c,0,s],[0,1,0],[-s,0,c]];}
@@ -464,18 +722,23 @@ export default class App extends React.Component {
     const r2=[r0[1]*r1[2]-r0[2]*r1[1],r0[2]*r1[0]-r0[0]*r1[2],r0[0]*r1[1]-r0[1]*r1[0]];this.sphere.R=[r0,r1,r2];}
   rotMat(){const R=this.sphere.R;return p=>({x:R[0][0]*p.x+R[0][1]*p.y+R[0][2]*p.z,y:R[1][0]*p.x+R[1][1]*p.y+R[1][2]*p.z,z:R[2][0]*p.x+R[2][1]*p.y+R[2][2]*p.z});}
   drawSphere(t){
-    const el=this._scanvas;if(!el)return;const b=this.ensureSphere();if(!b)return;
+    const el=this._scanvas;if(!el)return;
     const dpr=Math.min(2,window.devicePixelRatio||1);const w=el.clientWidth,h=el.clientHeight;
     if(el.width!==Math.round(w*dpr)||el.height!==Math.round(h*dpr)){el.width=Math.round(w*dpr);el.height=Math.round(h*dpr);}
     const ctx=el.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
     const dt=this.sphere.lastT?(t-this.sphere.lastT):16;this.sphere.lastT=t;
     if(this.state.autoRotate&&!this.sphere.drag){this.sphere.R=this.mul3(this.rotY(dt*0.00018),this.sphere.R);this.orthR();}
+    const bz=this.curBiz();
+    if(this.sphere.trans){this.drawTrans(ctx,w,h,t);return;}
+    if(this.state.sphereView==='galaxy'&&bz&&bz.projects&&bz.projects.length){this.drawGalaxy(ctx,w,h);return;}
+    const b=this.ensureSphere();if(!b)return;
+    const curP=this.curProject();const pc=curP?curP.color:'#3fe3d6';
     const cx=w/2,cy=h/2,R=Math.min(w,h)*0.44*this.sphere.zoom;
     const rot=this.rotMat();const st=this.state;const hidden=st.hiddenDomains;
     // globe wireframe
     ctx.save();
-    const radial=ctx.createRadialGradient(cx-R*0.25,cy-R*0.3,R*0.1,cx,cy,R*1.05);radial.addColorStop(0,'rgba(63,227,214,0.10)');radial.addColorStop(0.7,'rgba(40,80,90,0.04)');radial.addColorStop(1,'rgba(63,227,214,0)');ctx.fillStyle=radial;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fill();
-    ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.strokeStyle='rgba(63,227,214,0.18)';ctx.lineWidth=1.2;ctx.stroke();
+    const radial=ctx.createRadialGradient(cx-R*0.25,cy-R*0.3,R*0.1,cx,cy,R*1.05);radial.addColorStop(0,this.rgba(pc,0.10));radial.addColorStop(0.7,'rgba(40,80,90,0.04)');radial.addColorStop(1,this.rgba(pc,0));ctx.fillStyle=radial;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.strokeStyle=this.rgba(pc,0.20);ctx.lineWidth=1.2;ctx.stroke();
     const ring=(fn)=>{for(let half=0;half<2;half++){ctx.beginPath();let started=false;for(let i=0;i<=64;i++){const a=i/64*Math.PI*2;const p=rot(fn(a));const front=p.z>=0;if(front!==(half===0)){started=false;continue;}const x=cx+p.x*R,y=cy+p.y*R;if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);}ctx.strokeStyle=half===0?'rgba(130,160,180,0.16)':'rgba(130,160,180,0.05)';ctx.lineWidth=1;ctx.stroke();}};
     for(let k=-2;k<=2;k++){const lat=k/3;const r=Math.sqrt(1-lat*lat);ring(a=>({x:Math.cos(a)*r,y:lat,z:Math.sin(a)*r}));}
     for(let k=0;k<3;k++){const ph=k/3*Math.PI;ring(a=>({x:Math.cos(a)*Math.cos(ph),y:Math.sin(a),z:Math.cos(a)*Math.sin(ph)}));}
@@ -519,18 +782,26 @@ export default class App extends React.Component {
     });
   }
   rgba(hex,a){const h=hex.replace('#','');const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return`rgba(${r},${g},${b},${Math.max(0,Math.min(1,a))})`;}
-  hitNode(mx,my){const pr=this.sphere.screen;let best=null,bd=1e9;const b=this.curBiz();if(!b)return null;
+  hitNode(mx,my){const pr=this.sphere.screen;let best=null,bd=1e9;const b=this.sphereBiz();if(!b)return null;
     b.nodes.forEach(n=>{const P=pr[n.id];if(!P||!P.vis)return;const rad=this.recordScale(n.records)*(0.55+0.45*(P.z+1)/2)*this.sphere.zoom+5;
       const d=Math.hypot(P.x-mx,P.y-my);if(d<rad&&d<bd&&P.z>-0.9){bd=d;best=n.id;}});return best;}
-  hitLink(mx,my){const pr=this.sphere.screen;const b=this.curBiz();if(!b)return null;let best=null,bd=6;
+  hitLink(mx,my){const pr=this.sphere.screen;const b=this.sphereBiz();if(!b)return null;let best=null,bd=6;
     b.edges.forEach(e=>{const A=pr[e.a],B=pr[e.b];if(!A||!B||!A.vis||!B.vis)return;const d=this.segDist(mx,my,A.x,A.y,B.x,B.y);if(d<bd){bd=d;best=e;}});return best;}
   segDist(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1;const l2=dx*dx+dy*dy||1;let t=((px-x1)*dx+(py-y1)*dy)/l2;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));}
   wireSphere(el){if(el._wired)return;el._wired=true;
     const pt=ev=>{const r=el.getBoundingClientRect();return{x:ev.clientX-r.left,y:ev.clientY-r.top};};
-    el.addEventListener('pointermove',ev=>{const p=pt(ev);if(this.sphere.drag){const d=this.sphere.drag;const dx=(p.x-d.x)*0.008,dy=(p.y-d.y)*0.008;this.sphere.R=this.mul3(this.mul3(this.rotX(-dy),this.rotY(dx)),this.sphere.R);this.orthR();this.sphere.drag={x:p.x,y:p.y,moved:d.moved+Math.abs(p.x-d.x)+Math.abs(p.y-d.y)};}else{const h=this.hitNode(p.x,p.y);if(h!==this.sphere.hover){this.sphere.hover=h;el.style.cursor=h?'pointer':'grab';}}});
+    el.addEventListener('pointermove',ev=>{const p=pt(ev);if(this.sphere.drag){const d=this.sphere.drag;const dx=(p.x-d.x)*0.008,dy=(p.y-d.y)*0.008;this.sphere.R=this.mul3(this.mul3(this.rotX(-dy),this.rotY(dx)),this.sphere.R);this.orthR();this.sphere.drag={x:p.x,y:p.y,moved:d.moved+Math.abs(p.x-d.x)+Math.abs(p.y-d.y)};}
+      else if(this.state.sphereView==='galaxy'){if(this.sphere.trans)return;const h=this.hitGalaxy(p.x,p.y);
+        const key=h?h.type+':'+(h.id||h.ds):null;const prev=this.sphere.ghover?this.sphere.ghover.type+':'+(this.sphere.ghover.id||this.sphere.ghover.ds):null;
+        if(key!==prev){this.sphere.ghover=h;el.style.cursor=h?'pointer':'grab';}}
+      else{const h=this.hitNode(p.x,p.y);if(h!==this.sphere.hover){this.sphere.hover=h;el.style.cursor=h?'pointer':'grab';}}});
     el.addEventListener('pointerdown',ev=>{const p=pt(ev);this.sphere.drag={x:p.x,y:p.y,moved:0,sx:p.x,sy:p.y};el.classList.add('grab');el.setPointerCapture&&el.setPointerCapture(ev.pointerId);});
     el.addEventListener('pointerup',ev=>{const d=this.sphere.drag;this.sphere.drag=null;el.classList.remove('grab');const p=pt(ev);
-      if(d&&d.moved<5){const n=this.hitNode(p.x,p.y);if(n){this.selectN(n);}else{const l=this.hitLink(p.x,p.y);if(l)this.selectL(l);else this.clearSel();}}});
+      if(d&&d.moved<5){
+        if(this.state.sphereView==='galaxy'){if(this.sphere.trans)return;const h=this.hitGalaxy(p.x,p.y);
+          if(h&&h.type==='project')this.startDrill(h.id);
+          else if(h&&h.type==='ds')this.startDrill(h.pid,h.ds);}
+        else{const n=this.hitNode(p.x,p.y);if(n){this.selectN(n);}else{const l=this.hitLink(p.x,p.y);if(l)this.selectL(l);else this.clearSel();}}}});
     el.addEventListener('pointerleave',()=>{this.sphere.hover=null;});
     el.addEventListener('wheel',ev=>{ev.preventDefault();this.sphere.zoom=Math.max(0.55,Math.min(2.4,this.sphere.zoom*(ev.deltaY<0?1.08:0.93)));},{passive:false});
   }
@@ -569,7 +840,7 @@ export default class App extends React.Component {
   editReview(i,e){this.set({reviewEdits:{...this.state.reviewEdits,[i]:e.target.value},reviewCommitted:false});}
   commitReview(){this.set({reviewCommitted:true});}
   /* ---- anchor + nav ---- */
-  setAnchor(a){if(a===this.state.anchor)return;this.set({anchor:a,selNode:null,selLink:null,answer:null,askVal:'',search:'',ontoPane:'insights',reviewCommitted:false,reviewEdits:{},descA:null,descB:null});}
+  setAnchor(a){if(a===this.state.anchor)return;this.sphere.ghover=null;this.sphere.trans=null;this.set({anchor:a,selNode:null,selLink:null,answer:null,askVal:'',search:'',ontoPane:'insights',reviewCommitted:false,reviewEdits:{},descA:null,descB:null,sphereView:'galaxy',selProject:null,rowStory:null});}
 
   productVals(){
     const s=this.state;const b=this.curBiz();const k=this.curKey();
@@ -585,31 +856,50 @@ export default class App extends React.Component {
       sphereCanvasRef:el=>this.sphereCanvasRef(el)
     };
     if(!b)return base;
+    const sb=this.sphereBiz()||b;
+    // layer 1: galaxy / project navigation
+    const hasProjects=!!(b.projects&&b.projects.length);
+    base.isGalaxy=hasProjects&&s.sphereView==='galaxy';
+    base.isProjectView=!base.isGalaxy;
+    const curP=this.curProject();
+    base.isAllView=s.selProject==='all'||(!hasProjects);
+    base.projName=curP?curP.icon+' '+curP.name:'⛁ All datasets · whole firm';
+    base.projDesc=curP?curP.desc:'Union of every project — the full firm ontology in one sphere.';
+    base.projColor=curP?curP.color:'#3fe3d6';
+    base.backToGalaxy=()=>this.startBack();
+    base.viewAll=()=>this.viewAllDatasets();
+    base.projList=(b.projects||[]).map(p=>{
+      const shared=p.members.filter(m=>(b.projects||[]).some(q=>q.id!==p.id&&q.members.includes(m))).length;
+      return{id:p.id,name:p.name,icon:p.icon,color:p.color,desc:p.desc,members:p.members.length,shared,open:()=>this.startDrill(p.id)};});
+    base.viewAllGalaxy=()=>this.startMerge();
     // sphere chrome
     base.legendDomains=Object.keys(b.domains).map(d=>({name:d,color:b.domains[d],cls:'legitem'+(s.hiddenDomains[d]?' off':''),toggle:()=>this.toggleDomain(d)}));
     base.rotCls='sbtn'+(s.autoRotate?' on':'');base.toggleRotate=()=>this.toggleRotate();base.resetView=()=>this.resetView();
     base.searchVal=s.search;base.onSearch=e=>this.onSearch(e);
-    base.sphereStat=b.nodes.length+' datasets · '+b.edges.length+' links · drag to rotate · scroll to zoom';
+    base.sphereStat=base.isGalaxy
+      ?(b.projects.length+' projects · '+b.nodes.length+' datasets · ⟡ ringed dots are shared across projects · click a sphere to enter')
+      :(sb.nodes.length+' datasets · '+sb.edges.length+' links · drag to rotate · scroll to zoom');
     base.paneInsightsCls='opanseg'+(s.ontoPane==='insights'?' on':'');base.paneDetailCls='opanseg'+(s.ontoPane==='detail'?' on':'');
     base.showInsights=()=>this.set({ontoPane:'insights'});base.showDetail=()=>this.set({ontoPane:'detail'});
-    base.showInsightsView=s.ontoPane==='insights';
-    const detailMode=s.ontoPane==='detail';
+    base.showInsightsView=s.ontoPane==='insights'&&!base.isGalaxy;
+    const detailMode=s.ontoPane==='detail'&&!base.isGalaxy;
     base.showNodeDetail=detailMode&&!!s.selNode;base.showLinkDetail=detailMode&&!!s.selLink&&!s.selNode;
     base.showEmptyDetail=detailMode&&!s.selNode&&!s.selLink;
-    // insights
-    const C=this.betweenness(b);let hub=b.nodes[0].id,hv=-1;Object.keys(C).forEach(id=>{if(C[id]>hv){hv=C[id];hub=id;}});
-    const hubNode=this.nodeById(b,hub);
+    // insights — computed on the current sphere scope (project or whole firm)
+    base.insightScope=curP?curP.icon+' '+curP.name:'whole firm';
+    const C=this.betweenness(sb);let hub=sb.nodes[0].id,hv=-1;Object.keys(C).forEach(id=>{if(C[id]>hv){hv=C[id];hub=id;}});
+    const hubNode=this.nodeById(sb,hub);
     base.hubName=hubNode.name;
     base.hubTxt=hubNode.name+' has the highest betweenness centrality — the most shortest-paths between datasets route through it, making it the structural bottleneck and the highest-leverage place to improve data quality.';
-    base.hubCites=[hub,...this.adjList(b,hub).slice(0,3)].map(id=>({name:this.nodeById(b,id).name,pick:()=>this.selectN(id)}));
-    const sel=s.selNode;
+    base.hubCites=[hub,...this.adjList(sb,hub).slice(0,3)].map(id=>({name:this.nodeById(sb,id).name,pick:()=>this.selectN(id)}));
+    const sel=s.selNode&&this.nodeById(sb,s.selNode)?s.selNode:null;
     base.blastHasSel=!!sel;base.blastNoSel=!sel;
-    if(sel){const ds=this.downstream(b,sel);base.blastName=this.nodeById(b,sel).name;base.blastCount=ds.length;
-      base.blastNodes=ds.map(id=>({name:this.nodeById(b,id).name,pick:()=>this.selectN(id)}));}
+    if(sel){const ds=this.downstream(sb,sel);base.blastName=this.nodeById(sb,sel).name;base.blastCount=ds.length;
+      base.blastNodes=ds.map(id=>({name:this.nodeById(sb,id).name,pick:()=>this.selectN(id)}));}
     else{base.blastNodes=[];}
-    const silo=this.silos(b);const weak=this.weaklyLinked(b);const siloIds=silo.length?silo:weak;
-    base.siloTxt=siloIds.length?(siloIds.map(id=>this.nodeById(b,id).name).join(', ')+' '+(siloIds.length>1?'are':'is')+' barely connected to the rest of the ontology — only low-confidence links, so they cannot yet be correlated with operations where they would add value.'):'No isolated datasets — the ontology is fully connected.';
-    base.siloCites=siloIds.map(id=>({name:this.nodeById(b,id).name,pick:()=>this.selectN(id)}));
+    const silo=this.silos(sb);const weak=this.weaklyLinked(sb);const siloIds=silo.length?silo:weak;
+    base.siloTxt=siloIds.length?(siloIds.map(id=>this.nodeById(sb,id).name).join(', ')+' '+(siloIds.length>1?'are':'is')+' barely connected to the rest of the ontology — only low-confidence links, so they cannot yet be correlated with operations where they would add value.'):'No isolated datasets — the ontology is fully connected.';
+    base.siloCites=siloIds.map(id=>({name:this.nodeById(sb,id).name,pick:()=>this.selectN(id)}));
     base.anomTitle=b.anomaly.title;base.anomText=b.anomaly.text;
     base.anomPath=b.anomaly.path.map((id,i)=>({name:this.nodeById(b,id).name,arr:i<b.anomaly.path.length-1?'→':'',pick:()=>this.selectN(id)}));
     base.presetQs=bz.questions.map(q=>({q:q.q,pick:()=>this.askPreset(q)}));
@@ -625,12 +915,46 @@ export default class App extends React.Component {
       base.ndStore=st[0];base.ndStoreColor=st[1];base.ndStoreIcon=st[2];
       base.ndIngest=ingMap[n.ingest]||n.ingest;base.ndFresh=n.fresh;base.ndRecords=n.records>=1000000?(n.records/1e6).toFixed(1)+'M':n.records>=1000?(n.records/1e3).toFixed(0)+'k':n.records;
       base.ndDesc=n.desc;base.ndSchema=n.columns.map(c=>({name:c[0],type:c[1]}));
-      base.ndRows=n.rows.map(r=>({cells:r}));
+      base.ndRows=n.rows.map(r=>{const story=(b.rowStories||[]).find(st2=>r.some(cell=>String(cell)===st2.rootRow));
+        return{cells:r,traceable:!!story,open:story?()=>this.set({rowStory:story.id}):null};});
+      base.ndProjects=(b.projects||[]).filter(p=>p.members.includes(n.id)).map(p=>({name:p.icon+' '+p.name,color:p.color,open:()=>this.drillProject(p.id,n.id)}));
+      base.ndHasProjects=base.ndProjects.length>0;
+      base.ndStories=(b.rowStories||[]).filter(st2=>st2.nodes.some(x=>x.ds===n.id)).map(st2=>({title:st2.title,open:()=>this.set({rowStory:st2.id})}));
+      base.ndHasStories=base.ndStories.length>0;
       const up=b.edges.filter(e=>e.b===n.id).map(e=>({name:this.nodeById(b,e.a).name,type:this.relLabel(e.type),color:this.domColor(b,e.a),pick:()=>this.selectN(e.a)}));
       const down=b.edges.filter(e=>e.a===n.id).map(e=>({name:this.nodeById(b,e.b).name,type:this.relLabel(e.type),color:this.domColor(b,e.b),pick:()=>this.selectN(e.b)}));
       base.ndUpstream=up;base.ndDownstream=down;base.ndHasUp=up.length>0;base.ndHasDown=down.length>0;
     }}
     if(s.selLink){const e=s.selLink;base.ldFrom=this.nodeById(b,e.a).name;base.ldTo=this.nodeById(b,e.b).name;base.ldType=this.relLabel(e.type);base.ldKey=e.key;base.ldCard=e.card;base.ldConf=e.conf.toFixed(2);}
+    // layer 3: row-level relation story overlay
+    const story=(b.rowStories||[]).find(x=>x.id===s.rowStory);
+    base.storyShow=!!story;
+    if(story){
+      const depth={};depth[story.nodes[0].id]=0;
+      let changed=true;let guard=0;
+      while(changed&&guard++<40){changed=false;story.links.forEach(l=>{
+        if(depth[l.a]!=null&&depth[l.b]==null){depth[l.b]=depth[l.a]+1;changed=true;}
+        if(depth[l.b]!=null&&depth[l.a]==null){depth[l.a]=depth[l.b]+1;changed=true;}});}
+      const cols={};story.nodes.forEach(nd=>{const d2=depth[nd.id]||0;(cols[d2]=cols[d2]||[]).push(nd);});
+      const maxCol=Math.max(...Object.keys(cols).map(Number));
+      const dx=maxCol>=5?208:224;
+      const pos={};Object.keys(cols).forEach(d2=>{cols[d2].forEach((nd,i)=>{pos[nd.id]={x:36+Number(d2)*dx,y:64+i*96+(Number(d2)%2?30:0)};});});
+      const NW2=184,NH2=64;
+      base.storyTitle=story.title;base.storySummary=story.summary;
+      base.storyW=36+(maxCol+1)*dx+20;
+      base.storyH=64+Math.max(...Object.values(cols).map(c2=>c2.length))*96+60;
+      base.storyNodes=story.nodes.map(nd=>{const p2=pos[nd.id];const dsn=nd.ds?this.nodeById(b,nd.ds):null;
+        return{x:p2.x,y:p2.y,label:nd.label,sub:nd.sub,
+          dsName:dsn?dsn.name:(nd.ext==='s3'?'S3 · object storage':'external resource'),
+          color:dsn?(b.domains[dsn.domain]||'#7e8c98'):'#e7b24d',ext:!dsn,
+          open:dsn?()=>this.set({rowStory:null,selNode:nd.ds,selLink:null,ontoPane:'detail'}):null};});
+      base.storyLinks=story.links.map(l=>{const A=pos[l.a],B=pos[l.b];
+        const same=A.x===B.x;const x1=same?A.x+NW2/2:A.x+NW2,y1=same?A.y+NH2:A.y+NH2/2;
+        const x2=same?B.x+NW2/2:B.x,y2=same?B.y:B.y+NH2/2;
+        return{x1,y1,x2,y2,via:l.via,by:l.by,conf:l.conf,ai:l.by==='ai',
+          lx:(x1+x2)/2,ly:(y1+y2)/2-7};});
+      base.closeStory=()=>this.set({rowStory:null});
+    }
     // connect screen
     const ocrNode=this.nodeById(b,k==='cement'?'kiln':'packaging');
     base.ocrDocName=ocrNode.name;
@@ -663,25 +987,29 @@ export default class App extends React.Component {
   /* ---------- render ---------- */
   renderVals(){
     const s=this.state,t=s.tech,res=this.resolve(t),c=res.c;
-    const adjKeys={};res.adj.forEach(a=>adjKeys[a[0]]=a);
     const stream=s.showStreaming;
     const gnodes=this.graphNodes(c,stream);
     const lbl=s._lbl||{};
     const planeName={control:'Control plane',data:'Per-customer data plane',external:'External service'};
+    const scnOv=this.SCN_NODES()[s.archScn]||{};
     const nodes=gnodes.map(n=>{
       const dim=s.plane!=='both'&&n.pl!==s.plane&&n.g!=='external';
       const cls='anode g-'+n.g+(s.selected===n.id?' sel':'')+(s.flash[n.id]?' flash':'')+(dim?' dim':'');
       const iconKey=n.tech?c[n.tech]:n.id;
-      return{id:n.id,label:lbl[n.id]||n.label,sub:n.sub,what:n.what||'',group:n.g,layer:n.layer||'',tech:n.tech?this.optName(n.tech,c[n.tech]):(n.extra?'custom':''),iconKey,cls};
+      const ov=scnOv[n.id]||{};
+      return{id:n.id,label:lbl[n.id]||ov.label||n.label,sub:ov.sub||n.sub,what:n.what||'',group:n.g,layer:n.layer||'',tech:ov.label?'':(n.tech?this.optName(n.tech,c[n.tech]):(n.extra?'custom':'')),iconKey,cls};
     });
-    const zones=this.LAYERS().map(l=>({id:l.id,name:l.name,color:l.color}));
+    const zonerun=this.ZONERUN()[s.archScn]||this.ZONERUN().saas;
+    const zones=this.LAYERS().map(l=>{const run=zonerun[l.id]||[l.name,l.color];
+      return{id:l.id,name:l.name+'  ·  '+run[0],color:run[1]};});
+    const pulseCol={prov:'#e7b24d',orch:'#a78bfa'};
     const edges=this.EDGE_DEFS().filter(e=>!e.cond||e.cond(c)).filter(e=>{
       const ids=new Set(gnodes.map(n=>n.id));return ids.has(e.f)&&ids.has(e.t)&&(e.tier!=='stream'||stream);
-    }).map(e=>{
+    }).map((e,i)=>{
       const k=e.k||'';const hot=s.flash[e.f]||s.flash[e.t];
-      const dimF=s.plane!=='both';
       let cls='aedge'+(k?' '+k:'')+(e.tier==='stream'?' stream':'')+(hot?' hot':'');
-      return{id:e.f+'__'+e.t,cls,marker:hot?'url(#arrowhot)':'url(#arrow)'};
+      return{id:e.f+'__'+e.t,cls,marker:hot?'url(#arrowhot)':'url(#arrow)',
+        pulse:e.tier==='stream'?'#f0796b':(pulseCol[k]||'#3fe3d6'),dur:(2.4+(i%5)*0.45).toFixed(2)+'s'};
     });
     const selDef=[...this.NODE_DEFS(),...(s.extraNodes||[])].find(x=>x.id===s.selected);
     let selected=null;
@@ -696,47 +1024,19 @@ export default class App extends React.Component {
         hasTech,techName:curOpt?curOpt.name:'',why:curOpt?curOpt.rat:'',runnerUp:runner?runner.name+' — '+runner.rat:'',
         planeName:planeName[selDef.pl]||'\u2014',deletable:true};
     }
-    const decisions=this.DECISIONS().map(d=>{
-      const cur=c[d.id],raw=t[d.id];const auto=adjKeys[d.id];
-      const changed=s.impact&&(s.impact.dec===d.id||(s.impact.deps||[]).some(x=>x.txt.indexOf(d.title)===0));
-      return{id:d.id,layer:d.layer,title:d.title,locked:false,unlocked:true,
-        cls:'dcard'+(changed?' changed':''),
-        options:d.options.map(o=>({id:o.id,name:o.name,rat:o.rat,trade:o.trade,
-          isDefault:o.id===d.def,isAuto:auto&&auto[0]&&o.id===cur&&cur!==raw,
-          cls:'opt'+(o.id===cur?' sel':'')+(auto&&o.id===cur&&cur!==raw?' auto':''),
-          pick:()=>this.pickOption(d.id,o.id)}))};
-    });
-    const locked=this.LOCKED().map(l=>({id:l.id,layer:l.layer,title:l.title,locked:true,unlocked:false,cls:'dcard locked',lockedName:l.name,lockedWhy:l.why,options:[]}));
-    const allDecisions=[...decisions,...locked];
-
-    const pillars=this.PILLARS().map(p=>({id:p.id,ix:p.ix,name:p.name,cls:'pillbtn'+(p.id===s.flowPillar?' on':''),pick:()=>this.pickPillar(p.id)}));
-    const cp=this.curPillar();
-    const flowSteps=cp.steps.map((st,i)=>({n:i+1,name:st.name,desc:st.desc,tech:st.tech,
-      cls:'fstep'+(i<s.flowStep?' done':i===s.flowStep?' active':' pending')}));
-    const playLabel=s.flowPlaying?'❚❚ Pause':'▶ Play';
-    const flowCap=s.flowStep>=cp.steps.length?'Sequence complete':'Step '+Math.min(s.flowStep+1,cp.steps.length)+' of '+cp.steps.length;
-
-    const routerInputs=this.routerCfg().map(r=>({id:r.id,label:r.label,options:r.options.map(o=>({label:o[1],cls:'rchip'+(s.router[r.id]===o[0]?' on':''),pick:()=>this.setRouter(r.id,o[0])}))}));
-    const rr=this.routerResult();
-
-    const notes=this.NOTES().map(n=>{
-      const hot=s.impact&&(s.impact.notes||[]).includes(n.title);
-      const body=s.notes[n.id]!=null?s.notes[n.id]:n.body();
-      return{id:n.id,title:n.title,body,cls:'notecard'+(hot?' hot':''),meta:n.keys.length?'auto-updates with: '+n.keys.join(', '):'editable'};
-    });
-
-    const hasImpact=!!s.impact;
-    const impact=s.impact?{...s.impact,fromA:s.impact.from.a,fromB:s.impact.from.b,
-      hasChanges:s.impact.changes.length>0,hasDeps:s.impact.deps.length>0,hasNotes:s.impact.notes.length>0}:null;
+    const deploys=this.DEPLOYS();
+    const dpCur=deploys.find(x=>x.id===s.deployScn)||deploys[0];
+    const deployScns=deploys.map(sc=>({id:sc.id,icon:sc.icon,name:sc.name,who:sc.who,cost:sc.cost,cls:'scncard'+(sc.id===dpCur.id?' on':''),pick:()=>this.pickDeploy(sc.id)}));
+    const archScns=deploys.map(sc=>({id:sc.id,icon:sc.icon,name:sc.name.replace(' · BYOC','').replace('On-prem · ',''),cls:'segbtn'+(sc.id===s.archScn?' on':''),pick:()=>this.set({archScn:sc.id})}));
 
     return{
       sysCls:'areabtn'+(s.area==='system'?' on':''),prodCls:'areabtn'+(s.area==='product'?' on':''),
       isSystem:s.area==='system',isProduct:s.area==='product',
       goSystem:()=>this.set({area:'system'}),goProduct:()=>this.set({area:'product'}),resetAll:()=>this.resetAll(),
-      tabArch:'subtab'+(s.sysTab==='architecture'?' on':''),tabBoard:'subtab'+(s.sysTab==='techboard'?' on':''),
-      tabFlows:'subtab'+(s.sysTab==='flows'?' on':''),tabRouter:'subtab'+(s.sysTab==='router'?' on':''),tabNotes:'subtab'+(s.sysTab==='notes'?' on':''),
-      goArch:()=>this.set({sysTab:'architecture',selected:null}),goBoard:()=>this.set({sysTab:'techboard'}),goFlows:()=>this.set({sysTab:'flows'}),goRouter:()=>this.set({sysTab:'router'}),goNotes:()=>this.set({sysTab:'notes'}),
-      isArch:s.sysTab==='architecture',isBoard:s.sysTab==='techboard',isFlows:s.sysTab==='flows',isRouter:s.sysTab==='router',isNotes:s.sysTab==='notes',
+      tabArch:'subtab'+(s.sysTab==='architecture'?' on':''),tabDeploy:'subtab'+(s.sysTab==='deploy'?' on':''),
+      goArch:()=>this.set({sysTab:'architecture',selected:null}),goDeploy:()=>this.set({sysTab:'deploy'}),
+      isArch:s.sysTab==='architecture',isDeploy:s.sysTab==='deploy',
+      deployScns,dp:dpCur,archScns,
       planeBoth:'segbtn'+(s.plane==='both'?' on':''),planeControl:'segbtn'+(s.plane==='control'?' on':''),planeData:'segbtn'+(s.plane==='data'?' on':''),
       setPlaneBoth:()=>this.set({plane:'both'}),setPlaneControl:()=>this.set({plane:'control'}),setPlaneData:()=>this.set({plane:'data'}),
       streamCls:'toggle'+(s.showStreaming?' on':''),toggleStream:()=>this.set({showStreaming:!s.showStreaming}),
@@ -744,11 +1044,6 @@ export default class App extends React.Component {
       canvasRef:el=>{this._canvas=el;if(el)this._wire();},worldRef:el=>this._world=el,edgesRef:el=>this._edges=el,
       zoomIn:()=>this.zoomBy(1.15),zoomOut:()=>this.zoomBy(0.87),zoomFit:()=>this.zoomFit(),
       nodes,edges,zones,selectedNode:selected,closeNode:()=>this.closeNode(),editLabel:e=>this.editLabel(e),deleteNode:()=>this.deleteNode(),
-      decisions:allDecisions,resetTech:()=>this.set({tech:this.defaults(),impact:null}),
-      impact,hasImpact,closeImpact:()=>this.set({impact:null}),
-      pillars,flowSteps,playLabel,flowCap,flowPlay:()=>this.flowPlay(),flowStep:()=>this.flowStepFn(),flowReset:()=>this.flowReset(),
-      routerInputs,routVerdict:rr.verdict,routVerdictCls:'routverdict '+(rr.inPlace?'place':'store'),routReason:rr.reason,routTarget:rr.target,routTargetWhy:rr.targetWhy,routMode:rr.mode,
-      notes,saveNote:e=>this.saveNote(e),
       ...this.productVals()
     };
   }
@@ -761,7 +1056,6 @@ export default class App extends React.Component {
 
   render(){
     const v = this.renderVals();
-    const kStyle = {font:"600 10px 'IBM Plex Mono'",letterSpacing:'.1em',textTransform:'uppercase',color:'var(--txt3)',marginBottom:'7px'};
     return (
       <div className="app">
         <div className="topbar">
@@ -794,10 +1088,7 @@ export default class App extends React.Component {
             <div className="sysarea">
               <div className="subnav">
                 <button className={v.tabArch} onClick={v.goArch}><span className="ix">A1</span>Architecture Explorer</button>
-                <button className={v.tabBoard} onClick={v.goBoard}><span className="ix">A3</span>Tech-Choice Board</button>
-                <button className={v.tabFlows} onClick={v.goFlows}><span className="ix">A2</span>Data Flows</button>
-                <button className={v.tabRouter} onClick={v.goRouter}><span className="ix">A4</span>Storage Router</button>
-                <button className={v.tabNotes} onClick={v.goNotes}><span className="ix">A5</span>Design Notes</button>
+                <button className={v.tabDeploy} onClick={v.goDeploy}><span className="ix">A2</span>Deployment Scenarios</button>
               </div>
               <div className="panebody">
 
@@ -810,6 +1101,10 @@ export default class App extends React.Component {
                       <button className={v.planeData} onClick={v.setPlaneData}>Data plane</button>
                     </div>
                     <div className={v.streamCls} onClick={v.toggleStream}><div className="switch"></div>Streaming / IoT tier</div>
+                    <span className="lbl" style={{marginLeft:'10px'}}>Scenario</span>
+                    <div className="seg">
+                      {v.archScns.map(sc=>(<button key={sc.id} className={sc.cls} onClick={sc.pick}>{sc.icon} {sc.name}</button>))}
+                    </div>
                     <div className="spacer"></div>
                     <button className="tbtn" onClick={v.addNode}>+ Add node</button>
                     <button className="tbtn" onClick={v.autoLayout}>⊞ Auto-layout</button>
@@ -827,7 +1122,12 @@ export default class App extends React.Component {
                           <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="rgba(150,170,190,.5)"/></marker>
                           <marker id="arrowhot" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#3fe3d6"/></marker>
                         </defs>
-                        {v.edges.map(e=>(<path key={e.id} className={e.cls} data-edge={e.id} markerEnd={e.marker}/>))}
+                        {v.edges.map(e=>(<g key={e.id}>
+                          <path id={'ap-'+e.id} className={e.cls} data-edge={e.id} markerEnd={e.marker}/>
+                          <circle r="3" fill={e.pulse} className="apulse">
+                            <animateMotion dur={e.dur} repeatCount="indefinite"><mpath href={'#ap-'+e.id}/></animateMotion>
+                          </circle>
+                        </g>))}
                       </svg>
                       {v.nodes.map(n=>(
                         <div key={n.id} className={n.cls} data-id={n.id} data-layer={n.layer}>
@@ -871,79 +1171,61 @@ export default class App extends React.Component {
                   </div>
                 </>)}
 
-                {v.isBoard && (<>
-                  <div className="boardwrap">
-                    <div className="boardhead">
-                      <div><div className="btitle">Tech-Choice Board</div><div className="bsub">Every layer exposes curated, business-feasible options. Swapping a choice propagates downstream — the architecture diagram, dependent choices, and design notes all react. Defaults follow the locked architecture in §4.</div></div>
-                      <button className="tbtn warn" onClick={v.resetTech}>↺ Reset choices</button>
+                {v.isDeploy && (
+                  <div className="deploywrap">
+                    <div className="boardhead" style={{maxWidth:'1280px',margin:'0 auto'}}>
+                      <div><div className="btitle">Deployment Scenarios</div><div className="bsub">Same logical architecture, four physical bindings — from pooled budget SaaS to a fully air-gapped datacenter. Pick a scenario to see where the data plane, the trust boundaries and the LLM live, with the flows that actually cross each boundary.</div></div>
                     </div>
-                    <div className="bgrid">
-                      {v.decisions.map(d=>(
-                        <div key={d.id} className={d.cls}>
-                          <div className="dctop">
-                            <div><div className="dlayer">{d.layer}</div><div className="dctitle">{d.title}</div></div>
-                            {d.locked && (<div className="pill" style={{'--accent':'#7e8c98'}}>🔒 Locked</div>)}
-                          </div>
-                          {d.locked && (<div className="lockrow"><div className="optmain"><div className="optname">{d.lockedName}</div><div className="optrat">{d.lockedWhy}</div></div></div>)}
-                          {d.unlocked && (
-                            <div className="optrow">
-                              {d.options.map(o=>(
-                                <div key={o.id} className={o.cls} onClick={o.pick}>
-                                  <div className="optradio"></div>
-                                  <div className="optmain">
-                                    <div className="optname">{o.name}{o.isDefault && (<span className="def">DEFAULT</span>)}{o.isAuto && (<span className="au">AUTO</span>)}</div>
-                                    <div className="optrat">{o.rat}</div>
-                                    <div className="opttrade">{o.trade}</div>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
+                    <div className="scnrow">
+                      {v.deployScns.map(sc=>(
+                        <button key={sc.id} className={sc.cls} onClick={sc.pick}>
+                          <span className="scnico">{sc.icon}</span>
+                          <span className="scnmain"><span className="scnname">{sc.name}</span><span className="scnwho">{sc.who}</span></span>
+                          <span className="scncost">{sc.cost}</span>
+                        </button>
                       ))}
                     </div>
-                  </div>
-                  {v.hasImpact && (
-                    <div className="impact">
-                      <div className="imphead"><span className="ndot" style={{'--accent':'#3fe3d6',background:'#3fe3d6'}}></span><span className="impttl">Impact preview · {v.impact.title}</span><button className="impx" onClick={v.closeImpact}>✕</button></div>
-                      <div className="impbody">
-                        <div className="impfrom"><span className="a">{v.impact.fromA}</span> → <span className="b">{v.impact.fromB}</span></div>
-                        {v.impact.hasChanges && (<><div className="impsec">Diagram changes</div>{v.impact.changes.map((ch,i)=>(<div key={i} className={"chg "+ch.t}><span className="s">{ch.s}</span><span>{ch.txt}</span></div>))}</>)}
-                        {v.impact.hasDeps && (<><div className="impsec">Dependent choices</div>{v.impact.deps.map((dp,i)=>(<div key={i} className={"chg "+dp.t}><span className="s">{dp.s}</span><span>{dp.txt}</span></div>))}</>)}
-                        {v.impact.hasNotes && (<><div className="impsec">Affected design notes</div><div>{v.impact.notes.map((nn,i)=>(<span key={i} className="notetag">{nn}</span>))}</div></>)}
+                    <div className="dpgrid">
+                      <div className="dpdiag">
+                        <svg viewBox="0 0 1160 520" className="dpsvg" preserveAspectRatio="xMidYMid meet">
+                          <defs>
+                            <marker id="dparr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="rgba(150,170,190,.55)"/></marker>
+                          </defs>
+                          {v.dp.boundaries.map((bd,i)=>(<g key={i}>
+                            <rect x={bd.x} y={bd.y} width={bd.w} height={bd.h} rx="14" className="dpbound" style={{stroke:bd.color,fill:'transparent'}}/>
+                            <rect x={bd.x} y={bd.y} width={bd.w} height={bd.h} rx="14" style={{fill:bd.color,opacity:0.03,stroke:'none'}}/>
+                            <text x={bd.x+16} y={bd.y+22} className="dpboundlbl" style={{fill:bd.color}}>{bd.label}</text>
+                          </g>))}
+                          {v.dp.flows.map((f,i)=>(<g key={'f'+i}>
+                            <path d={f.d} className={'dpflow'+(f.kind?' '+f.kind:'')+(f.blocked?' blocked':'')} style={{stroke:f.color}} markerEnd={f.blocked?undefined:'url(#dparr)'}/>
+                            {!f.blocked && [0,1].map(k=>(
+                              <circle key={k} r="3.4" fill={f.color} className="dppulse">
+                                <animateMotion dur={f.dur||'3s'} begin={(-k*(parseFloat(f.dur||'3')/2))+'s'} repeatCount="indefinite" path={f.d}/>
+                              </circle>
+                            ))}
+                            {f.blocked && (<text x={f.bx} y={f.by} className="dpblocked">✕ no route</text>)}
+                            {f.label && (<text x={f.lx} y={f.ly} className="dpflowlbl">{f.label}</text>)}
+                          </g>))}
+                          {v.dp.boxes.map((bx,i)=>(<g key={'b'+i}>
+                            <rect x={bx.x} y={bx.y} width={bx.w||190} height={bx.h||58} rx="9" className="dpbox" style={bx.color?{stroke:bx.color}:null}/>
+                            <text x={bx.x+12} y={bx.y+23} className="dpboxttl">{bx.title}</text>
+                            {bx.sub && (<text x={bx.x+12} y={bx.y+40} className="dpboxsub">{bx.sub}</text>)}
+                            {(bx.lanes||[]).map((ln,j)=>(<g key={j}>
+                              <rect x={bx.x+12} y={bx.y+52+j*36} width={(bx.w||190)-24} height={28} rx="6" className="dplane"/>
+                              <text x={bx.x+22} y={bx.y+52+j*36+18} className="dplanetxt">{ln}</text>
+                            </g>))}
+                          </g>))}
+                        </svg>
+                      </div>
+                      <div className="dpfacts">
+                        <div className="dpsummary">{v.dp.summary}</div>
+                        {v.dp.facts.map((f,i)=>(<div key={i} className="dpfact"><div className="k">{f.k}</div><div className="v">{f.v}</div></div>))}
+                        <div className="dppros">
+                          {v.dp.pros.map((p,i)=>(<div key={'p'+i} className="dpp plus">+ {p}</div>))}
+                          {v.dp.cons.map((p,i)=>(<div key={'c'+i} className="dpp minus">− {p}</div>))}
+                        </div>
                       </div>
                     </div>
-                  )}
-                </>)}
-
-                {v.isFlows && (
-                  <div className="flowwrap">
-                    <div className="flowtop">{v.pillars.map(p=>(<button key={p.id} className={p.cls} onClick={p.pick}><div className="pillix">{p.ix}</div><div className="pillnm">{p.name}</div></button>))}</div>
-                    <div className="flowstage"><div className="flowline">{v.flowSteps.map((s,i)=>(<div key={i} className={s.cls}><div className="fbox"><div className="fbn">{s.n}</div><div className="fname">{s.name}</div><div className="fdesc">{s.desc}</div><div className="ftech">{s.tech}</div></div><div className="fconn"></div></div>))}</div></div>
-                    <div className="flowctl"><button className="stepbtn" onClick={v.flowReset}>↺ Reset</button><button className="playbtn" onClick={v.flowPlay}>{v.playLabel}</button><button className="stepbtn" onClick={v.flowStep}>Step →</button><span className="flowcap">{v.flowCap}</span></div>
-                  </div>
-                )}
-
-                {v.isRouter && (
-                  <div className="routwrap">
-                    <div className="boardhead" style={{maxWidth:'1080px'}}><div><div className="btitle">Storage Router</div><div className="bsub">The LLM-plus-rules router decides, per dataset, whether to connect in place or ingest and store — and which target store. Tune the inputs to watch the recommendation change.</div></div></div>
-                    <div className="routgrid">
-                      <div className="routcard">{v.routerInputs.map(ri=>(<div key={ri.id} className="rinput"><div className="k">{ri.label}</div><div className="rchips">{ri.options.map((ro,i)=>(<button key={i} className={ro.cls} onClick={ro.pick}>{ro.label}</button>))}</div></div>))}</div>
-                      <div className="routout">
-                        <div className="lbl">Recommendation</div>
-                        <div className={v.routVerdictCls}>{v.routVerdict}</div>
-                        <div className="routreason">{v.routReason}</div>
-                        <div className="routtarget"><div className="k" style={kStyle}>Target store</div><div className="bigval">{v.routTarget}</div><div className="routreason" style={{marginTop:'8px'}}>{v.routTargetWhy}</div></div>
-                        <div className="routtarget"><div className="k" style={kStyle}>Ingestion mode</div><div className="bigval">{v.routMode}</div></div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {v.isNotes && (
-                  <div className="noteswrap">
-                    <div className="boardhead" style={{maxWidth:'1200px'}}><div><div className="btitle">Design Notes</div><div className="bsub">Editable architecture notes — click any block to edit. Several update automatically as you change tech choices. Persisted locally for the demo.</div></div></div>
-                    <div className="notesgrid">{v.notes.map(nt=>(<div key={nt.id} className={nt.cls}><div className="notehd"><span className="ndot" style={{'--accent':'#3fe3d6',background:'#3fe3d6'}}></span><span className="notettl">{nt.title}</span></div><div className="noteedit" contentEditable suppressContentEditableWarning data-note={nt.id} onBlur={v.saveNote}>{nt.body}</div><div className="notemeta">{nt.meta}</div></div>))}</div>
                   </div>
                 )}
 
@@ -955,9 +1237,9 @@ export default class App extends React.Component {
             <div className="prodarea">
               <div className="subnav">
                 <button className={v.tabSphere} onClick={v.goSphere}><span className="ix">B1</span>Ontology Sphere</button>
-                <button className={v.tabConnect} onClick={v.goConnect}><span className="ix">B3</span>Connect Data</button>
-                <button className={v.tabDescribe} onClick={v.goDescribe}><span className="ix">B2</span>Describe Relationships</button>
-                <button className={v.tabStorage} onClick={v.goStorageS}><span className="ix">B3</span>Storage &amp; Ingestion</button>
+                <button className={v.tabConnect} onClick={v.goConnect}><span className="ix">B2</span>Connect Data</button>
+                <button className={v.tabDescribe} onClick={v.goDescribe}><span className="ix">B3</span>Describe Relationships</button>
+                <button className={v.tabStorage} onClick={v.goStorageS}><span className="ix">B4</span>Storage &amp; Ingestion</button>
                 <div className="anchortop">
                   <div className="anchorname"><div className="nm">{v.anchorNameTxt}</div><div className="tg">{v.anchorTag}</div></div>
                   <div className="anchorseg"><button className={v.anchorCement} onClick={v.setCement}>🏭 Cement</button><button className={v.anchorLamp} onClick={v.setLamp}>💡 Lamp</button></div>
@@ -970,15 +1252,39 @@ export default class App extends React.Component {
                     <div className="spherewrap">
                       <canvas className="spherecanvas" ref={v.sphereCanvasRef}></canvas>
                       <div className="spheretop">
-                        <div className="searchbox"><span style={{color:'var(--txt3)',fontSize:'12px'}}>⌕</span><input placeholder="Search datasets…" value={v.searchVal} onChange={v.onSearch}/></div>
+                        {v.isProjectView && (<div className="searchbox"><span style={{color:'var(--txt3)',fontSize:'12px'}}>⌕</span><input placeholder="Search datasets…" value={v.searchVal} onChange={v.onSearch}/></div>)}
                         <div className="legend">{v.legendDomains.map((dm,i)=>(<div key={i} className={dm.cls} onClick={dm.toggle}><span className="legdot" style={{color:dm.color,background:dm.color}}></span>{dm.name}</div>))}</div>
                       </div>
+                      {v.isProjectView && (
+                        <div className="projbar" style={{'--pc':v.projColor}}>
+                          <button className="sbtn" onClick={v.backToGalaxy}>‹ Projects</button>
+                          <div className="projmeta"><div className="pn">{v.projName}</div><div className="pd">{v.projDesc}</div></div>
+                          {!v.isAllView && (<button className="sbtn" onClick={v.viewAll}>⛁ All datasets</button>)}
+                        </div>
+                      )}
                       <div className="spherebtns"><button className={v.rotCls} onClick={v.toggleRotate}>⟳ Auto-rotate</button><button className="sbtn" onClick={v.resetView}>⊡ Reset view</button></div>
                       <div className="spherestat">{v.sphereStat}</div>
                     </div>
                     <div className="ontopanel">
-                      <div className="opanelhd"><button className={v.paneInsightsCls} onClick={v.showInsights}>Insights</button><button className={v.paneDetailCls} onClick={v.showDetail}>Detail</button></div>
+                      {v.isGalaxy
+                        ? (<div className="opanelhd"><div className="galhd">Projects · relation layer 1</div></div>)
+                        : (<div className="opanelhd"><button className={v.paneInsightsCls} onClick={v.showInsights}>Insights</button><button className={v.paneDetailCls} onClick={v.showDetail}>Detail</button></div>)}
                       <div className="opanbody">
+
+                        {v.isGalaxy && (<>
+                          <div className="galintro">A firm decomposes into <b>projects</b> — product lines / BAU, initiatives, monitoring &amp; incident response. Datasets are <b>resources</b>: the same dataset can serve several projects at once (dots with a <span style={{color:'var(--cyan2)'}}>⟡ ring</span>, joined by dashed arcs). Click a sphere to enter that project&apos;s ontology.</div>
+                          {v.projList.map(p=>(
+                            <div key={p.id} className="projcard" onClick={p.open} style={{'--pc':p.color}}>
+                              <div className="pchd"><span className="pcicon">{p.icon}</span><span className="pcname">{p.name}</span></div>
+                              <div className="pcdesc">{p.desc}</div>
+                              <div className="pcmeta"><span>{p.members} datasets</span><span className="pcshared">⟡ {p.shared} shared</span></div>
+                            </div>
+                          ))}
+                          <div className="projcard all" onClick={v.viewAllGalaxy} style={{'--pc':'#3fe3d6'}}>
+                            <div className="pchd"><span className="pcicon">⛁</span><span className="pcname">All datasets</span></div>
+                            <div className="pcdesc">The whole-firm ontology in a single sphere — the union of every project.</div>
+                          </div>
+                        </>)}
 
                         {v.showInsightsView && (<>
                           <div className="insi hub">
@@ -998,13 +1304,13 @@ export default class App extends React.Component {
                             <div className="cites">{v.siloCites.map((c,i)=>(<span key={i} className="cite" onClick={c.pick}>{c.name}</span>))}</div>
                           </div>
                           <div className="insi alert">
-                            <div className="insihd"><span className="insibadge b2">Anomaly</span><span className="insititle">Multi-hop call-out</span></div>
+                            <div className="insihd"><span className="insibadge b2">Anomaly</span><span className="insititle">Multi-hop call-out</span><span className="scripted">scripted demo</span></div>
                             <div className="insitxt" style={{color:'var(--txt)',fontWeight:600,marginBottom:'6px'}}>{v.anomTitle}</div>
                             <div className="insitxt">{v.anomText}</div>
                             <div className="pathrow">{v.anomPath.map((ap,i)=>(<React.Fragment key={i}><span className="pathnode" onClick={ap.pick}>{ap.name}</span><span className="patharr">{ap.arr}</span></React.Fragment>))}</div>
                           </div>
                           <div className="insi">
-                            <div className="insihd"><span className="insibadge b1">GraphRAG</span><span className="insititle">Ask the ontology</span></div>
+                            <div className="insihd"><span className="insibadge b1">GraphRAG</span><span className="insititle">Ask the ontology</span><span className="scripted">scripted demo</span></div>
                             <div className="askbox">
                               <textarea className="askq" rows="2" placeholder="Ask a question about this business…" value={v.askVal} onChange={v.onAsk} onKeyDown={v.askKey}></textarea>
                               <div className="askchips">{v.presetQs.map((q,i)=>(<button key={i} className="askchip" onClick={q.pick}>{q.q}</button>))}</div>
@@ -1022,10 +1328,15 @@ export default class App extends React.Component {
                           <div className="ndhd" style={{'--ac':v.ndColor}}><div className="ndicon">{v.ndStoreIcon}</div><div><div className="ndname">{v.ndName}</div><div className="nddom">{v.ndDomain}</div></div></div>
                           <div className="ndmeta"><span className="chip2"><span className="cd" style={{background:v.ndStoreColor}}></span>{v.ndStore}</span><span className="chip2">{v.ndIngest}</span><span className="chip2">{v.ndFresh}</span><span className="chip2">{v.ndRecords} rows</span></div>
                           <div className="nddesc">{v.ndDesc}</div>
+                          {v.ndHasProjects && (<><div className="seclbl">Projects using this dataset · layer 1</div>
+                            <div className="cites">{v.ndProjects.map((p,i)=>(<span key={i} className="cite proj" style={{'--pc':p.color}} onClick={p.open}>{p.name}</span>))}</div></>)}
+                          {v.ndHasStories && (<><div className="seclbl">Row-level traces · layer 3</div>
+                            <div className="storychips">{v.ndStories.map((st2,i)=>(<button key={i} className="storychip" onClick={st2.open}>⤳ {st2.title}</button>))}</div></>)}
                           <div className="seclbl">Schema</div>
                           <div className="schema">{v.ndSchema.map((col,i)=>(<div key={i} className="schrow"><span className="cn">{col.name}</span><span className="ct">{col.type}</span></div>))}</div>
                           <div className="seclbl">Sample rows</div>
-                          <div className="tablewrap"><table className="samp"><thead><tr>{v.ndSchema.map((col,i)=>(<th key={i}>{col.name}</th>))}</tr></thead><tbody>{v.ndRows.map((row,i)=>(<tr key={i}>{row.cells.map((cell,j)=>(<td key={j}>{cell}</td>))}</tr>))}</tbody></table></div>
+                          <div className="tablewrap"><table className="samp"><thead><tr>{v.ndSchema.map((col,i)=>(<th key={i}>{col.name}</th>))}</tr></thead><tbody>{v.ndRows.map((row,i)=>(<tr key={i} className={row.traceable?'traceable':''} onClick={row.open||undefined} title={row.traceable?'Trace this row across datasets':undefined}>{row.cells.map((cell,j)=>(<td key={j}>{cell}</td>))}</tr>))}</tbody></table></div>
+                          {v.ndHasStories && (<div className="tracetip">Highlighted rows are traceable — click one to open its row-level relation graph.</div>)}
                           {v.ndHasUp && (<><div className="seclbl">Upstream — feeds this</div>{v.ndUpstream.map((r,i)=>(<div key={i} className="rel" onClick={r.pick}><span className="relarrow" style={{'--ac2':r.color}}>→</span><span className="relnm">{r.name}</span><span className="reltype">{r.type}</span></div>))}</>)}
                           {v.ndHasDown && (<><div className="seclbl">Downstream — depends on this</div>{v.ndDownstream.map((r,i)=>(<div key={i} className="rel" onClick={r.pick}><span className="relarrow" style={{'--ac2':r.color}}>←</span><span className="relnm">{r.name}</span><span className="reltype">{r.type}</span></div>))}</>)}
                         </>)}
@@ -1041,6 +1352,36 @@ export default class App extends React.Component {
 
                       </div>
                     </div>
+
+                    {v.storyShow && (
+                      <div className="storyoverlay" onClick={v.closeStory}>
+                        <div className="storybox" onClick={e=>e.stopPropagation()}>
+                          <div className="storyhd">
+                            <div><div className="storyttl">⤳ {v.storyTitle}</div><div className="storysub">{v.storySummary}</div></div>
+                            <div className="storyleg"><span className="lg"><i className="lgline human"></i>pinned by human · key join</span><span className="lg"><i className="lgline ai"></i>AI-inferred · confidence</span></div>
+                            <button className="dclose" onClick={v.closeStory}>✕</button>
+                          </div>
+                          <div className="storycanvas">
+                            <div className="storyinner" style={{width:v.storyW+'px',height:v.storyH+'px'}}>
+                              <svg className="storysvg" width={v.storyW} height={v.storyH}>
+                                <defs><marker id="rowarr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="rgba(122,240,230,.75)"/></marker></defs>
+                                {v.storyLinks.map((l,i)=>(<g key={i}>
+                                  <path d={`M ${l.x1} ${l.y1} C ${(l.x1+l.x2)/2} ${l.y1} ${(l.x1+l.x2)/2} ${l.y2} ${l.x2} ${l.y2}`} className={'rowlink'+(l.ai?' ai':'')} markerEnd="url(#rowarr)"/>
+                                  <text x={l.lx} y={l.ly} className="rowvia" textAnchor="middle">{l.via}{l.ai?(' · '+Math.round(l.conf*100)+'%'):''}</text>
+                                </g>))}
+                              </svg>
+                              {v.storyNodes.map((nd,i)=>(
+                                <div key={i} className={'rowcard'+(nd.ext?' ext':'')+(i===0?' root':'')+(nd.open?' linked':'')} style={{left:nd.x+'px',top:nd.y+'px','--rc':nd.color}} onClick={nd.open||undefined}>
+                                  <div className="rcds">{nd.dsName}</div>
+                                  <div className="rclabel">{nd.label}</div>
+                                  <div className="rcsub">{nd.sub}</div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
