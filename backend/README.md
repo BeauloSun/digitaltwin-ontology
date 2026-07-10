@@ -1,6 +1,13 @@
 # Manju-backend
 # PROJECT:Operational Intelligence OS for Enterprises
 
+> **Status: 🗄️ archived exploration (2026-07-06).** This document describes a parallel product
+> direction ("Palantir-style operational intelligence OS", Go + PostgreSQL kernel, warehouse /
+> civil-defense verticals). It is **not** the canonical direction of this repo — that is the
+> Data Ontology Platform described in the root [README](../README.md) and demonstrated in
+> [`poc/`](../poc/README.md). The Go services here (SQL digestion engine, object store) are kept
+> for reference; the discovery/sync code may be reusable for the real ingestion layer later.
+
 ## WHAT I'M BUILDING
 
 I am building an operational intelligence platform — think "Palantir Foundry" 

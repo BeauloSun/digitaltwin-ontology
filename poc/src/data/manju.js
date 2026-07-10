@@ -12,6 +12,14 @@
   // storage: inplace | mongo | snowflake ; ingest: ocr|manual|filedrop|cdc|batch|iot ; fresh: live|daily|weekly|monthly|quarterly
   const n = (id,name,domain,storage,ingest,fresh,records,owner,desc,columns,rows)=>({id,name,domain,storage,ingest,fresh,records,owner,desc,columns,rows});
   const e = (a,b,type,key,card,conf)=>({a,b,type,key,card,conf});
+  /* Projects (layer 1): a business decomposes into projects; membership is
+     NON-exclusive — the same dataset can serve several projects (a resource). */
+  const pj = (id,name,color,icon,desc,members)=>({id,name,color,icon,desc,members});
+  /* Row stories (layer 3): hand-authored row-level relation traces.
+     rn = row node (ds:null + ext for external objects e.g. S3 files);
+     rl = row link, by 'human' (pinned) or 'ai' (inferred) with confidence. */
+  const rn = (id,ds,label,sub,ext)=>({id,ds,label,sub,ext});
+  const rl = (a,b,via,by,conf)=>({a,b,via,by,conf});
 
   /* ============================ CEMENT FACTORY ============================ */
   const cement = {
@@ -112,6 +120,57 @@
       {q:'What single dataset most constrains the plant?',a:'The Kiln Operation Logs sit at the highest betweenness in the ontology \u2014 raw materials, clinker, energy, emissions and asset reliability all route through the kiln. It is both the physical and informational bottleneck, and it is the lowest-fidelity source (hand-written \u2192 OCR), so improving its capture has the highest leverage.',cites:['kiln','clinker','energy','emissions']},
       {q:'If the QC lab is delayed, what is affected?',a:'QC is a leaf: it samples Clinker and Mill output but nothing depends on it downstream, so a lab delay does not halt production flow \u2014 it only weakens release decisions on those batches. Blast-radius from QC is zero downstream nodes.',cites:['qc','clinker','mill']},
       {q:'Which data is most isolated?',a:'The Workforce Shift Roster is a near-silo \u2014 its only tie to the ontology is a low-confidence (0.30) link to Maintenance via employee_id. Shift staffing cannot currently be correlated with kiln downtime or output, which is exactly where it would add value.',cites:['hr','maint','kiln']}
+    ],
+    projects:[
+      pj('ops','Plant Operations \u00b7 BAU','#3fe3d6','\u2699\ufe0f','Day-to-day production from quarry to bagging \u2014 the operating heartbeat of the plant.',
+        ['quarry','rawinv','kiln','clinker','mill','silo','bagging','qc','hr','supplier','procurement']),
+      pj('energy','Energy Efficiency Initiative','#e7b24d','\u26a1','Cut thermal & electrical energy per tonne; tie fuel spend to kiln behaviour and asset condition.',
+        ['energy','emissions','kiln','mill','equip','finance']),
+      pj('maint','Predictive Maintenance','#a78bfa','\ud83d\udee0\ufe0f','Move critical assets from breakdown response to condition-based maintenance.',
+        ['equip','maint','kiln','mill','hr','energy']),
+      pj('export','Export Expansion','#5aa6ff','\ud83d\udea2','Open coastal & cross-border markets; protect on-time dispatch and credit exposure.',
+        ['customer','sales','dispatch','fleet','finance','silo','bagging','qc'])
+    ],
+    rowStories:[
+      {id:'cu1009',title:'Customer 360 \u2014 BuildRight Ltd',rootDs:'customer',rootRow:'CU-1009',
+       summary:'One distributor entity linked across orders, dispatch, live trucks and the ledger.',
+       nodes:[
+         rn('cu','customer','CU-1009 \u00b7 BuildRight Ltd','distributor \u00b7 Ashanti'),
+         rn('so1','sales','SO-33019 \u00b7 310 t CEM-II-42.5','fulfilled \u00b7 2026-06-21'),
+         rn('so2','sales','SO-33002 \u00b7 62 t CEM-II-42.5','fulfilled \u00b7 2026-06-20'),
+         rn('dsp','dispatch','DSP-44012 \u2192 Kumasi DC','truck TRK-118 \u00b7 31 t'),
+         rn('trk','fleet','TRK-118 \u00b7 live GPS','loaded \u00b7 54 km/h'),
+         rn('gl','finance','GL-9912 \u00b7 41,850 GHS revenue','period 2026-06')],
+       links:[
+         rl('cu','so1','customer_id','human',1),rl('cu','so2','customer_id','human',1),
+         rl('so1','dsp','order_id','human',1),rl('dsp','trk','truck_id','ai',0.82),
+         rl('so1','gl','ref','ai',0.9)]},
+      {id:'kiln2',title:'Asset trace \u2014 Kiln Line 2',rootDs:'equip',rootRow:'AS-KILN-2',
+       summary:'The physical kiln stitched across registry, work orders, energy, shift logs and QC.',
+       nodes:[
+         rn('eq','equip','AS-KILN-2 \u00b7 Kiln Line 2','criticality A \u00b7 running'),
+         rn('wo','maint','WO-88210 \u00b7 breakdown','2.0 h down \u00b7 14,200'),
+         rn('en','energy','2026-06-20 \u00b7 petcoke','52,800 kWh \u00b7 74.1 t fuel'),
+         rn('kl','kiln','KILN-2 log \u00b7 2026-06-20','downtime 120 min (OCR)'),
+         rn('ck','clinker','CLK-2606-112','free-lime 2.9% \u00b7 LOW-C3S'),
+         rn('qc','qc','QC-55001 \u00b7 38.2 MPa','28-day strength \u00b7 fail')],
+       links:[
+         rl('eq','wo','asset_id','human',1),rl('eq','en','asset_id','human',1),
+         rl('eq','kl','kiln_id','ai',0.74),rl('kl','ck','batch_id','human',1),
+         rl('ck','qc','batch_id','human',1)]},
+      {id:'e3391',title:'Employee \u2014 R. Okonkwo (E-3391)',rootDs:'hr',rootRow:'E-3391',
+       summary:'One employee entity: rosters, the kiln logs they wrote, and their payslip files in S3.',
+       nodes:[
+         rn('emp','hr','E-3391 \u00b7 R. Okonkwo','kiln operator \u00b7 Pyro'),
+         rn('hr1','hr','RS-2210 \u00b7 shift A','2026-06-21 \u00b7 8 h'),
+         rn('hr2','hr','RS-2188 \u00b7 shift B','2026-06-20 \u00b7 8 h'),
+         rn('kl','kiln','KILN-2 log \u00b7 CLK-2606-118','operator R. Okonkwo'),
+         rn('p1',null,'payroll/2026-06/E-3391.pdf','payslip \u00b7 object store','s3'),
+         rn('p2',null,'payroll/2026-05/E-3391.pdf','payslip \u00b7 object store','s3')],
+       links:[
+         rl('emp','hr1','employee_id','human',1),rl('emp','hr2','employee_id','human',1),
+         rl('emp','kl','operator \u2248 name','ai',0.68),
+         rl('emp','p1','path convention','human',1),rl('emp','p2','path convention','human',1)]}
     ]
   };
 
@@ -240,6 +299,57 @@
       {q:'What single dataset most constrains the business?',a:'The Bill of Materials is the highest-betweenness node \u2014 it is the only bridge between components, products, sales and warranty. Almost every cross-domain question (cost-to-serve, warranty root-cause, change impact) routes through the BOM, so its accuracy and revision control have outsized leverage.',cites:['bom','compinv','assembly','warranty']},
       {q:'A driver IC supplier slips \u2014 what breaks?',a:'Blast-radius from the supplier flows supplier \u2192 procurement \u2192 component inventory \u2192 assembly \u2192 packaging \u2192 finished goods \u2192 sales, and laterally into warranty via the BOM. Final assembly and on-time sales fulfilment are the first to feel it.',cites:['supplier','compinv','assembly','sales']},
       {q:'Which data is most isolated?',a:'The Workforce Shift Roster is a near-silo \u2014 a single low-confidence (0.30) link to Maintenance. Line staffing cannot be correlated with first-pass yield or molding defects, where it would most help.',cites:['hr','maint','molding']}
+    ],
+    projects:[
+      pj('bau','Manufacturing Ops \u00b7 BAU','#3fe3d6','\u2699\ufe0f','Molding \u2192 SMT \u2192 assembly \u2192 packaging: daily output, yield and machine health.',
+        ['molding','smt','harness','assembly','packaging','telemetry','equip','tooling','hr','compinv','bom']),
+      pj('warranty','Warranty Root-Cause Program','#f0796b','\ud83d\udd0e','Trace field failures back through sales and the BOM to component batches and suppliers.',
+        ['warranty','rma','sales','distributor','bom','compinv','inspection','supplier','elec','photo']),
+      pj('npi','New Product Introduction','#a78bfa','\u2728','Bring the next luminaire family from BOM rev-A to certified mass production.',
+        ['bom','tooling','molding','smt','elec','photo','cert','supplier']),
+      pj('supply','Supply-Chain Resilience','#5aa6ff','\ud83e\udded','De-risk single-source components; balance stock, lead times and supplier quality.',
+        ['supplier','procurement','compinv','inspection','fgwarehouse','logistics','sales'])
+    ],
+    rowStories:[
+      {id:'batch1180',title:'Root cause \u2014 driver batch SB-PWR-1180',rootDs:'warranty',rootRow:'WC-9912',
+       summary:'A warranty claim walked back row-by-row to the supplier batch Incoming Inspection flagged.',
+       nodes:[
+         rn('wc','warranty','WC-9912 \u00b7 driver_fail','210 d in service \u00b7 3,100'),
+         rn('rma','rma','RMA-1190 \u00b7 52 units','early_failure \u00b7 2026-06-19'),
+         rn('so','sales','SO-87980 \u00b7 LMP-PEND-24W','distributor order'),
+         rn('bom','bom','BOM-PEND-24W \u00b7 rev C','12\u00d7 LED + 1\u00d7 driver IC'),
+         rn('cmp','compinv','DRV-IC-24','batch SB-PWR-1180 \u00b7 RACK-B3'),
+         rn('iq','inspection','IQ-2202 \u00b7 11/120 defects','disposition: deviation')],
+       links:[
+         rl('wc','rma','rma_id','human',1),rl('rma','so','order_id','human',1),
+         rl('so','bom','product_id','human',1),rl('bom','cmp','component_id','human',1),
+         rl('cmp','iq','supplier_batch','ai',0.9)]},
+      {id:'ds204',title:'Distributor 360 \u2014 Nordic Lighthouse',rootDs:'distributor',rootRow:'DS-204',
+       summary:'One distributor entity across orders, shipments, returns and warranty cost.',
+       nodes:[
+         rn('ds','distributor','DS-204 \u00b7 Nordic Lighthouse','distributor \u00b7 EU-North'),
+         rn('so1','sales','SO-88110 \u00b7 600 units','shipped \u00b7 27,000'),
+         rn('so2','sales','SO-88090 \u00b7 600 units','shipped \u00b7 27,000'),
+         rn('sh','logistics','SH-7010 \u00b7 DHL','600 units \u00b7 2026-06-21'),
+         rn('rma','rma','RMA-1201 \u00b7 38 units','reason: flicker'),
+         rn('wc','warranty','WC-9905 \u00b7 flicker','180 d in service \u00b7 420')],
+       links:[
+         rl('ds','so1','customer_id','human',1),rl('ds','so2','customer_id','human',1),
+         rl('so1','sh','order_id','human',1),rl('so2','rma','order_id','human',1),
+         rl('rma','wc','rma_id','ai',0.85)]},
+      {id:'imm04',title:'Machine \u2014 Molder 04 (IMM-04)',rootDs:'equip',rootRow:'IMM-04',
+       summary:'One molding machine entity across runs, maintenance, telemetry and its tooling.',
+       nodes:[
+         rn('eq','equip','IMM-04 \u00b7 Molder 04','injection \u00b7 criticality A'),
+         rn('run1','molding','IM-7720 \u00b7 4,200 shots','58 rejects \u00b7 2026-06-21'),
+         rn('run2','molding','IM-7700 \u00b7 4,050 shots','190 rejects \u00b7 2026-06-20'),
+         rn('wo','maint','WO-5510 \u00b7 planned','3.0 h \u00b7 1,200'),
+         rn('tel','telemetry','barrel_temp 248 \u00b0C','cycle_time 11.4 s'),
+         rn('tool','tooling','MD-HSG-22 \u00b7 Housing mold 22','840k / 1M shots')],
+       links:[
+         rl('eq','run1','machine_id','human',1),rl('eq','run2','machine_id','human',1),
+         rl('eq','wo','asset_id','human',1),rl('eq','tel','machine_id','ai',0.8),
+         rl('run1','tool','mold_id','human',1)]}
     ]
   };
 
