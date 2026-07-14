@@ -1,6 +1,6 @@
 # Manju Backend Conceptual Baseline
 
-> Status: MVP conceptual and technical baseline draft (v0.6)
+> Status: MVP conceptual and technical baseline draft (v0.7)
 > Last updated: 2026-07-14
 > Product design source: [`mvp/README.md`](./README.md)
 > Detailed design material: [`mvp/backend_design.md`](./backend_design.md)
@@ -164,10 +164,10 @@ Large record sets and high-frequency samples do not all need to become Entities 
 
 Manju uses one Retrieval Gateway to compose multiple retrieval capabilities instead of attempting to solve every problem with one vector index:
 
-1. `Resource Semantic Index`: finds Entities, Projects, Topics, or Definitions.
-2. `Document Chunk Index`: finds document content and evidence.
+1. `Resource Search`: uses Neo4j vector and full-text indexes to find Entities, Projects, Topics, or Definitions, then hands matched Domains directly to graph expansion.
+2. `Document Chunk Search`: uses Qdrant to find specific document passages and evidence independently of the graph workload.
 3. `Structured Query`: reads Properties, Datasets, metrics, and aggregate results.
-4. `Connection Graph`: expands business context from an already discovered Domain.
+4. `Connection Graph`: uses Neo4j to expand business context from an already discovered and authorized Domain.
 
 The minimal query flow is:
 
@@ -181,12 +181,12 @@ Question
 
 The system may later return a Calculation request or an Action recommendation, but neither is part of the MVP query loop.
 
-Immediately after a Resource is created, the system should generate a mechanically produced, non-AI Search Card from its name, description, source, and explicit fields. Search only discovers candidates. The authoritative object and current permissions must still be checked before reading facts, executing an Action, running a Calculation, or resolving a View.
+Immediately after a Resource is created, the system should generate a mechanically produced, non-AI Search Card from its name, description, source, and explicit fields and project it into Neo4j Resource Search. Search only discovers candidates. The authoritative object and current permissions must still be checked before reading facts, executing an Action, running a Calculation, or resolving a View.
 
 The MVP adopts the boundary “minimal management capability, complete AI loop.” AI must complete:
 
 1. **Understanding and addressing**: infer intent, Project scope, and relevant Domain or Definition candidates from natural language.
-2. **Hybrid retrieval**: combine the Resource Semantic Index, Document Chunk Index, Structured Query, and Connection Graph instead of relying on a single index.
+2. **Hybrid retrieval**: combine Neo4j Resource Search, Qdrant Document Chunk Search, Structured Query, and the Neo4j Connection Graph instead of relying on a single index or database.
 3. **GraphRAG**: starting from discovered and authorized Domains or Projects, construct relevant local and multi-hop subgraphs and include Connections, provenance evidence, and necessary graph summaries in the context.
 4. **Evidence-grounded generation**: answer from retrieval results, explain the Properties, Documents, and Connections used, and select an appropriate authorized View for delivery.
 5. **Background knowledge enrichment**: asynchronously generate Summaries, Aliases, Topic/Schema/identity candidates, Project-context explanations, Connection Candidates, and View drafts to continually improve retrieval and graph context.
@@ -228,8 +228,8 @@ A Topic Storage Binding may refer to a table, partition, Collection, Bucket, or 
 | Store | MVP responsibility | Authority |
 | --- | --- | --- |
 | `PostgreSQL` | Resource Registry, shared Domain/Definition metadata, Topic Storage Bindings, Definition versions, Bindings/Dependencies, ACLs, audit records, and structured Properties | Authoritative source for Resource identity, Definitions, control data, and SQL Properties |
-| `Neo4j` | Domain Search Cards, Summaries, every Connection between Domains, and bounded graph traversal from matched Domains | Authoritative graph store for current Connection state; Search Cards and Summaries are rebuildable derived data |
-| `Qdrant` | Resource Semantic Index and Document Chunk Index | Non-authoritative retrieval projection that can be rebuilt from authoritative content |
+| `Neo4j` | Search Cards, full-text/vector search projections for every Resource, Domain Summaries, every Connection between Domains, and bounded graph traversal from matched Domains | Authoritative graph store for current Connection state; all Resource search data, Summaries, and Embeddings are rebuildable derived projections |
+| `Qdrant` | Dense/sparse and hybrid retrieval over the high-volume Document Chunk Index | Non-authoritative evidence-retrieval projection that can be rebuilt from authoritative Document content |
 | `MongoDB` | Document bodies for Entities in Document Topics | Authoritative source for Document content |
 | `MinIO/S3` | Object content for Entities in Object Topics, plus large code or binary artifacts referenced by Definitions | Authoritative source for Object/Artifact content; the MVP uses MinIO to provide an S3-compatible interface |
 
@@ -237,9 +237,19 @@ Each fact must have exactly one authoritative source. PostgreSQL may manage stru
 
 The PostgreSQL Resource Registry stores only fields shared by every Resource—`resource_id`, `resource_type`, name, status, version, and routing information—and does not copy complete business content. Shared Definition fields use relational columns, while variable structures use a versioned `JSONB spec`. Large code, models, or binary artifacts are stored in MinIO/S3, with their references and content hashes stored in the Definition.
 
-In Neo4j, each Domain retains at least `resource_id`, `resource_type`, the owning Topic's `resource_id`, lifecycle/version information, and a lightweight Search Card. A Connection is stored as a native Relationship and has no independent ID. The Relationship references a Resource whose `resource_type = connection_type` and, together with its source and target, determines the Connection's structural identity. A Connection expresses only a relationship and provenance evidence; it does not store business Properties. The authoritative structures for Definitions, Bindings, and Dependencies remain in PostgreSQL. They are not business Connections in the Evidence Graph.
+Neo4j stores one lightweight `SearchableResource` projection for every Resource. It contains at least `resource_id`, `resource_type`, lifecycle/source-version information, mechanically generated search text, and the current Embedding/model version. A Domain projection additionally carries its Summary and, for an Entity, the owning Topic's `resource_id`; it may participate in the Connection Graph. A Definition projection exists only for semantic and full-text addressing. It does not become a Domain, and its authoritative spec, Binding, and Dependency remain in PostgreSQL.
 
-Qdrant separates at least two record categories. A Resource Search Point uses `resource_id`, while a Document Chunk uses an internal Chunk Key and references its source `resource_id`. Every record carries `resource_type`, a source version, and the fields needed for permission filtering. Embeddings, index Payloads, and ranking scores are not business facts.
+A Connection is stored in Neo4j as a native Relationship and has no independent ID. The Relationship stores `connection_type_resource_id`, which references a ConnectionType Resource; that value together with the source and target determines the Connection's structural identity. A Connection expresses only a relationship and provenance evidence; it does not store business Properties. Definition Bindings and Dependencies are not business Connections in the Evidence Graph.
+
+Qdrant stores one derived point per Document Chunk. The point uses an internal, rebuildable Chunk Key and references the source Document Resource by `resource_id`. Its payload may carry derived chunk text or a content reference, source version, Resource type, and backend-controlled permission-filter fields. Dense/sparse vectors, payloads, and ranking scores are retrieval data, not business facts.
+
+### Why Neo4j and Qdrant Have Different Search Responsibilities
+
+Neo4j is selected for Resource Search because a Resource match is an addressing result rather than final evidence. A matched Domain normally needs its Summary, permission checks, and Connection expansion immediately afterward. Keeping Search Cards, full-text/vector indexes, and the Connection Graph in Neo4j removes an otherwise mandatory Resource-ID handoff to a second search database and allows semantic addressing and graph-context construction to share one projection and one database round trip.
+
+Qdrant is selected for Document Chunk Search because chunks have much higher cardinality and a different lifecycle from Resources and Connections. Chunking, re-embedding, deletion, and index rebuilding must be able to scale independently of authoritative graph writes and graph traversal. Qdrant's dense/sparse hybrid retrieval and payload filtering are used to retrieve exact evidence passages without forcing high-volume chunk nodes and indexes to compete with the Connection Graph for the same operational budget.
+
+The physical consolidation of Resource Search and graph traversal in Neo4j does not merge their application contracts. Backend depends on a `ResourceSearch` Port and a `ConnectionGraph` Port, while Qdrant implements a separate `DocumentChunkSearch` Port. Search projections never grant permission: the Backend derives scope filters, over-fetches when necessary, and rechecks authoritative ACLs before any candidate or evidence enters an Evidence Pack.
 
 ### Query and Projection Flow
 
@@ -247,16 +257,20 @@ The Python Retrieval Gateway composes database capabilities instead of allowing 
 
 ```text
 Natural-language question
-→ Qdrant retrieves Resource / Document Chunk candidates
-→ Domain candidates are sent to Neo4j in batches to read Summaries and expand Connections
+→ Retrieval Gateway derives intent, query vectors, and Project / Resource-type scope
+→ Neo4j hybrid Resource Search retrieves Resource candidates
+→ Authorized Domain candidates read Summaries and expand Connections in Neo4j
 → Current authoritative specs and Bindings for Definition candidates are read from PostgreSQL
+→ Qdrant retrieves authorized Document Chunk evidence, independently or scoped to matched Resources
 → Domains are grouped by owning Topic and Storage Binding
 → Authoritative content is batch-read from PostgreSQL / MongoDB / MinIO
 → Permissions are rechecked and an Evidence Pack is assembled
 → AI generates an answer or selects a View
 ```
 
-Cross-database reads must be batched by Storage Binding; they must not issue one independent query per candidate. After a Resource or authoritative content changes, a Python Worker asynchronously refreshes the Neo4j Search Card and Qdrant indexes. Projection records carry the source version, may be in `pending/stale/failed` states, and can be rebuilt safely. Concrete Outbox, retry, idempotency, and cross-database transaction protocols should be determined during implementation design.
+Neo4j Resource Search and Qdrant Document Chunk Search may run in parallel when permission scope is already known. A Resource match may also trigger a second Qdrant query scoped to the matched Resource IDs. Cross-database reads must be batched by Storage Binding; they must not issue one independent query per candidate.
+
+After a Resource changes, a Python Worker asynchronously refreshes its Neo4j Search Card, full-text fields, Summary, and Embedding. After authoritative Document content changes, a Worker rebuilds the affected Qdrant chunks and vectors. Projection records carry the source version, may be in `pending/stale/failed` states, and can be rebuilt safely. Concrete Outbox, retry, idempotency, and cross-database transaction protocols should be determined during implementation design.
 
 ## 8. Minimal MVP Data Flow and Validation
 
