@@ -1,5 +1,3 @@
 node_modules/
 dist/
-download/
-public/models/
 *.local

@@ -11,12 +11,14 @@ Contract: [`../mock_backend/openapi.yaml`](../mock_backend/openapi.yaml).
 # 1. mock backend (terminal A)
 cd mvp/mock_backend && npm install && npm start          # :4000
 
-# 2. one-time asset prep (requires the raw packs in ./download)
-cd mvp/frontend && npm install && npm run assets:prepare  # → public/models/
-
-# 3. frontend (terminal B)
-npm run dev                                               # :5173, proxies /api → :4000
+# 2. frontend (terminal B) — models are committed, no asset step needed
+cd mvp/frontend && npm install && npm run dev            # :5173, proxies /api → :4000
 ```
+
+Raw assets (`download/`, pruned to what's used + licenses) and the optimized output
+(`public/models/`) are both in git, so a fresh clone runs immediately. Run
+`npm run assets:prepare` only after changing files in `download/` or `asset/`
+(then bump `MODEL_VERSION` in `src/views/twin/objects.tsx`).
 
 To use a real backend instead of the mock: set `VITE_API_BASE_URL` (see
 [`../mock_backend/BACKEND_INTEGRATION.md`](../mock_backend/BACKEND_INTEGRATION.md)).
@@ -73,5 +75,5 @@ src/
   / `__sphereThree`. Paired with the mock's `POST /api/debug/frame` for visual checks.
 - Model URLs carry a `?v` cache-buster (`MODEL_VERSION` in `src/views/twin/objects.tsx`);
   bump it after re-running the asset pipeline.
-- `download/` (raw packs) and `public/models/` (generated) are git-ignored; asset
+- `download/` (raw assets) and `public/models/` (optimized output) are committed;
   licensing is tracked in [`ATTRIBUTIONS.md`](./ATTRIBUTIONS.md).

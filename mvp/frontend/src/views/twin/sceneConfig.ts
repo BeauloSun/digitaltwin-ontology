@@ -60,6 +60,7 @@ export const ITEMS: TwinItem[] = [
   { id: 'crusher', resource: 'ent-crush-01', kind: 'crusher', pos: [-100, 0, -78], rotY: 0.2, size: 14 },
   { id: 'rawmill', resource: 'ent-rmill-01', kind: 'silo', pos: [-58, 0, -70], size: 11, dims: [9, 20, 9], color: '#8b95a3', label: 'Raw Mill' },
   { id: 'conv-1', kind: 'glb', model: '/models/k-conveyor-long.glb', pos: [-80, 0, -74], rotY: 0.15, size: 26 },
+  { id: 'storehouse', kind: 'glb', model: '/models/k-storehouse.glb', pos: [-76, 0, -40], rotY: 0.1, size: 26, label: 'Raw material storage' },
 
   /* ── pyro line ───────────────────────────────────────────────────── */
   { id: 'preheater', resource: 'ent-preh-01', kind: 'tower', pos: [-28, 0, -76], size: 13 },
@@ -70,6 +71,7 @@ export const ITEMS: TwinItem[] = [
   { id: 'cooler', resource: 'ent-cool-01', kind: 'cooler', pos: [52, 0, -62], dims: [22, 6, 12] },
 
   /* ── grinding & storage ──────────────────────────────────────────── */
+  { id: 'substation', kind: 'glb', model: '/models/k-substation.glb', pos: [70, 0, -36], rotY: Math.PI, size: 12, label: 'Substation' },
   { id: 'millhall', resource: 'ent-millhall', kind: 'glb', model: '/models/k-millhall.glb', pos: [96, 0, -68], rotY: Math.PI, size: 34 },
   { id: 'cmill-1', resource: 'ent-cmill-1', kind: 'glb', model: '/models/k-machine-window.glb', pos: [86, 0, -46], rotY: Math.PI, size: 11 },
   { id: 'cmill-2', resource: 'ent-cmill-2', kind: 'glb', model: '/models/k-machine.glb', pos: [106, 0, -46], rotY: Math.PI, size: 11 },
@@ -87,6 +89,12 @@ export const ITEMS: TwinItem[] = [
   { id: 'flt-02', resource: 'ent-flt-02', kind: 'glb', model: '/models/forklift.glb', pos: [228, 0, 6], rotY: -0.8, size: 4.5 },
   { id: 'trk-102', resource: 'ent-trk-102', kind: 'glb', model: '/models/truck.glb', pos: [219, 0, 16], rotY: Math.PI / 2, size: 12 },
   { id: 'trk-104', resource: 'ent-trk-104', kind: 'glb', model: '/models/truck.glb', pos: [232, 0, 22], rotY: 1.2, size: 12 },
+  { id: 'dock-crane', kind: 'glb', model: '/models/k-crane.glb', pos: [207, 0, 26], rotY: -0.5, size: 15, label: 'Dock crane' },
+  { id: 'crate-1', kind: 'glb', model: '/models/k-box-large.glb', pos: [201, 0, 14], rotY: 0.3, size: 3.4 },
+  { id: 'crate-2', kind: 'glb', model: '/models/k-box-long.glb', pos: [199, 0, 18], rotY: -0.6, size: 4 },
+  { id: 'crate-3', kind: 'glb', model: '/models/k-box-wide.glb', pos: [203, 0, 17.5], rotY: 1.1, size: 3 },
+  { id: 'crate-4', kind: 'glb', model: '/models/k-box-large.glb', pos: [172, 0, -16], rotY: 0.9, size: 3.2 },
+  { id: 'crate-5', kind: 'glb', model: '/models/k-box-long.glb', pos: [176, 0, -14], rotY: 0.2, size: 3.8 },
 
   /* ── trucks en route ─────────────────────────────────────────────── */
   { id: 'trk-101', resource: 'ent-trk-101', kind: 'glb', model: '/models/truck.glb', pos: [120, 0, 30], rotY: -Math.PI / 2, size: 12 },
@@ -100,7 +108,9 @@ export const ITEMS: TwinItem[] = [
   { id: 'workshop', resource: 'ent-workshop', kind: 'glb', model: '/models/k-workshop.glb', pos: [-120, 0, 66], rotY: 0, size: 24 },
   { id: 'trk-105', resource: 'ent-trk-105', kind: 'glb', model: '/models/truck.glb', pos: [-112, 0, 46], rotY: 2.6, size: 12 },
   { id: 'gate', resource: 'ent-gate', kind: 'glb', model: '/models/k-shed.glb', pos: [70, 0, 84], rotY: -Math.PI / 2, size: 12 },
+  { id: 'car-cop', kind: 'glb', model: '/models/car-cop.glb', pos: [77, 0, 76], rotY: -1.2, size: 4.8, label: 'Security patrol' },
   { id: 'watertank', kind: 'glb', model: '/models/k-tank.glb', pos: [-20, 0, 46], size: 8, label: 'Water tank' },
+  { id: 'fueltank', kind: 'glb', model: '/models/k-tank.glb', pos: [-130, 0, 50], size: 7, label: 'Fuel storage' },
 
   /* ── parking cars (decorative except the crew van) ───────────────── */
   { id: 'car-1', kind: 'glb', model: '/models/car-1.glb', pos: [22, 0, 60], rotY: 0, size: 4.6 },
@@ -110,6 +120,8 @@ export const ITEMS: TwinItem[] = [
   { id: 'van-01', resource: 'ent-van-01', kind: 'glb', model: '/models/car-suv.glb', pos: [50, 0, 68], rotY: Math.PI, size: 5.2 },
   { id: 'car-5', kind: 'glb', model: '/models/car-1.glb', pos: [26, 0, 68], rotY: Math.PI, size: 4.6 },
   { id: 'car-6', kind: 'glb', model: '/models/car-suv.glb', pos: [33, 0, 68], rotY: Math.PI, size: 5 },
+  { id: 'car-7', kind: 'glb', model: '/models/car-sport1.glb', pos: [15, 0, 60], rotY: 0, size: 4.4 },
+  { id: 'car-8', kind: 'glb', model: '/models/car-sport2.glb', pos: [12, 0, 68], rotY: Math.PI, size: 4.4 },
 
   /* ── IoT sensor masts ────────────────────────────────────────────── */
   { id: 'sm-01', resource: 'ent-sm-01', kind: 'mast', pos: [30, 0, -82], size: 7 },

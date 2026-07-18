@@ -10,7 +10,7 @@ import type { TwinItem } from './sceneConfig';
    snap the base to the ground plane — placement in sceneConfig stays in
    plain meters regardless of the source asset. */
 /* bump when public/models content changes — busts stale browser caches */
-export const MODEL_VERSION = 'v3';
+export const MODEL_VERSION = 'v4';
 export const modelUrl = (p: string) => `${p}?${MODEL_VERSION}`;
 
 export function GlbObject({ item }: { item: TwinItem }) {
@@ -355,8 +355,11 @@ export function Rock({ item }: { item: TwinItem }) {
   '/models/excavator.glb', '/models/forklift.glb', '/models/truck.glb',
   '/models/k-block-office.glb', '/models/k-millhall.glb', '/models/k-packhouse.glb', '/models/k-warehouse.glb',
   '/models/k-house-chimney.glb', '/models/k-lab.glb', '/models/k-shed.glb', '/models/k-workshop.glb',
+  '/models/k-storehouse.glb', '/models/k-substation.glb',
   '/models/k-chimney.glb', '/models/k-tank.glb',
   '/models/k-machine.glb', '/models/k-machine-window.glb', '/models/k-robot-arm.glb',
   '/models/k-conveyor-long.glb', '/models/k-conveyor.glb',
-  '/models/car-1.glb', '/models/car-2.glb', '/models/car-suv.glb', '/models/car-taxi.glb'
+  '/models/k-crane.glb', '/models/k-box-large.glb', '/models/k-box-long.glb', '/models/k-box-wide.glb',
+  '/models/car-1.glb', '/models/car-2.glb', '/models/car-suv.glb', '/models/car-taxi.glb',
+  '/models/car-cop.glb', '/models/car-sport1.glb', '/models/car-sport2.glb'
 ].forEach((u) => useGLTF.preload(modelUrl(u)));

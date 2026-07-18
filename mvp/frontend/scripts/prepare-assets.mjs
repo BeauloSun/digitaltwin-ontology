@@ -37,11 +37,13 @@ const HEROES = [
 
 const KENNEY_CITY = { dir: 'kenney_city-kit-industrial_1.0/Models/GLB format', files: {
   'building-a.glb': 'k-block-office.glb',
+  'building-d.glb': 'k-substation.glb',
   'building-e.glb': 'k-millhall.glb',
   'building-g.glb': 'k-packhouse.glb',
   'building-h.glb': 'k-warehouse.glb',
   'building-m.glb': 'k-house-chimney.glb',
   'building-n.glb': 'k-lab.glb',
+  'building-q.glb': 'k-storehouse.glb',
   'building-s.glb': 'k-shed.glb',
   'building-t.glb': 'k-workshop.glb',
   'chimney-large.glb': 'k-chimney.glb',
@@ -51,17 +53,23 @@ const KENNEY_CITY = { dir: 'kenney_city-kit-industrial_1.0/Models/GLB format', f
 const KENNEY_FACTORY = { dir: 'kenney_factory-kit_3.0/Models/GLB format', files: {
   'machine.glb': 'k-machine.glb',
   'machine-window.glb': 'k-machine-window.glb',
-  'hopper-high-round.glb': 'k-hopper.glb',
   'robot-arm-a.glb': 'k-robot-arm.glb',
   'conveyor-long.glb': 'k-conveyor-long.glb',
-  'conveyor.glb': 'k-conveyor.glb'
+  'conveyor.glb': 'k-conveyor.glb',
+  'crane.glb': 'k-crane.glb',
+  'box-large.glb': 'k-box-large.glb',
+  'box-long.glb': 'k-box-long.glb',
+  'box-wide.glb': 'k-box-wide.glb'
 } };
 
 const CARS = { dir: 'car pack/OBJ', files: {
   'NormalCar1.obj': 'car-1.glb',
   'NormalCar2.obj': 'car-2.glb',
   'SUV.obj': 'car-suv.glb',
-  'Taxi.obj': 'car-taxi.glb'
+  'Taxi.obj': 'car-taxi.glb',
+  'Cop.obj': 'car-cop.glb',
+  'SportsCar.obj': 'car-sport1.glb',
+  'SportsCar2.obj': 'car-sport2.glb'
 } };
 
 const mb = (p) => (fs.statSync(p).size / 1024 / 1024).toFixed(2) + ' MB';
