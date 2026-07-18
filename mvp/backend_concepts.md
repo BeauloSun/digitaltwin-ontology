@@ -62,7 +62,7 @@ The MVP uses a single-organization deployment boundary and introduces neither Te
 | `Project` | A business context that horizontally composes multiple Domains through Connections |
 | `Topic` | A vertical organization of similar Entities that also determines their logical storage boundary and structural rules |
 
-A Subproject is still a Project, and a Subtopic is still a Topic. Project and Topic each recursively form their own tree. A Topic may exist independently and may be reused by multiple Projects. The `Project → Topic → Entity` hierarchy in the README is the default product navigation; it does not require the backend to persist one mixed-type tree.
+A Subproject is still a Project, and a Subtopic is still a Topic. Project and Topic each recursively form their own tree. A Topic may exist independently and may be reused by multiple Projects. The `Project → Topic → Entity` hierarchy in the README is the default product navigation; it does not require the backend to persist one mixed-type tree. In the MVP, Project and Topic recursion is projected as two distinct system-managed ConnectionTypes, always directed from parent to child. PostgreSQL retains the corresponding `parent_*` fields as the reliable write input and compatibility read model; ordinary Connection commands cannot modify these system Connections.
 
 ### Entity Identity
 
@@ -213,6 +213,8 @@ In the MVP, AI may generate answers and Supporting Artifacts but must not persis
 
 Every Resource uses exactly one globally unique and immutable `resource_id` as its public addressing identity, and an immutable `resource_type` to express its concrete type. Every database, API, Connection endpoint, and index record references the same `resource_id`. There is no `domain_id`, `definition_id`, or type-specific ID space. The Domain/Definition category is derived entirely from `resource_type`.
 
+For the MVP HTTP boundary, `resource_id` is an opaque, URL-segment-safe ASCII value of 1–128 characters. It starts with a letter or digit and may otherwise contain letters, digits, `.`, `_`, `~`, or `-`. This is only a transport grammar; the ID still encodes no Resource type, hierarchy, or storage location.
+
 Not every persisted record needs a public ID. A Connection uses the structural identity of its endpoints and ConnectionType. A Version, Summary, or Embedding may use `resource_id + version/model`. A Document Chunk may use an internal, rebuildable deterministic key. A dedicated ID should be introduced only when an object truly needs to be addressed independently of a Resource.
 
 An ID does not encode a database, table name, Collection, or object path. Physical addressing of an Entity follows:
@@ -228,7 +230,7 @@ A Topic Storage Binding may refer to a table, partition, Collection, Bucket, or 
 | Store | MVP responsibility | Authority |
 | --- | --- | --- |
 | `PostgreSQL` | Resource Registry, shared Domain/Definition metadata, Topic Storage Bindings, Definition versions, Bindings/Dependencies, ACLs, audit records, and structured Properties | Authoritative source for Resource identity, Definitions, control data, and SQL Properties |
-| `Neo4j` | Search Cards, full-text/vector search projections for every Resource, Domain Summaries, every Connection between Domains, and bounded graph traversal from matched Domains | Authoritative graph store for current Connection state; all Resource search data, Summaries, and Embeddings are rebuildable derived projections |
+| `Neo4j` | Stable lightweight Resource/Domain graph identities, optional Search Cards, full-text/vector search projections, Domain Summaries, every Connection between Domains, and bounded graph traversal from matched Domains | Authoritative graph store for current Connection state; Search Cards, Summaries, and Embeddings are rebuildable derived projections |
 | `Qdrant` | Dense/sparse and hybrid retrieval over the high-volume Document Chunk Index | Non-authoritative evidence-retrieval projection that can be rebuilt from authoritative Document content |
 | `MongoDB` | Document bodies for Entities in Document Topics | Authoritative source for Document content |
 | `MinIO/S3` | Object content for Entities in Object Topics, plus large code or binary artifacts referenced by Definitions | Authoritative source for Object/Artifact content; the MVP uses MinIO to provide an S3-compatible interface |
@@ -237,9 +239,9 @@ Each fact must have exactly one authoritative source. PostgreSQL may manage stru
 
 The PostgreSQL Resource Registry stores only fields shared by every Resource—`resource_id`, `resource_type`, name, status, version, and routing information—and does not copy complete business content. Shared Definition fields use relational columns, while variable structures use a versioned `JSONB spec`. Large code, models, or binary artifacts are stored in MinIO/S3, with their references and content hashes stored in the Definition.
 
-Neo4j stores one lightweight `SearchableResource` projection for every Resource. It contains at least `resource_id`, `resource_type`, lifecycle/source-version information, mechanically generated search text, and the current Embedding/model version. A Domain projection additionally carries its Summary and, for an Entity, the owning Topic's `resource_id`; it may participate in the Connection Graph. A Definition projection exists only for semantic and full-text addressing. It does not become a Domain, and its authoritative spec, Binding, and Dependency remain in PostgreSQL.
+Neo4j uses one physical node per projected Resource. `Resource` is the stable base label, `Domain` marks a valid Connection endpoint, and the optional `SearchableResource` label exists only while a current Search Card is available. A Domain can therefore participate in Connections immediately, without waiting for full-text or Embedding projection. Applying a Search Card adds searchable fields and the searchable label to the same node; clearing it removes only rebuildable search, Summary, Embedding, lease, and retry material while retaining the Resource/Domain identity and Connections. A Definition may be `Resource:SearchableResource` but never `Domain`; its authoritative spec, Binding, and Dependency remain in PostgreSQL.
 
-A Connection is stored in Neo4j as a native Relationship and has no independent ID. The Relationship stores `connection_type_resource_id`, which references a ConnectionType Resource; that value together with the source and target determines the Connection's structural identity. A Connection expresses only a relationship and provenance evidence; it does not store business Properties. Definition Bindings and Dependencies are not business Connections in the Evidence Graph.
+A Connection is stored in Neo4j as a native Relationship and has no independent ID. The Relationship stores `connection_type_resource_id`, which references a ConnectionType Resource; that value together with the source and target determines the Connection's structural identity. A fixed Connection command first validates both Domain endpoints against PostgreSQL, then atomically ensures their lightweight `Resource:Domain` identities and the Relationship in Neo4j. Search Card lag is therefore not a user-visible Connection failure. A Connection expresses only a relationship and provenance evidence; it does not store business Properties. Definition Bindings and Dependencies are not business Connections in the Evidence Graph.
 
 Qdrant stores one derived point per Document Chunk. The point uses an internal, rebuildable Chunk Key and references the source Document Resource by `resource_id`. Its payload may carry derived chunk text or a content reference, source version, Resource type, and backend-controlled permission-filter fields. Dense/sparse vectors, payloads, and ranking scores are retrieval data, not business facts.
 
@@ -249,7 +251,7 @@ Neo4j is selected for Resource Search because a Resource match is an addressing 
 
 Qdrant is selected for Document Chunk Search because chunks have much higher cardinality and a different lifecycle from Resources and Connections. Chunking, re-embedding, deletion, and index rebuilding must be able to scale independently of authoritative graph writes and graph traversal. Qdrant's dense/sparse hybrid retrieval and payload filtering are used to retrieve exact evidence passages without forcing high-volume chunk nodes and indexes to compete with the Connection Graph for the same operational budget.
 
-The physical consolidation of Resource Search and graph traversal in Neo4j does not merge their application contracts. Backend depends on a `ResourceSearch` Port and a `ConnectionGraph` Port, while Qdrant implements a separate `DocumentChunkSearch` Port. Search projections never grant permission: the Backend derives scope filters, over-fetches when necessary, and rechecks authoritative ACLs before any candidate or evidence enters an Evidence Pack.
+The physical consolidation of Resource Search and graph traversal in Neo4j does not merge their application contracts. Backend depends on a `ResourceSearch` Port and a `ConnectionGraph` Port, while Qdrant implements a separate `DocumentChunkSearch` Port. Search projections never grant permission. Global, Project, Topic, and Entity scope is applied inside the lexical/vector query before ranking, and every returned candidate is re-read from PostgreSQL before use. The MVP scope is deliberately one hop: the root, its direct Connection neighbors, and—for Topic scope—the Topic's directly owned Entities.
 
 ### Query and Projection Flow
 
@@ -270,7 +272,7 @@ Natural-language question
 
 Neo4j Resource Search and Qdrant Document Chunk Search may run in parallel when permission scope is already known. A Resource match may also trigger a second Qdrant query scoped to the matched Resource IDs. Cross-database reads must be batched by Storage Binding; they must not issue one independent query per candidate.
 
-After a Resource changes, a Python Worker asynchronously refreshes its Neo4j Search Card, full-text fields, Summary, and Embedding. After authoritative Document content changes, a Worker rebuilds the affected Qdrant chunks and vectors. Projection records carry the source version, may be in `pending/stale/failed` states, and can be rebuilt safely. Concrete Outbox, retry, idempotency, and cross-database transaction protocols should be determined during implementation design.
+After a Resource changes, a PostgreSQL outbox drives a Python Worker that first reconciles any system Project/Topic hierarchy Connection and then refreshes the Neo4j Search Card. A separate semantic Worker leases Search Cards for Embedding generation. Every write is guarded by source version, projection generation, content hash, and—when applicable—a lease token. A Resource revision whose semantic content hash is unchanged reuses its current Embedding or in-flight lease instead of issuing another AI API call. Content changes and clears invalidate the old semantic projection. After authoritative Document content changes, a separate Worker will rebuild the affected Qdrant chunks and vectors.
 
 ## 8. Minimal MVP Data Flow and Validation
 

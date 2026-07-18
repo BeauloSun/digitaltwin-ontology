@@ -1,0 +1,63 @@
+name: manju-mvp
+
+services:
+  postgresql:
+    image: postgres:18.4
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MANJU_POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_DB: "${MANJU_POSTGRES_DATABASE:-manju}"
+      POSTGRES_USER: "${MANJU_POSTGRES_USERNAME:-manju}"
+      POSTGRES_PASSWORD: "${MANJU_POSTGRES_PASSWORD:?MANJU_POSTGRES_PASSWORD is required}"
+    volumes:
+      # PostgreSQL 18 keeps versioned PGDATA beneath /var/lib/postgresql.
+      - postgresql_data:/var/lib/postgresql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          pg_isready
+          -U "$$POSTGRES_USER"
+          -d "$$POSTGRES_DB"
+          -h 127.0.0.1
+          -p 5432
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    stop_grace_period: 30s
+
+  neo4j:
+    image: neo4j:2026.06.0
+    restart: unless-stopped
+    ports:
+      # Local services are deliberately bound to loopback. A remote deployment
+      # uses the same adapter with a different URI and does not use this Compose file.
+      - "127.0.0.1:${MANJU_NEO4J_HTTP_PORT:-7474}:7474"
+      - "127.0.0.1:${MANJU_NEO4J_BOLT_PORT:-7687}:7687"
+    environment:
+      NEO4J_AUTH: "${MANJU_NEO4J_USERNAME:?MANJU_NEO4J_USERNAME is required}/${MANJU_NEO4J_PASSWORD:?MANJU_NEO4J_PASSWORD is required}"
+      MANJU_NEO4J_USERNAME: "${MANJU_NEO4J_USERNAME}"
+      MANJU_NEO4J_PASSWORD: "${MANJU_NEO4J_PASSWORD}"
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          cypher-shell -a bolt://127.0.0.1:7687
+          -u "$$MANJU_NEO4J_USERNAME"
+          -p "$$MANJU_NEO4J_PASSWORD"
+          "RETURN 1" >/dev/null 2>&1 || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    stop_grace_period: 30s
+
+volumes:
+  postgresql_data:
+  neo4j_data:
+  neo4j_logs:

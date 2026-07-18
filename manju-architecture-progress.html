@@ -851,6 +851,12 @@ html&gt;body{padding:0}&lt;/style&gt;
       justify-content: space-between;
     }
 
+    #manju-architecture-progress .language-toggle {
+      min-width: 3.5rem;
+      justify-content: center;
+      font-weight: 650;
+    }
+
     #manju-architecture-progress .legend-row {
       row-gap: .35rem;
     }
@@ -1338,6 +1344,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         &lt;/select&gt;
       &lt;/label&gt;
     &lt;/div&gt;
+    &lt;button id=&quot;manju-language-toggle&quot; class=&quot;btn language-toggle&quot; type=&quot;button&quot; aria-label=&quot;Switch to English&quot;&gt;EN&lt;/button&gt;
   &lt;/div&gt;
 
   &lt;div class=&quot;legend-row text-small&quot; aria-label=&quot;Implementation status legend&quot;&gt;
@@ -1919,6 +1926,388 @@ html&gt;body{padding:0}&lt;/style&gt;
       const root = document.getElementById(&quot;manju-architecture-progress&quot;);
       if (!root) return;
 
+      const languageToggle = root.querySelector(&quot;#manju-language-toggle&quot;);
+      const sourceText = new WeakMap();
+      const sourceAttributes = new WeakMap();
+      let currentLanguage = &quot;zh&quot;;
+      const englishByChinese = new Map([
+        [&quot;仅&quot;, &quot;Only&quot;], [&quot;全部&quot;, &quot;All&quot;], [&quot;判定&quot;, &quot;Assessment&quot;], [&quot;存储&quot;, &quot;Storage&quot;], [&quot;模块&quot;, &quot;Module&quot;],
+        [&quot;状态&quot;, &quot;Status&quot;], [&quot;现状&quot;, &quot;Current state&quot;], [&quot;能力&quot;, &quot;Capability&quot;], [&quot;贯通&quot;, &quot;Integrated&quot;], [&quot;不可用&quot;, &quot;Unavailable&quot;],
+        [&quot;仅参考&quot;, &quot;Reference only&quot;], [&quot;代码与&quot;, &quot;Code and&quot;], [&quot;全链路&quot;, &quot;End to end&quot;], [&quot;可启动&quot;, &quot;Starts&quot;], [&quot;可运行&quot;, &quot;Operational&quot;],
+        [&quot;后置：&quot;, &quot;Deferred:&quot;], [&quot;已实现&quot;, &quot;Implemented&quot;], [&quot;已落地&quot;, &quot;Delivered&quot;], [&quot;待实现&quot;, &quot;Pending&quot;], [&quot;未实现&quot;, &quot;Not implemented&quot;],
+        [&quot;未闭环&quot;, &quot;Not closed loop&quot;], [&quot;权限：&quot;, &quot;Authorization:&quot;], [&quot;架构图&quot;, &quot;Architecture&quot;], [&quot;阻塞项&quot;, &quot;Blockers&quot;], [&quot;+ 具体&quot;, &quot;+ details&quot;],
+        [&quot;三类关联&quot;, &quot;Three association types&quot;], [&quot;不可交付&quot;, &quot;Not deliverable&quot;], [&quot;主要口径&quot;, &quot;Primary criteria&quot;], [&quot;主要证据&quot;, &quot;Primary evidence&quot;], [&quot;仍缺什么&quot;, &quot;Remaining gaps&quot;],
+        [&quot;健康检查&quot;, &quot;Health check&quot;], [&quot;前端能力&quot;, &quot;Frontend capabilities&quot;], [&quot;前端验证&quot;, &quot;Frontend verification&quot;], [&quot;只读贯通&quot;, &quot;Read path integrated&quot;], [&quot;后端进展&quot;, &quot;Backend progress&quot;],
+        [&quot;后端验证&quot;, &quot;Backend verification&quot;], [&quot;后置范围&quot;, &quot;Deferred scope&quot;], [&quot;应用核心&quot;, &quot;Application core&quot;], [&quot;建议边界&quot;, &quot;Recommended boundary&quot;], [&quot;当前代码&quot;, &quot;Current code&quot;],
+        [&quot;当前实现&quot;, &quot;Current implementation&quot;], [&quot;当前缺口&quot;, &quot;Current gap&quot;], [&quot;当前落地&quot;, &quot;Current delivery&quot;], [&quot;必须处理&quot;, &quot;Required&quot;], [&quot;必须等于&quot;, &quot;Must equal&quot;],
+        [&quot;拒绝启动&quot;, &quot;Startup rejected&quot;], [&quot;按钮禁用&quot;, &quot;Button disabled&quot;], [&quot;数据职责&quot;, &quot;Data responsibilities&quot;], [&quot;无 UI&quot;, &quot;No UI&quot;], [&quot;架构焦点&quot;, &quot;Architecture focus&quot;],
+        [&quot;架构状态&quot;, &quot;Architecture status&quot;], [&quot;核心建模&quot;, &quot;Core modeling&quot;], [&quot;正式实现&quot;, &quot;Production implementation&quot;], [&quot;硬性前置&quot;, &quot;Prerequisites&quot;], [&quot;统一寻址&quot;, &quot;Unified addressing&quot;],
+        [&quot;能力家族&quot;, &quot;Capability family&quot;], [&quot;贯通状态&quot;, &quot;Integration status&quot;], [&quot;资料层级&quot;, &quot;Information hierarchy&quot;], [&quot;资源列表&quot;, &quot;Resource list&quot;], [&quot;资源搜索&quot;, &quot;Resource search&quot;],
+        [&quot;选中能力&quot;, &quot;Selected capability&quot;], [&quot;部分实现&quot;, &quot;Partially implemented&quot;], [&quot;配置文件&quot;, &quot;Configuration file&quot;], [&quot;领域模型&quot;, &quot;Domain model&quot;], [&quot;：不可变&quot;, &quot;: immutable&quot;],
+        [&quot;仅配置示例&quot;, &quot;Configuration example only&quot;], [&quot;代码已具备&quot;, &quot;Available in code&quot;], [&quot;入口协议：&quot;, &quot;Inbound protocols:&quot;], [&quot;入口适配层&quot;, &quot;Inbound adapters&quot;], [&quot;创建闭环：&quot;, &quot;Creation loop:&quot;],
+        [&quot;前端 UI&quot;, &quot;Frontend UI&quot;], [&quot;口径：当前&quot;, &quot;Criterion: current&quot;], [&quot;数据接入：&quot;, &quot;Data onboarding:&quot;], [&quot;无后台填充&quot;, &quot;No background enrichment&quot;], [&quot;无后端调用&quot;, &quot;No backend call&quot;],
+        [&quot;有角色声明&quot;, &quot;Roles declared&quot;], [&quot;权限体验：&quot;, &quot;Authorization UX:&quot;], [&quot;解锁的能力&quot;, &quot;Capabilities unlocked&quot;], [&quot;设计不变量&quot;, &quot;Design invariants&quot;], [&quot;API 启动&quot;, &quot;API startup&quot;],
+        [&quot;API 对照&quot;, &quot;API matrix&quot;], [&quot;API 细节&quot;, &quot;API details&quot;], [&quot;仅后端已实现&quot;, &quot;Backend only&quot;], [&quot;仅配置示例；&quot;, &quot;Configuration example only;&quot;], [&quot;全局工作区：&quot;, &quot;Global workspace:&quot;],
+        [&quot;前端当前状态&quot;, &quot;Current frontend state&quot;], [&quot;后端当前状态&quot;, &quot;Current backend state&quot;], [&quot;后端执行路径&quot;, &quot;Backend execution path&quot;], [&quot;尚无编辑表单&quot;, &quot;No edit form yet&quot;], [&quot;当前明确显示&quot;, &quot;Currently explicit&quot;],
+        [&quot;接入与内容：&quot;, &quot;Onboarding and content:&quot;], [&quot;推荐启动顺序&quot;, &quot;Recommended startup order&quot;], [&quot;文档与对象：&quot;, &quot;Documents and objects:&quot;], [&quot;结构图已实现&quot;, &quot;Structure graph implemented&quot;], [&quot;责任与权威性&quot;, &quot;Responsibility and authority&quot;],
+        [&quot;资源精确读取&quot;, &quot;Exact resource read&quot;], [&quot;选中 API&quot;, &quot;Selected API&quot;], [&quot;View 创建&quot;, &quot;View creation&quot;], [&quot;一致的向量维度&quot;, &quot;Consistent vector dimensions&quot;], [&quot;不计核心完成度&quot;, &quot;Excluded from core completion&quot;],
+        [&quot;为什么是硬前置&quot;, &quot;Why it is mandatory&quot;], [&quot;后端模块级进展&quot;, &quot;Backend module progress&quot;], [&quot;启动与资源缓存&quot;, &quot;Startup and resource cache&quot;], [&quot;多用户生产环境&quot;, &quot;Multi-user production&quot;], [&quot;实体与属性路径&quot;, &quot;Entity and property path&quot;],
+        [&quot;已实现当前切片&quot;, &quot;Current slice implemented&quot;], [&quot;带指数退避重试&quot;, &quot;Exponential-backoff retry&quot;], [&quot;待接入正式架构&quot;, &quot;Awaiting production integration&quot;], [&quot;最小模型已实现&quot;, &quot;Minimal model implemented&quot;], [&quot;架构边界已实现&quot;, &quot;Architecture boundary implemented&quot;],
+        [&quot;检索 / AI&quot;, &quot;Retrieval / AI&quot;], [&quot;Topic 创建&quot;, &quot;Topic creation&quot;], [&quot;Topic 读取&quot;, &quot;Topic read&quot;], [&quot;View 管理：&quot;, &quot;View management:&quot;], [&quot;View 闭环：&quot;, &quot;View loop:&quot;],
+        [&quot;· 19 个方法&quot;, &quot;· 19 methods&quot;], [&quot;三者只设置一部分&quot;, &quot;Only some of the three are set&quot;], [&quot;三项必须一起设置&quot;, &quot;All three must be set together&quot;], [&quot;保留为未来类型。&quot;, &quot;Reserved for future types.&quot;], [&quot;已调用的 API&quot;, &quot;APIs in use&quot;],
+        [&quot;配置阶段拒绝启动&quot;, &quot;Rejected during configuration&quot;], [&quot;Client 方法&quot;, &quot;Client methods&quot;], [&quot;Entity 创建&quot;, &quot;Entity creation&quot;], [&quot;Entity 读取&quot;, &quot;Entity read&quot;], [&quot;UI 与本地工作区&quot;, &quot;UI and local workspace&quot;],
+        [&quot;代码 / 设计证据&quot;, &quot;Code / design evidence&quot;], [&quot;前端页面 / 组件&quot;, &quot;Frontend pages / components&quot;], [&quot;在本图中的使用方式&quot;, &quot;Use in this diagram&quot;], [&quot;已经工作的前端能力&quot;, &quot;Working frontend capabilities&quot;], [&quot;按目标划分的硬门槛&quot;, &quot;Mandatory gates by objective&quot;],
+        [&quot;权威存储与派生索引&quot;, &quot;Authoritative storage and derived indexes&quot;], [&quot;状态判定的第一证据&quot;, &quot;Primary evidence for status&quot;], [&quot;硬性前置与当前限制&quot;, &quot;Prerequisites and current limits&quot;], [&quot;Backend 状态&quot;, &quot;Backend status&quot;], [&quot;Entity 编辑：&quot;, &quot;Entity editing:&quot;],
+        [&quot;Project 创建&quot;, &quot;Project creation&quot;], [&quot;前后端 API 对齐&quot;, &quot;Frontend/backend API alignment&quot;], [&quot;同源安全 Proxy&quot;, &quot;Same-origin secure proxy&quot;], [&quot;多用户、企业生产部署&quot;, &quot;Multi-user enterprise deployment&quot;], [&quot;已形成可验证垂直切片&quot;, &quot;Verifiable vertical slice complete&quot;],
+        [&quot;设计池，不等同已实现&quot;, &quot;Design pool, not implementation&quot;], [&quot;边界成立，闭环未实现&quot;, &quot;Boundary exists; loop incomplete&quot;], [&quot;SQL 垂直切片已实现&quot;, &quot;SQL vertical slice implemented&quot;], [&quot;下一段 MVP 主路径&quot;, &quot;Next MVP critical path&quot;], [&quot;代码完成，运行配置缺失&quot;, &quot;Code complete; runtime configuration missing&quot;],
+        [&quot;前端待补的正式产品闭环&quot;, &quot;Frontend product loops still needed&quot;], [&quot;尚未满足的产品级硬阻塞&quot;, &quot;Unresolved product-level blockers&quot;], [&quot;已实现的写入与投影路径&quot;, &quot;Implemented write and projection path&quot;], [&quot;明确显示 no ACL&quot;, &quot;Explicitly shows no ACL&quot;], [&quot;有历史 Go 参考实现&quot;, &quot;Historical Go reference available&quot;],
+        [&quot;页面 / 组件实际调用&quot;, &quot;Actual page / component calls&quot;], [&quot;；详细设计作为演进池。&quot;, &quot;; detailed design remains an evolution pool.&quot;], [&quot;FastAPI 应用边界&quot;, &quot;FastAPI application boundary&quot;], [&quot;MCP / SSE 入口&quot;, &quot;MCP / SSE entrypoints&quot;], [&quot;Tab / 缺失资源重载&quot;, &quot;Tab / missing-resource reload&quot;],
+        [&quot;前端与 Contract&quot;, &quot;Frontend and contract&quot;], [&quot;完整 MVP 尚缺的路径&quot;, &quot;Paths missing from the full MVP&quot;], [&quot;数据库 / Worker&quot;, &quot;Database / Worker&quot;], [&quot;无上传、浏览、证据 UI&quot;, &quot;No upload, browsing, or evidence UI&quot;], [&quot;API 进程启动的硬性前置&quot;, &quot;Mandatory API startup prerequisites&quot;],
+        [&quot;Connection 创建&quot;, &quot;Connection creation&quot;], [&quot;Connection 删除&quot;, &quot;Connection deletion&quot;], [&quot;Connection 替换&quot;, &quot;Connection replacement&quot;], [&quot;Definition 读取&quot;, &quot;Definition read&quot;], [&quot;· 21 条 routes&quot;, &quot;· 21 routes&quot;],
+        [&quot;AI 结果不直接成为业务事实&quot;, &quot;AI output never directly becomes a business fact&quot;], [&quot;Embedding 环境变量&quot;, &quot;Embedding environment variables&quot;], [&quot;Provider 临时不可达&quot;, &quot;Provider temporarily unavailable&quot;], [&quot;仅手工创建 Resource&quot;, &quot;Manual Resource creation only&quot;], [&quot;启动缓存 / Catalog&quot;, &quot;Startup cache / catalog&quot;],
+        [&quot;当前 MVP 概念与技术基线&quot;, &quot;Current MVP concepts and technical baseline&quot;], [&quot;无 review queue&quot;, &quot;No review queue&quot;], [&quot;类型化 API Client&quot;, &quot;Typed API client&quot;], [&quot;API ready，UI 待接&quot;, &quot;API ready; UI pending&quot;], [&quot;Domain — 系统描述什么&quot;, &quot;Domain — what the system describes&quot;],
+        [&quot;Topic Entity 分页&quot;, &quot;Topic Entity pagination&quot;], [&quot;View Binding 查询&quot;, &quot;View Binding query&quot;], [&quot;View Binding 设置&quot;, &quot;View Binding update&quot;], [&quot;一跳 Domain Graph&quot;, &quot;One-hop Domain Graph&quot;], [&quot;否则无法召回文档段落与引用证据&quot;, &quot;Otherwise document passages and cited evidence cannot be retrieved&quot;]
+      ]);
+      [
+        [&quot;待定义或待实现的 API 家族&quot;, &quot;API families not yet defined or implemented&quot;],
+        [&quot;真实数据 onboarding&quot;, &quot;Real-data onboarding&quot;],
+        [&quot;进程级 Fail Closed&quot;, &quot;Process-level fail closed&quot;],
+        [&quot;TopicTemplate 创建&quot;, &quot;TopicTemplate creation&quot;],
+        [&quot;· 19 条 allowlist&quot;, &quot;· 19 allowlisted routes&quot;],
+        [&quot;候选回读权威库的检查位置已经形成&quot;, &quot;The authoritative reread checkpoint for candidates is in place&quot;],
+        [&quot;完整配置并运行两个 Worker&quot;, &quot;Configure and run both workers&quot;],
+        [&quot;按能力项统计，不代表工期或代码量&quot;, &quot;Counts capabilities, not schedule or code volume&quot;],
+        [&quot;ConnectionType 创建&quot;, &quot;ConnectionType creation&quot;],
+        [&quot;Embedding 配置与降级行为&quot;, &quot;Embedding configuration and degradation&quot;],
+        [&quot;仅配置示例；历史 Go 实现未接入&quot;, &quot;Configuration example only; historical Go implementation is not connected&quot;],
+        [&quot;文档、对象、Artifact 内容&quot;, &quot;Document, object, and artifact content&quot;],
+        [&quot;无 inbound Adapter&quot;, &quot;No inbound adapter&quot;],
+        [&quot;验证 API 与建模体验的测试界面&quot;, &quot;Test UI for validating APIs and modeling UX&quot;],
+        [&quot;5 个真实数据库集成用例因环境未启用&quot;, &quot;5 real-database integration cases skipped because the environment is disabled&quot;],
+        [&quot;Entity Property 更新&quot;, &quot;Entity Property update&quot;],
+        [&quot;Entity Property 编辑&quot;, &quot;Entity Property editing&quot;],
+        [&quot;Manju 架构、API 与运行前置&quot;, &quot;Manju Architecture, APIs, and Runtime Prerequisites&quot;],
+        [&quot;Topic / Entity 阅读：&quot;, &quot;Topic / Entity reads:&quot;],
+        [&quot;仅 Embedding Worker&quot;, &quot;Embedding Worker only&quot;],
+        [&quot;无 client；proxy 未放行&quot;, &quot;No client; proxy route not allowlisted&quot;],
+        [&quot;责任划分与 TOML role 示例&quot;, &quot;Responsibility split and TOML role examples&quot;],
+        [&quot;闭合 Property Schema&quot;, &quot;Closed Property Schema&quot;],
+        [&quot;Ask shell 已有，Run 禁用&quot;, &quot;Ask shell exists; Run is disabled&quot;],
+        [&quot;Graph 与 Connection：&quot;, &quot;Graph and Connections:&quot;],
+        [&quot;Topic 动态 SQL 表中的属性行&quot;, &quot;Property rows in the Topic&#x27;s dynamic SQL table&quot;],
+        [&quot;只转发允许的方法、路径和请求头；映射到&quot;, &quot;Forwards only allowed methods, paths, and headers; maps to&quot;],
+        [&quot;，Neo4j index 也必须同维。&quot;, &quot;, and the Neo4j index must use the same dimensions.&quot;],
+        [&quot;仅保留 ResourceType 与设计&quot;, &quot;Only ResourceType and the design are retained&quot;],
+        [&quot;动态 View 与 agentic UI&quot;, &quot;Dynamic Views and agentic UI&quot;],
+        [&quot;当前只能手工建模，无法连接真实企业数据源&quot;, &quot;Only manual modeling is available; real enterprise sources cannot yet be connected&quot;],
+        [&quot;每个 Entity 恰属一个 Topic&quot;, &quot;Each Entity belongs to exactly one Topic&quot;],
+        [&quot;配置或 schema verify 失败&quot;, &quot;Configuration or schema verification fails&quot;],
+        [&quot;Definition/Binding 完成&quot;, &quot;Definition/Binding complete&quot;],
+        [&quot;Resource retrieval 完成&quot;, &quot;Resource retrieval complete&quot;],
+        [&quot;无执行 / 审批 / lineage UI&quot;, &quot;No execution, approval, or lineage UI&quot;],
+        [&quot;Definition — 系统如何理解与呈现&quot;, &quot;Definition — how the system interprets and presents&quot;],
+        [&quot;Domain / Definition 分离&quot;, &quot;Domain / Definition separation&quot;],
+        [&quot;Embedding 与 graph 基础能力&quot;, &quot;Embedding and graph foundations&quot;],
+        [&quot;ResourceType、概念边界与详细设计&quot;, &quot;ResourceType, conceptual boundaries, and detailed design&quot;],
+        [&quot;代码发送 OpenAI-compatible&quot;, &quot;Code sends OpenAI-compatible requests&quot;],
+        [&quot;历史参考，未接入当前 Composition&quot;, &quot;Historical reference; not wired into the current Composition&quot;],
+        [&quot;，Neo4j 原生 Relationship&quot;, &quot;, native Neo4j Relationship&quot;],
+        [&quot;Document Topic 的文档正文权威源&quot;, &quot;Authoritative document body source for Document Topics&quot;],
+        [&quot;无 transport-specific UI&quot;, &quot;No transport-specific UI&quot;],
+        [&quot;本次 query 退化为 lexical，返回&quot;, &quot;This query degrades to lexical and returns&quot;],
+        [&quot;固定模板版本 + Storage Binding&quot;, &quot;Pinned template version + Storage Binding&quot;],
+        [&quot;手工读 Binding + Definition&quot;, &quot;Manually read Binding + Definition&quot;],
+        [&quot;根表 + concrete type check&quot;, &quot;Root table + concrete type check&quot;],
+        [&quot;部分实现：Resource Finder 已完成&quot;, &quot;Partially implemented: Resource Finder is complete&quot;],
+        [&quot;仅配置示例，无 Runtime / Adapter&quot;, &quot;Configuration example only; no Runtime / Adapter&quot;],
+        [&quot;所有一等对象共享同一 Resource ID 空间&quot;, &quot;All first-class objects share one Resource ID namespace&quot;],
+        [&quot;无 Mongo/S3/Qdrant Adapter&quot;, &quot;No Mongo/S3/Qdrant Adapter&quot;],
+        [&quot;无 Resolver / Hydrator API&quot;, &quot;No Resolver / Hydrator API&quot;],
+        [&quot;权限在召回、图遍历、Hydration、执行前校验&quot;, &quot;Authorization is checked before retrieval, graph traversal, hydration, and execution&quot;],
+        [&quot;Actor/Policy、SSE、MCP 未进入边界&quot;, &quot;Actor/Policy, SSE, and MCP are outside the current boundary&quot;],
+        [&quot;Definition/Binding 已有，其余缺失&quot;, &quot;Definition/Binding exists; the rest is missing&quot;],
+        [&quot;未配置模型时 schema 默认 3 维；启用模型后&quot;, &quot;Without a model, the schema defaults to 3 dimensions; after enabling a model&quot;],
+        [&quot;通过有类型 Connection 组合 Domain&quot;, &quot;Compose Domains through typed Connections&quot;],
+        [&quot;已存储；Resolver / Hydrator 未完成&quot;, &quot;Stored; Resolver / Hydrator not complete&quot;],
+        [&quot;当前 SQL 建模 + Graph Workspace&quot;, &quot;Current SQL modeling + Graph Workspace&quot;],
+        [&quot;模型维度与 Resource Search 维度不一致&quot;, &quot;Model dimensions differ from Resource Search dimensions&quot;],
+        [&quot;身份上下文进入所有读写，不建议做成可绕过的旁路 API&quot;, &quot;Identity context must enter every read and write; do not expose a bypass API&quot;],
+        [&quot;无 Actor / Policy enforcement&quot;, &quot;No Actor / Policy enforcement&quot;],
+        [&quot;当前所有召回与读取没有真实 Actor/Policy 隔离&quot;, &quot;Current retrieval and reads have no real Actor/Policy isolation&quot;],
+        [&quot;恢复 endpoint；不会把错误 body 写入业务数据&quot;, &quot;Restore the endpoint; error bodies are never written into business data&quot;],
+        [&quot;这是受支持的 lexical-only 模式，不是系统崩溃&quot;, &quot;This is a supported lexical-only mode, not a system failure&quot;],
+        [&quot;Resource outbox 与 REST adapter&quot;, &quot;Resource outbox and REST adapter&quot;],
+        [&quot;当前仅写重建型 Embedding；尚无业务 AI 写入路径&quot;, &quot;Only rebuildable Embeddings are written; there is no business AI write path&quot;],
+        [&quot;无 Retrieval Orchestrator route&quot;, &quot;No Retrieval Orchestrator route&quot;],
+        [&quot;7 已实现 · 3 部分实现 · 5 待实现 · 1 后置范围&quot;, &quot;7 implemented · 3 partial · 5 pending · 1 deferred&quot;],
+        [&quot;Embedding 只能检索，不能生成证据答案或选择 View&quot;, &quot;Embedding supports retrieval only; it cannot generate evidence-grounded answers or select a View&quot;],
+        [&quot;Support / Claim / Evidence 尚未落地&quot;, &quot;Support / Claim / Evidence not implemented&quot;],
+        [&quot;Document/Object Topic 没有正式权威内容存储&quot;, &quot;Document/Object Topics lack production authoritative content storage&quot;],
+        [&quot;Onboarding、同步、identity candidate&quot;, &quot;Onboarding, synchronization, and identity candidates&quot;],
+        [&quot;Provider 可用但 Semantic Worker 未运行&quot;, &quot;Provider is available but the Semantic Worker is not running&quot;],
+        [&quot;client 与 proxy 已有，但当前组件没有编辑表单入口。&quot;, &quot;Client and proxy exist, but current components have no edit-form entrypoint.&quot;],
+        [&quot;固定 Entity 创建命令；历史 Go digestion 参考&quot;, &quot;Fixed Entity creation command; historical Go digestion reference&quot;],
+        [&quot;当前 Resource Semantic Search 的完整形态&quot;, &quot;Complete current Resource Semantic Search shape&quot;],
+        [&quot;Retrieval/View/IAM/AI service 尚未补全&quot;, &quot;Retrieval/View/IAM/AI services remain incomplete&quot;],
+        [&quot;复用 Application Services 与权限，不直连数据库&quot;, &quot;Reuse Application Services and authorization; never connect directly to databases&quot;],
+        [&quot;必须可连；Schema v2 必须已迁移且无表、列、索引或约束漂移。&quot;, &quot;Must be reachable; Schema v2 must be migrated with no table, column, index, or constraint drift.&quot;],
+        [&quot;无 Port / Adapter / service / route&quot;, &quot;No Port / Adapter / service / route&quot;],
+        [&quot;统一维度并显式 rebuild Neo4j vector index&quot;, &quot;Align dimensions and explicitly rebuild the Neo4j vector index&quot;],
+        [&quot;Dependency/Reference、发布/激活完整生命周期未实现&quot;, &quot;Dependency/Reference and the full publish/activate lifecycle are not implemented&quot;],
+        [&quot;Endpoint / model / dimensions 全部未设置&quot;, &quot;Endpoint / model / dimensions are all unset&quot;],
+        [&quot;Ports、DTO、PostgreSQL catalog 均按能力分离&quot;, &quot;Ports, DTOs, and the PostgreSQL catalog are separated by capability&quot;],
+        [&quot;Dependency / Reference 尚未进入当前 Schema&quot;, &quot;Dependency / Reference are not in the current Schema&quot;],
+        [&quot;UI 已接通 / 前端 client+proxy / 后端 routes&quot;, &quot;UI integrated / frontend client+proxy / backend routes&quot;],
+        [&quot;候选会回读 PostgreSQL；Actor / Policy 模型尚缺&quot;, &quot;Candidates are reread from PostgreSQL; the Actor / Policy model is missing&quot;],
+        [&quot;租约、hash、generation、claim token 防陈旧覆盖&quot;, &quot;Lease, hash, generation, and claim token prevent stale overwrites&quot;],
+        [&quot;无 Source Binding / staging / job route&quot;, &quot;No Source Binding / staging / job route&quot;],
+        [&quot;精确 / 全文 / 向量候选 → PostgreSQL 权威回读 → 过滤陈旧投影&quot;, &quot;Exact / full-text / vector candidates → PostgreSQL authoritative reread → stale projection filtering&quot;],
+        [&quot;23 unit + 2 SSR；typecheck / build / lint 通过&quot;, &quot;23 unit + 2 SSR; typecheck / build / lint pass&quot;],
+        [&quot;Object Topic 内容与大型 Definition Artifact 的权威源&quot;, &quot;Authoritative source for Object Topic content and large Definition artifacts&quot;],
+        [&quot;PostgreSQL / Neo4j Schema v2 迁移、启动时验证与漂移拒绝。&quot;, &quot;PostgreSQL / Neo4j Schema v2 migration, startup verification, and drift rejection.&quot;],
+        [&quot;；API key 可选。仓库只提供注释模板，没有选定实际模型或可用 endpoint。&quot;, &quot;; API key is optional. The repository only provides a commented template; no actual model or working endpoint is selected.&quot;],
+        [&quot;FastAPI 21 条路由、统一错误契约、配置驱动 Composition Root。&quot;, &quot;21 FastAPI routes, a unified error contract, and a configuration-driven Composition Root.&quot;],
+        [&quot;Support/Claim/Evidence、真实权限、多跳 traversal 未实现&quot;, &quot;Support/Claim/Evidence, real authorization, and multi-hop traversal are not implemented&quot;],
+        [&quot;query vector 可生成；Resource embeddings 可能为空或陈旧&quot;, &quot;Query vectors can be generated; Resource embeddings may be empty or stale&quot;],
+        [&quot;仓库没有实际 endpoint/model；未运行时只有 lexical 或资源向量为空&quot;, &quot;The repository has no actual endpoint/model; without it, search is lexical or resource vectors remain empty&quot;],
+        [&quot;内容寻址、授权读取、chunk rebuild 与 evidence retrieval&quot;, &quot;Content addressing, authorized reads, chunk rebuild, and evidence retrieval&quot;],
+        [&quot;同时运行 Resource Projector 与 Semantic Projector&quot;, &quot;Run Resource Projector and Semantic Projector together&quot;],
+        [&quot;；登录、角色、Resource Policy、Project Context 尚无 UI。&quot;, &quot;; login, roles, Resource Policy, and Project Context have no UI.&quot;],
+        [&quot;2 条后端 View 写 API 尚未开放到前端；其余均有 client/proxy 映射。&quot;, &quot;Two backend View write APIs are not exposed to the frontend; all others have client/proxy mappings.&quot;],
+        [&quot;前端现在手工读取 Binding/Definition，不能形成统一授权 View Model&quot;, &quot;The frontend manually reads Binding/Definition and cannot produce a unified authorized View Model&quot;],
+        [&quot;Invoke/approve/run/result/lineage；外部 Effect 独立派发&quot;, &quot;Invoke/approve/run/result/lineage; external Effects are dispatched separately&quot;],
+        [&quot;MCP / SSE 与 REST 共用 Application Services，不直连数据库。&quot;, &quot;MCP / SSE and REST share Application Services and never connect directly to databases.&quot;],
+        [&quot;更完整的 Action / Calculation / Evidence / View 演进设计&quot;, &quot;More complete Action / Calculation / Evidence / View evolution design&quot;],
+        [&quot;Resource / Domain / Definition 统一模型与 16 个能力 Port。&quot;, &quot;Unified Resource / Domain / Definition model and 16 capability Ports.&quot;],
+        [&quot;共享 TypeScript JSON contracts、AbortSignal、统一错误与分页。&quot;, &quot;Shared TypeScript JSON contracts, AbortSignal, unified errors, and pagination.&quot;],
+        [&quot;只有 Resource projection outbox，不是完整 audit/fact CDC&quot;, &quot;Only a Resource projection outbox exists; it is not full audit/fact CDC&quot;],
+        [&quot;消费带租约 Outbox；同步层级 Connection 与机械 Search Card 到 Neo4j&quot;, &quot;Consume leased Outbox events; sync hierarchy Connections and mechanical Search Cards to Neo4j&quot;],
+        [&quot;高基数 Document Chunk dense/sparse hybrid index；非权威，可重建&quot;, &quot;High-cardinality Document Chunk dense/sparse hybrid index; non-authoritative and rebuildable&quot;],
+        [&quot;Go SQL digestion / object-store 历史探索，可供未来 Connector 参考&quot;, &quot;Historical Go SQL digestion / object-store exploration; useful for future Connectors&quot;],
+        [&quot;Project 与 Topic 各自递归；Entity 只属于一个 Topic，可连接多个 Project。&quot;, &quot;Projects and Topics recurse independently; an Entity belongs to one Topic and may connect to multiple Projects.&quot;],
+        [&quot;Workspace 布局持久化到 localStorage；业务 Resource 不复制到浏览器或 D1。&quot;, &quot;Workspace layout persists to localStorage; business Resources are not copied into the browser or D1.&quot;],
+        [&quot;Summary、Alias、Topic/Schema/Connection Candidate、用户确认反馈回路。&quot;, &quot;Summary, Alias, Topic/Schema/Connection candidates, and user-confirmation feedback loops.&quot;],
+        [&quot;必须齐全；Compose 固定 Neo4j 2026.06.0；Schema v2 全文与向量索引必须 ONLINE。&quot;, &quot;All are required; Compose pins Neo4j 2026.06.0; Schema v2 full-text and vector indexes must be ONLINE.&quot;],
+        [&quot;Document Chunk、结构化结果编排、Evidence Pack、GraphRAG、LLM answer 未实现&quot;, &quot;Document Chunk, structured result orchestration, Evidence Pack, GraphRAG, and LLM answers are not implemented&quot;],
+        [&quot;当前应用命令只创建 SQL Topic；Document/Object 是设计与配置占位，不是已接通的 Adapter。&quot;, &quot;Current application commands create SQL Topics only; Document/Object are design and configuration placeholders, not wired Adapters.&quot;],
+        [&quot;MongoDB / S3 Runtime 与 Adapter、chunking、Qdrant hybrid search。&quot;, &quot;MongoDB / S3 Runtime and Adapters, chunking, and Qdrant hybrid search.&quot;],
+        [&quot;Topic 实体分页、Entity 属性与定义、View Binding + 精确 View Definition 读取。&quot;, &quot;Topic Entity pagination, Entity properties and definitions, View Binding, and exact View Definition reads.&quot;],
+        [&quot;租赁当前 Search Card；生成 Embedding；按版本 / hash / claim token 防止陈旧覆盖&quot;, &quot;Lease the current Search Card; generate Embeddings; reject stale writes using version / hash / claim token&quot;],
+        [&quot;Source Binding、Provisional Entity、merge/duplicate workflow 未实现&quot;, &quot;Source Binding, Provisional Entity, and merge/duplicate workflows are not implemented&quot;],
+        [&quot;TopicTemplate → SQL Topic → Entity → 稀疏 Property 的创建、校验、更新与查询。&quot;, &quot;TopicTemplate → SQL Topic → Entity → sparse Property creation, validation, update, and query.&quot;],
+        [&quot;当前 Connection 状态；Resource/Search Card/Embedding/Summary 为可重建投影&quot;, &quot;Current Connection state; Resource/Search Card/Embedding/Summary are rebuildable projections&quot;],
+        [&quot;按 Topic 动态表、闭合 schema、required/type validation、稀疏值、CAS 更新、分页查询&quot;, &quot;Per-Topic dynamic tables, closed schema, required/type validation, sparse values, CAS updates, and paginated queries&quot;],
+        [&quot;21 routes、Pydantic request/response、统一错误映射、lifespan composition&quot;, &quot;21 routes, Pydantic requests/responses, unified error mapping, and lifespan composition&quot;],
+        [&quot;Actor、Resource Policy、Project Context、检索前过滤、Hydration 与执行授权、审计。&quot;, &quot;Actor, Resource Policy, Project Context, pre-retrieval filtering, Hydration and execution authorization, and audit.&quot;],
+        [&quot;MongoDB/S3/Qdrant dependency、Port、Runtime、Adapter、Worker、API 均缺失&quot;, &quot;MongoDB/S3/Qdrant dependencies, Ports, Runtimes, Adapters, Workers, and APIs are all missing&quot;],
+        [&quot;Resource Search Card、全文 + 向量检索、Embedding Worker、PostgreSQL 权威回读。&quot;, &quot;Resource Search Cards, full-text + vector search, Embedding Worker, and PostgreSQL authoritative rereads.&quot;],
+        [&quot;ConnectionType 校验、Connection 创建 / 删除 / 替换、Project / Topic 系统层级投影。&quot;, &quot;ConnectionType validation, Connection create/delete/replace, and Project / Topic hierarchy projection.&quot;],
+        [&quot;通用 Action Runner、Calculation Engine、IoT 外部 Effect；概念已保留但不属当前最小实现。&quot;, &quot;Generic Action Runner, Calculation Engine, and IoT external Effects; concepts are reserved but outside the current minimum implementation.&quot;],
+        [&quot;PostgreSQL 原子写入 Resource / Domain / Definition / Property + Outbox&quot;, &quot;PostgreSQL atomically writes Resource / Domain / Definition / Property + Outbox&quot;],
+        [&quot;Python 3.13、PostgreSQL、Neo4j、两个 Schema v2、FastAPI；Embedding 不是硬前置。&quot;, &quot;Python 3.13, PostgreSQL, Neo4j, two Schema v2 definitions, and FastAPI; Embedding is optional.&quot;],
+        [&quot;前端 write API 未接；Resolver、fallback、Hydrator、Resolved View Model 未实现&quot;, &quot;Frontend write APIs are not connected; Resolver, fallback, Hydrator, and Resolved View Model are not implemented&quot;],
+        [&quot;Entity 能读取并应用已有 Binding；创建 View、设置 Binding 的 UI/client/proxy 被有意留空。&quot;, &quot;Entities can read and apply existing Bindings; UI/client/proxy for creating Views and setting Bindings are intentionally omitted.&quot;],
+        [&quot;scope selector 和能力状态 UI 已有，Run retrieval 按钮禁用；等待后端 Evidence answer。&quot;, &quot;Scope selector and capability-status UI exist; Run retrieval is disabled pending backend Evidence answers.&quot;],
+        [&quot;响应式 sidebar / mobile nav、Home Canvas 平移缩放、Resource tabs、位置与固定状态持久化。&quot;, &quot;Responsive sidebar/mobile nav, Home Canvas pan/zoom, Resource tabs, and persisted positions and pin state.&quot;],
+        [&quot;带租约 claim/complete/fail、最新事件合并、层级 Connection、机械 Search Card、幂等与陈旧拒绝&quot;, &quot;Leased claim/complete/fail, latest-event coalescing, hierarchy Connections, mechanical Search Cards, idempotency, and stale-write rejection&quot;],
+        [&quot;全局或 Domain scope、类型筛选、exact / lexical / semantic / hybrid 状态展示、键盘交互。&quot;, &quot;Global or Domain scope, type filters, exact / lexical / semantic / hybrid status, and keyboard interaction.&quot;],
+        [&quot;必须指向 version=1 的可读 TOML；角色必须映射到同一个 PostgreSQL 与同一个 Neo4j connection。&quot;, &quot;Must point to readable version=1 TOML; roles must map to the same PostgreSQL and Neo4j connection.&quot;],
+        [&quot;IAM/RAM、Actor/Policy、Project Context 权限传播和 trusted audit ledger 是硬阻塞。&quot;, &quot;IAM/RAM, Actor/Policy, Project Context propagation, and a trusted audit ledger are hard blockers.&quot;],
+        [&quot;Source/Connector、Document/Object、OCR/Excel、上传、同步任务和状态面板尚无正式 API 与 UI。&quot;, &quot;Source/Connector, Document/Object, OCR/Excel, upload, sync jobs, and status panels have no production APIs or UI.&quot;],
+        [&quot;Document/Object property authority、aggregate/general dataset query 未实现&quot;, &quot;Document/Object property authority and aggregate/general dataset queries are not implemented&quot;],
+        [&quot;Project、Topic、TopicTemplate、Entity 与初始 Connection；表单读取模板并序列化 Property。&quot;, &quot;Project, Topic, TopicTemplate, Entity, and initial Connections; forms read templates and serialize Properties.&quot;],
+        [&quot;递归 Project/Topic、Entity 单 Topic 归属、TopicTemplate 固定版本、Domain read/write&quot;, &quot;Recursive Projects/Topics, single-Topic Entity ownership, pinned TopicTemplate versions, and Domain read/write&quot;],
+        [&quot;ApplicationServices、ModelingService、16 个 capability Protocol；业务层不依赖数据库 SDK&quot;, &quot;ApplicationServices, ModelingService, and 16 capability Protocols; the business layer does not depend on database SDKs&quot;],
+        [&quot;Resource registry、TopicTemplate、ConnectionType、View、不可变 definition_versions&quot;, &quot;Resource registry, TopicTemplate, ConnectionType, View, and immutable definition_versions&quot;],
+        [&quot;Resource、Domain、Definition 版本、View Binding、SQL Property、Projection Outbox 的权威源&quot;, &quot;Authoritative source for Resource, Domain, Definition versions, View Bindings, SQL Properties, and Projection Outbox&quot;],
+        [&quot;View Definition、version、detail/list、layout/fields、Binding read/write；前端可读取已绑定 View&quot;, &quot;View Definition, version, detail/list, layout/fields, Binding read/write; the frontend can read bound Views&quot;],
+        [&quot;Ingestion → Mongo/S3 权威正文 → Chunk Worker → Qdrant → Evidence Pack → GraphRAG / View&quot;, &quot;Ingestion → Mongo/S3 authoritative content → Chunk Worker → Qdrant → Evidence Pack → GraphRAG / View&quot;],
+        [&quot;已有 Definition + Binding；补 Resolver、默认 View、Authorized Hydrator 与 Renderer Contract。&quot;, &quot;Definition + Binding exist; add Resolver, default View, Authorized Hydrator, and Renderer Contract.&quot;],
+        [&quot;已有 Resource Finder + 一跳图；补 Structured / Chunk / Graph 编排、Evidence Pack 与 AI answer。&quot;, &quot;Resource Finder + one-hop graph exist; add Structured / Chunk / Graph orchestration, Evidence Pack, and AI answers.&quot;],
+        [&quot;缺 Source Binding、staging、Connector、CSV/Parquet/Excel/OCR、Mongo/S3 Adapter 与同步任务 API。&quot;, &quot;Missing Source Binding, staging, Connectors, CSV/Parquet/Excel/OCR, Mongo/S3 Adapters, and sync-job APIs.&quot;],
+        [&quot;OpenAI-compatible provider、批量/维度校验、LRU cache、lease、retry/backoff、hash/generation guard&quot;, &quot;OpenAI-compatible provider, batch/dimension validation, LRU cache, lease, retry/backoff, and hash/generation guards&quot;],
+        [&quot;ConnectionType 端点校验、directed/symmetric canonicalization、create/delete/replace、一跳 context&quot;, &quot;ConnectionType endpoint validation, directed/symmetric canonicalization, create/delete/replace, and one-hop context&quot;],
+        [&quot;exact、lexical、semantic/hybrid Resource Finder；scope；PostgreSQL authoritative reread；一跳 graph&quot;, &quot;Exact, lexical, and semantic/hybrid Resource Finder; scope; PostgreSQL authoritative reread; one-hop graph&quot;],
+        [&quot;必须提供真实 Embedding endpoint/model/dimensions、匹配 Neo4j vector index，并运行两个 projector。仓库没有内置或默认模型。&quot;, &quot;Provide a real Embedding endpoint/model/dimensions, match the Neo4j vector index, and run both projectors. The repository has no built-in or default model.&quot;],
+        [&quot;Project 一跳图、ConnectionType catalog/create、Connection create/delete/replace、projection pending 重试。&quot;, &quot;Project one-hop graph, ConnectionType catalog/create, Connection create/delete/replace, and projection-pending retry.&quot;],
+        [&quot;Composition 启动时同时 health-check PostgreSQL 和 Neo4j 并 verify schema；任一失败，整个 FastAPI lifespan 不会进入 ready。&quot;, &quot;Composition health-checks PostgreSQL and Neo4j and verifies schemas at startup; any failure prevents the FastAPI lifespan from becoming ready.&quot;],
+        [&quot;Embedding 只是其中一项；还缺 generation LLM、Retrieval Orchestrator、Qdrant document evidence、GraphRAG context、引用与权限。&quot;, &quot;Embedding is only one component; generation LLM, Retrieval Orchestrator, Qdrant document evidence, GraphRAG context, citations, and authorization are still missing.&quot;]
+      ].forEach(([source, translation]) =&gt; englishByChinese.set(source, translation));
+      [
+        [&quot;系统与 Resource&quot;, &quot;System and Resources&quot;], [&quot;Definition 与建模&quot;, &quot;Definitions and modeling&quot;], [&quot;Graph 与 Connection&quot;, &quot;Graph and Connections&quot;],
+        [&quot;历史参考&quot;, &quot;Historical reference&quot;], [&quot;前后端贯通&quot;, &quot;Frontend/backend integrated&quot;],
+        [&quot;View 定义与呈现闭环&quot;, &quot;View definition and rendering loop&quot;], [&quot;PostgreSQL 能力适配器&quot;, &quot;PostgreSQL capability adapters&quot;],
+        [&quot;返回公共 metadata，不执行资源级授权。&quot;, &quot;Returns public metadata without resource-level authorization.&quot;],
+        [&quot;Neo4j Graph / Search 适配器&quot;, &quot;Neo4j Graph / Search adapters&quot;],
+        [&quot;无权限裁剪或 storage health 状态。&quot;, &quot;No authorization trimming or storage-health status.&quot;],
+        [&quot;当前不是独立于依赖的轻量 liveness probe。&quot;, &quot;This is not a lightweight liveness probe independent of dependencies.&quot;],
+        [&quot;设计上作为 Document Topic 正文的权威源。&quot;, &quot;Designed as the authoritative body source for Document Topics.&quot;],
+        [&quot;Home Canvas 的 New project flow。&quot;, &quot;The Home Canvas New project flow.&quot;],
+        [&quot;Connections Inspector 删除，随后刷新一跳图。&quot;, &quot;Connections Inspector deletes, then refreshes the one-hop graph.&quot;],
+        [&quot;父 Project 存在且不能自指；Resource ID 唯一。&quot;, &quot;The parent Project must exist and cannot self-reference; Resource ID is unique.&quot;],
+        [&quot;Client + Proxy + Backend 已实现，UI 未接&quot;, &quot;Client + Proxy + Backend implemented; UI not connected&quot;],
+        [&quot;PostgreSQL ready；进程级仍要求 Neo4j ready。&quot;, &quot;PostgreSQL must be ready; process startup still requires Neo4j.&quot;],
+        [&quot;Resource Finder 已实现；完整 Retrieval 未实现&quot;, &quot;Resource Finder is implemented; full Retrieval is not&quot;],
+        [&quot;Topic 及其精确 TopicTemplate version 必须存在。&quot;, &quot;The Topic and its exact TopicTemplate version must exist.&quot;],
+        [&quot;无审批、历史事实、Evidence 或 conflict revision。&quot;, &quot;No approval, historical facts, Evidence, or conflict revisions.&quot;],
+        [&quot;Topic Workspace 首屏 100 条并支持 cursor 加载更多。&quot;, &quot;Topic Workspace loads 100 rows initially and supports cursor pagination.&quot;],
+        [&quot;Document/Object template 创建、模板升级/发布/激活未实现。&quot;, &quot;Document/Object template creation and template upgrade/publish/activate are not implemented.&quot;],
+        [&quot;Workspace 恢复本地 pin/tab 时按 ID 重载缺失 Resource。&quot;, &quot;Workspace reloads missing Resources by ID when restoring local pins/tabs.&quot;],
+        [&quot;精确 TopicTemplate 版本必须存在且为 SQL；父 Topic 必须存在。&quot;, &quot;The exact TopicTemplate version must exist and be SQL; the parent Topic must exist.&quot;],
+        [&quot;Entity、owning Topic 与 exact Template 必须一致存在。&quot;, &quot;Entity, owning Topic, and exact Template must all exist consistently.&quot;],
+        [&quot;无历史 revision/retraction、Support 生命周期或 audit。&quot;, &quot;No historical revision/retraction, Support lifecycle, or audit.&quot;],
+        [&quot;没有 client、proxy allowlist 或 UI；只能由其他后端调用方访问。&quot;, &quot;No client, proxy allowlist, or UI; only other backend callers can access it.&quot;],
+        [&quot;缺 UI；写入仍是固定命令，不是 Action / Base Fact Revision。&quot;, &quot;UI is missing; writes are fixed commands, not Action / Base Fact Revisions.&quot;],
+        [&quot;PostgreSQL resources/entities + Topic 动态 SQL 表&quot;, &quot;PostgreSQL resources/entities + Topic dynamic SQL table&quot;],
+        [&quot;尚无 Actor/Policy 过滤；仅支持 active status contract。&quot;, &quot;No Actor/Policy filtering; only the active-status contract is supported.&quot;],
+        [&quot;服务层已经把 Neo4j 当候选源并回读 PostgreSQL，形成未来授权检查的正确位置。&quot;, &quot;The service layer uses Neo4j as a candidate source and rereads PostgreSQL, creating the correct future authorization checkpoint.&quot;],
+        [&quot;Topics 页面与 Create Drawer；可选择或先创建 TopicTemplate。&quot;, &quot;Topics page and Create Drawer; select or first create a TopicTemplate.&quot;],
+        [&quot;Actor / Policy 尚未进入请求上下文；SSE 与 MCP 入口尚未复用这一应用边界。&quot;, &quot;Actor / Policy is not in request context; SSE and MCP entrypoints do not yet reuse this application boundary.&quot;],
+        [&quot;ManjuApp 启动刷新时读取，用于显示 Backend connected/offline。&quot;, &quot;Read during ManjuApp startup refresh to show Backend connected/offline.&quot;],
+        [&quot;没有 publication eligibility、dependency DAG 或权限检查。&quot;, &quot;No publication eligibility, dependency DAG, or authorization check.&quot;],
+        [&quot;至少一个 target ID；Binding 与 exact View version 必须存在。&quot;, &quot;At least one target ID; the Binding and exact View version must exist.&quot;],
+        [&quot;resource_id 符合 1..128 ASCII grammar；Resource 必须存在。&quot;, &quot;resource_id must satisfy the 1..128 ASCII grammar; the Resource must exist.&quot;],
+        [&quot;两个 Domain 与 ConnectionType 存在；端点类型允许；PG/Neo4j 同时可用。&quot;, &quot;Both Domains and the ConnectionType must exist; endpoint types must be allowed; PG and Neo4j must both be available.&quot;],
+        [&quot;需补前端写闭环；仍没有 publication/compiler/resolver/hydrator。&quot;, &quot;The frontend write loop is needed; publication/compiler/resolver/hydrator remain missing.&quot;],
+        [&quot;目前只是一跳且无真实 Actor authorization、Support/Claim/Evidence。&quot;, &quot;Currently one-hop only, with no real Actor authorization or Support/Claim/Evidence.&quot;],
+        [&quot;端点类型只允许 project/topic/entity；system hierarchy IDs 被保留。&quot;, &quot;Endpoint types are limited to project/topic/entity; system hierarchy IDs are reserved.&quot;],
+        [&quot;Connections Inspector 原子替换，并在 projection_pending 时退避重试。&quot;, &quot;Connections Inspector replaces atomically and retries with backoff when projection_pending.&quot;],
+        [&quot;PostgreSQL resources/entities + Topic 动态 SQL 表 + outbox&quot;, &quot;PostgreSQL resources/entities + Topic dynamic SQL table + outbox&quot;],
+        [&quot;Activation/Binding、版本 publication 和 Evidence policy 未实现。&quot;, &quot;Activation/Binding, version publication, and Evidence policy are not implemented.&quot;],
+        [&quot;Connections Workspace 可创建并立即写入本地 ConnectionType catalog。&quot;, &quot;Connections Workspace can create and immediately add to the local ConnectionType catalog.&quot;],
+        [&quot;CreateResourceDrawer 可在创建 Topic 时内联创建 SQL TopicTemplate。&quot;, &quot;CreateResourceDrawer can create an SQL TopicTemplate inline while creating a Topic.&quot;],
+        [&quot;没有 manjuApi.createView；同源 proxy 明确不放行 POST /views；没有 UI。&quot;, &quot;There is no manjuApi.createView; the same-origin proxy explicitly blocks POST /views; there is no UI.&quot;],
+        [&quot;非系统 hierarchy Connection；端点与 ConnectionType Resource 存在。&quot;, &quot;Non-system hierarchy Connection; endpoints and the ConnectionType Resource exist.&quot;],
+        [&quot;只支持 SQL Topic；Document/Object storage binding 未接 Adapter。&quot;, &quot;Only SQL Topics are supported; Document/Object storage bindings lack Adapters.&quot;],
+        [&quot;PostgreSQL 与 Neo4j 必须同时可连且 Schema v2 无漂移，否则整个 API 不 ready。&quot;, &quot;PostgreSQL and Neo4j must both be reachable with drift-free Schema v2, otherwise the API is not ready.&quot;],
+        [&quot;Topic schema、ConnectionType catalog 与 bound View 都按精确版本读取。&quot;, &quot;Topic schema, ConnectionType catalog, and bound Views are all read by exact version.&quot;],
+        [&quot;当前 schema 没有 Evidence/Support/Claim，也未形成权限化多跳 GraphRAG 物化。&quot;, &quot;The current schema lacks Evidence/Support/Claim and authorization-aware multi-hop GraphRAG materialization.&quot;],
+        [&quot;Neo4j/PG ready；Root 必须是 Domain；Resource Projector 负责系统层级投影。&quot;, &quot;Neo4j/PG must be ready; Root must be a Domain; Resource Projector handles hierarchy projection.&quot;],
+        [&quot;Resource Projector 未运行时层级 Connection/Search Card 会滞后；无 ACL。&quot;, &quot;Without Resource Projector, hierarchy Connections/Search Cards lag; there is no ACL.&quot;],
+        [&quot;Topic/Template 必须存在；SQL closed schema；required Property 齐全。&quot;, &quot;Topic/Template must exist; SQL schema is closed; required Properties must be present.&quot;],
+        [&quot;无 permission-aware effective Property projection 或 lineage。&quot;, &quot;No permission-aware effective Property projection or lineage.&quot;],
+        [&quot;概念基线将其定义为高基数 Document Chunk 的 dense/sparse hybrid、非权威可重建索引。&quot;, &quot;The concept baseline defines it as a high-cardinality Document Chunk dense/sparse hybrid, non-authoritative rebuildable index.&quot;],
+        [&quot;这是原始 Binding 查询，不是 actor/project/as_of-aware View Resolver。&quot;, &quot;This is a raw Binding query, not an actor/project/as_of-aware View Resolver.&quot;],
+        [&quot;Topic Workspace / Drawer 根据 TopicTemplate 渲染 Property 输入并创建。&quot;, &quot;Topic Workspace / Drawer renders Property inputs from the TopicTemplate and creates the Entity.&quot;],
+        [&quot;Topic Workspace 与 Entity 创建 flow 用于读取 template_ref 和 parent。&quot;, &quot;Topic Workspace and Entity creation flow read template_ref and parent.&quot;],
+        [&quot;字段 spec 必须符合当前 View contract；只创建 Definition，不编译或发布 artifact。&quot;, &quot;Field specs must satisfy the current View contract; this creates a Definition without compiling or publishing an artifact.&quot;],
+        [&quot;Support/Claim/Evidence、权限化多跳 GraphRAG、社区摘要和更完整 provenance 尚缺。&quot;, &quot;Support/Claim/Evidence, authorization-aware multi-hop GraphRAG, community summaries, and fuller provenance are missing.&quot;],
+        [&quot;Topic 动态 SQL 表 + resources.source_version + projection_outbox&quot;, &quot;Topic dynamic SQL table + resources.source_version + projection_outbox&quot;],
+        [&quot;expected_source_version 必须匹配；不能 unset required 或写未知 Property。&quot;, &quot;expected_source_version must match; required Properties cannot be unset and unknown Properties cannot be written.&quot;],
+        [&quot;启动缓存、Project/Topic/Definition catalogs 与分页加载均使用 listResources。&quot;, &quot;Startup cache, Project/Topic/Definition catalogs, and pagination all use listResources.&quot;],
+        [&quot;当前代码中没有 MCP server、SSE route 或相应 contract / transport adapter。&quot;, &quot;The current code has no MCP server, SSE route, or corresponding contract / transport adapter.&quot;],
+        [&quot;FastAPI handler 直接返回 HealthResponse；但它只在 ASGI lifespan 成功进入后可访问。&quot;, &quot;The FastAPI handler directly returns HealthResponse, but only after the ASGI lifespan starts successfully.&quot;],
+        [&quot;current/replacement 均不能使用系统 hierarchy type；replacement 端点类型必须允许。&quot;, &quot;current/replacement cannot use system hierarchy types; replacement endpoint types must be allowed.&quot;],
+        [&quot;尚无问题理解、混合检索编排、多跳证据子图、Evidence-grounded generation、答案引用或 View 选择。&quot;, &quot;No question understanding, hybrid retrieval orchestration, multi-hop evidence subgraph, evidence-grounded generation, answer citations, or View selection.&quot;],
+        [&quot;无 Source Binding、staging、duplicate candidate、Provisional Entity。&quot;, &quot;No Source Binding, staging, duplicate candidates, or Provisional Entities.&quot;],
+        [&quot;Create Drawer 与 Connection Composer；projection_pending 时前端支持重试刷新。&quot;, &quot;Create Drawer and Connection Composer; the frontend supports retry/refresh when projection_pending.&quot;],
+        [&quot;Neo4j 仅发现一跳候选；每个端点回读 PostgreSQL 权威 Domain，再按确认集合读取图上下文，拒绝越界或陈旧结果。&quot;, &quot;Neo4j discovers one-hop candidates only; each endpoint is reread as an authoritative PostgreSQL Domain, then graph context is read for the confirmed set, rejecting out-of-scope or stale results.&quot;],
+        [&quot;无 arbitrary filters/sort/aggregate；无 Document/Object entity query。&quot;, &quot;No arbitrary filters/sort/aggregate and no Document/Object entity query.&quot;],
+        [&quot;需补 frontend client/proxy/UI，以及 compiler、resolver、fallback、hydrator。&quot;, &quot;Add frontend client/proxy/UI plus compiler, resolver, fallback, and hydrator.&quot;],
+        [&quot;尚无真实 Actor 权限过滤、多跳 GraphRAG 子图、Evidence / provenance 或预算化 traversal。&quot;, &quot;No real Actor authorization filtering, multi-hop GraphRAG subgraph, Evidence/provenance, or budgeted traversal.&quot;],
+        [&quot;当前 Application 层固定 storage_kind=SQL；Property key/type/required 必须合法。&quot;, &quot;The Application layer currently fixes storage_kind=SQL; Property key/type/required must be valid.&quot;],
+        [&quot;没有 Python dependency、Runtime、Adapter、storage binding resolver 或集成测试。&quot;, &quot;No Python dependency, Runtime, Adapter, storage-binding resolver, or integration tests.&quot;],
+        [&quot;验证当前 Resources 仍存在，但按图中 exact triple 删除，避免用新版 ConnectionType 重新解释旧边。&quot;, &quot;Verify current Resources still exist, but delete using the graph&#x27;s exact triple so a new ConnectionType version cannot reinterpret an old edge.&quot;],
+        [&quot;resource 必须是 TopicTemplate/ConnectionType/View 等 Definition；指定版本必须存在。&quot;, &quot;The resource must be a Definition such as TopicTemplate/ConnectionType/View; the requested version must exist.&quot;],
+        [&quot;直接写 current relation，没有 Action、Support、Claim、Evidence 或 audit ledger。&quot;, &quot;Writes the current relation directly, with no Action, Support, Claim, Evidence, or audit ledger.&quot;],
+        [&quot;概念基线明确 MCP 与 REST/SSE 都必须作为 inbound Adapter 调用同一 Application Services。&quot;, &quot;The concept baseline requires MCP and REST/SSE inbound Adapters to call the same Application Services.&quot;],
+        [&quot;Actor、组织角色、Resource Policy、Project Context、检索前过滤、Hydration 权限与审计记录均未实现。&quot;, &quot;Actor, organization roles, Resource Policy, Project Context, pre-retrieval filtering, Hydration authorization, and audit records are not implemented.&quot;],
+        [&quot;设计上承载 Object Topic 内容和大型 Definition Artifact；历史 Go object-store 代码可供参考。&quot;, &quot;Designed to hold Object Topic content and large Definition artifacts; historical Go object-store code is a reference.&quot;],
+        [&quot;Topic Storage Binding 必须为当前 SQL role/namespace，动态表 schema 必须匹配 template。&quot;, &quot;Topic Storage Binding must use the current SQL role/namespace and the dynamic-table schema must match the template.&quot;],
+        [&quot;只生成 Embedding；Summary、Alias、Topic/Schema/Connection Candidate 与反馈回写仍待实现。&quot;, &quot;Generates Embeddings only; Summary, Alias, Topic/Schema/Connection candidates, and feedback writes remain pending.&quot;],
+        [&quot;下一步是在同一边界内加入 Actor/Policy、完整 Retrieval 与 View Resolution，而不是让 API 直接访问数据库。&quot;, &quot;Next, add Actor/Policy, full Retrieval, and View Resolution within the same boundary; do not let APIs access databases directly.&quot;],
+        [&quot;缺少 Binding Resolver、平台默认 View、授权数据 Hydrator、已解析 View Model 和通用前端 Renderer。&quot;, &quot;Missing Binding Resolver, platform default View, authorized-data Hydrator, resolved View Model, and generic frontend Renderer.&quot;],
+        [&quot;Entity detail 先查 Domain detail surface binding，再按 view_ref 精确读取 Definition。&quot;, &quot;Entity detail first queries the Domain detail-surface binding, then reads the exact Definition by view_ref.&quot;],
+        [&quot;SQL Entity 可通过固定创建命令写入 Topic 表；历史 Go digestion engine 可作为 discovery/sync 参考。&quot;, &quot;SQL Entities can be written to Topic tables by fixed creation commands; the historical Go digestion engine is a discovery/sync reference.&quot;],
+        [&quot;当前已有 Resource Finder、Embedding 与一跳 Connection Graph，可作为后续 AI loop 的寻址和局部图基础。&quot;, &quot;Resource Finder, Embedding, and a one-hop Connection Graph already provide addressing and local-graph foundations for a future AI loop.&quot;],
+        [&quot;没有对应 Port、Runtime、Adapter、schema、chunk worker 或 API/application composition。&quot;, &quot;No corresponding Port, Runtime, Adapter, schema, chunk worker, or API/application composition.&quot;],
+        [&quot;验证精确 TopicTemplate → PostgresqlDomainCommands.create_sql_topic → 创建动态 SQL 表。&quot;, &quot;Validate exact TopicTemplate → PostgresqlDomainCommands.create_sql_topic → create dynamic SQL table.&quot;],
+        [&quot;正式 Python 架构尚无 S3 Port、Adapter、Runtime、content hash flow 或 Composition wiring。&quot;, &quot;The production Python architecture lacks an S3 Port, Adapter, Runtime, content-hash flow, and Composition wiring.&quot;],
+        [&quot;ModelingService 校验 schema/required/unset → PostgresqlDomainCommands CAS update。&quot;, &quot;ModelingService validates schema/required/unset → PostgresqlDomainCommands CAS update.&quot;],
+        [&quot;manjuApi.updateEntityProperties 存在，但当前 ResourceDetail/EntityWorkspace 没有编辑表单调用。&quot;, &quot;manjuApi.updateEntityProperties exists, but ResourceDetail/EntityWorkspace has no editing form that calls it.&quot;],
+        [&quot;target_kind 必须匹配 Domain/TopicTemplate；View exact version 存在；expected version 无冲突。&quot;, &quot;target_kind must match Domain/TopicTemplate; the exact View version must exist; expected version must not conflict.&quot;],
+        [&quot;当前 key exact validation + replacement semantic validation → Neo4j atomic replace。&quot;, &quot;Current key exact validation + replacement semantic validation → Neo4j atomic replace.&quot;],
+        [&quot;Entity Workspace 显示 metadata、template、Property definitions/values，并尝试读取 bound View。&quot;, &quot;Entity Workspace shows metadata, template, and Property definitions/values, and attempts to read a bound View.&quot;],
+        [&quot;当前只覆盖 Resource/Search/Hierarchy 投影；Document chunk、权限 fragment 与通用 enrichment 队列尚未实现。&quot;, &quot;Only Resource/Search/Hierarchy projections are covered; Document chunks, authorization fragments, and generic enrichment queues are not implemented.&quot;],
+        [&quot;当前只有配置示例；没有 Qdrant dependency、Port、Adapter、collection schema 或 chunk projection worker。&quot;, &quot;Only configuration examples exist; there is no Qdrant dependency, Port, Adapter, collection schema, or chunk-projection worker.&quot;],
+        [&quot;没有 trusted operational audit、request/decision/outcome/receipt ledger，也没有独立 writer role。&quot;, &quot;No trusted operational audit, request/decision/outcome/receipt ledger, or independent writer role.&quot;],
+        [&quot;详细设计定义不可变 Ledger、Fact Outbox/CDC 与 Operational State 的边界；当前只有 Resource projection outbox。&quot;, &quot;Detailed design defines boundaries for immutable Ledger, Fact Outbox/CDC, and Operational State; currently only Resource projection outbox exists.&quot;],
+        [&quot;Resource Finder 输入、类型筛选、Domain scope、exact/lexical/semantic/hybrid 与 degraded reason 均已展示。&quot;, &quot;Resource Finder input, type filters, Domain scope, exact/lexical/semantic/hybrid, and degraded reasons are displayed.&quot;],
+        [&quot;ResourceType、概念边界与详细设计已经为 Action/Base Fact、Calculation/Derived Fact 保留位置。当前固定写命令暂代 Action。&quot;, &quot;ResourceType, conceptual boundaries, and detailed design reserve space for Action/Base Fact and Calculation/Derived Fact. Fixed write commands temporarily stand in for Actions.&quot;],
+        [&quot;从 PostgreSQL 带租约 Outbox 合并最新变更，先幂等同步 Project/Topic 层级 Connection，再投影机械 Search Card；失败返回重试。&quot;, &quot;Coalesce latest changes from leased PostgreSQL Outbox events, idempotently sync Project/Topic hierarchy Connections, then project mechanical Search Cards; failures retry.&quot;],
+        [&quot;Project Workspace 与 Connections Inspector 展示一跳节点、Connection、pending_projection 与 truncated。&quot;, &quot;Project Workspace and Connections Inspector show one-hop nodes, Connections, pending_projection, and truncated.&quot;],
+        [&quot;无 Embedding 时合法退化为 lexical；尚未组合 Qdrant documents、structured evidence、GraphRAG 或 LLM answer。&quot;, &quot;Without Embedding, search validly degrades to lexical; Qdrant documents, structured evidence, GraphRAG, and LLM answers are not yet composed.&quot;],
+        [&quot;Entity 编辑 client 尚未接 UI；View 创建/Binding 写入只有后端 API；Ask Manju、IAM、数据接入和产品级 View Renderer 待完成。&quot;, &quot;Entity editing client is not connected to UI; View creation/Binding writes are backend-only; Ask Manju, IAM, data onboarding, and a product View Renderer remain pending.&quot;],
+        [&quot;View Definition/Version、字段 spec、detail/list surface、Domain/TopicTemplate Binding 的写入与查询已经实现。&quot;, &quot;View Definition/Version, field specs, detail/list surfaces, and Domain/TopicTemplate Binding writes and queries are implemented.&quot;],
+        [&quot;配置示例定义了 document_store、object_store 与 document_chunk_search 能力角色，概念基线明确 Mongo/S3/Qdrant 的职责。&quot;, &quot;Configuration examples define document_store, object_store, and document_chunk_search roles; the concept baseline defines Mongo/S3/Qdrant responsibilities.&quot;],
+        [&quot;已完成 ID/名称精确匹配、Neo4j 全文 + 向量 RRF、可选 Project/Topic/Entity scope、Embedding 降级以及 PostgreSQL 权威回读。&quot;, &quot;ID/name exact match, Neo4j full-text + vector RRF, optional Project/Topic/Entity scope, Embedding degradation, and PostgreSQL authoritative reread are complete.&quot;],
+        [&quot;Document/Object runtime、Source Binding、Policy、Audit、Definition Dependency 与通用事实分层仍不在当前 schema。&quot;, &quot;Document/Object runtime, Source Binding, Policy, Audit, Definition Dependency, and generic fact layers remain outside the current schema.&quot;],
+        [&quot;读取 Topic + exact Template → required/type validation → PostgresqlDomainCommands.create_entity。&quot;, &quot;Read Topic + exact Template → required/type validation → PostgresqlDomainCommands.create_entity.&quot;],
+        [&quot;异步 HTTP provider、配置校验、响应验证、批量请求与有界 query cache 已实现；Resource Finder 可在 provider 不可用时退化到 lexical。&quot;, &quot;Async HTTP provider, configuration validation, response validation, batching, and bounded query cache are implemented; Resource Finder degrades to lexical when the provider is unavailable.&quot;],
+        [&quot;PostgreSQL 校验端点/ConnectionType exact spec → symmetric canonicalization → Neo4j ensure relationship。&quot;, &quot;PostgreSQL validates endpoints/ConnectionType exact spec → symmetric canonicalization → Neo4j ensures the relationship.&quot;],
+        [&quot;完整 Gateway 仍需组合 Structured Query、Qdrant Document Chunk Search、图上下文、权限过滤、Evidence Pack 与 LLM answer。&quot;, &quot;A complete Gateway still needs Structured Query, Qdrant Document Chunk Search, graph context, authorization filtering, Evidence Pack, and LLM answers.&quot;],
+        [&quot;Resource ID 唯一约束、SearchableResource 全文索引、带过滤属性的 cosine vector index、Domain 标签与原生 Relationship 已实现，启动前验证漂移。&quot;, &quot;Resource ID uniqueness, SearchableResource full-text index, filtered cosine vector index, Domain labels, and native Relationships are implemented with startup drift verification.&quot;],
+        [&quot;当前一致性边界是单组织、单 PostgreSQL；IAM、audit、source binding、document/object authority 与更完整 Definition lifecycle 尚未加入。&quot;, &quot;The current consistency boundary is one organization and one PostgreSQL; IAM, audit, source binding, document/object authority, and fuller Definition lifecycle are not included.&quot;],
+        [&quot;独立租赁当前 Search Card，批量调用 Embedding provider，以 source version、content hash、generation 与 claim token 防止陈旧覆盖，并做指数退避。&quot;, &quot;Independently lease current Search Cards, batch the Embedding provider, reject stale writes using source version/content hash/generation/claim token, and apply exponential backoff.&quot;],
+        [&quot;缺 Source Binding、staging、duplicate candidate、external catalog、batch ingestion、CSV/Parquet/Excel/OCR/MCP connector。&quot;, &quot;Missing Source Binding, staging, duplicate candidates, external catalog, batch ingestion, and CSV/Parquet/Excel/OCR/MCP connectors.&quot;],
+        [&quot;已实现 Registry、Exact Lookup、Domain、Definition、Structured Entity Query、View Binding、Change Feed、Runtime 与 Schema Manager。&quot;, &quot;Registry, Exact Lookup, Domain, Definition, Structured Entity Query, View Binding, Change Feed, Runtime, and Schema Manager are implemented.&quot;],
+        [&quot;应用层只依赖能力 Port；建模服务统一完成 TopicTemplate、ConnectionType、View、Project、Topic、Entity、Property、Connection 与 View Binding 的语义校验。&quot;, &quot;The application layer depends only on capability Ports; modeling services centralize semantic validation for TopicTemplate, ConnectionType, View, Project, Topic, Entity, Property, Connection, and View Binding.&quot;],
+        [&quot;通用 Definition/Runner、Typed Effect、Approval、Lineage、Generation、Invalidation、External Effect 与 IoT 均未编码；概念基线明确它们不属当前最小实现。&quot;, &quot;Generic Definition/Runner, Typed Effect, Approval, Lineage, Generation, Invalidation, External Effect, and IoT are not coded; the concept baseline excludes them from the current minimum implementation.&quot;],
+        [&quot;Connection create/remove/replace、bounded graph context、Search Card/Embedding/Summary projection、全文/向量搜索、Runtime 与 Schema 验证均已落地。&quot;, &quot;Connection create/remove/replace, bounded graph context, Search Card/Embedding/Summary projection, full-text/vector search, Runtime, and Schema verification are implemented.&quot;],
+        [&quot;PG/Neo4j/schema 必需；Resource Projector 保证 Search Card；Embedding endpoint/model/dimensions + Semantic Worker 才能完整 semantic/hybrid。&quot;, &quot;PG/Neo4j/schema are required; Resource Projector provides Search Cards; Embedding endpoint/model/dimensions + Semantic Worker enable full semantic/hybrid search.&quot;],
+        [&quot;21 条路由覆盖 health、Resource、Search、Domain Graph、Definition、Project、Topic、Entity、Connection、View 与 View Binding；使用统一 Pydantic contracts 与错误响应。&quot;, &quot;21 routes cover health, Resource, Search, Domain Graph, Definition, Project, Topic, Entity, Connection, View, and View Binding using unified Pydantic contracts and error responses.&quot;],
+        [&quot;仓库没有选定真实 endpoint/model/dimensions；启用前必须重建匹配维度的 Neo4j vector index 并运行 Semantic Worker。尚未覆盖 Document Chunk dense/sparse embedding，也没有 generation model。&quot;, &quot;The repository has no selected real endpoint/model/dimensions; before enabling it, rebuild the Neo4j vector index with matching dimensions and run Semantic Worker. Document Chunk dense/sparse embeddings and a generation model are not included.&quot;],
+        [&quot;Next/Vinext 工作区已覆盖 Home Canvas、Tabs、Resource Finder、Project/Topic/Entity 建模、Connection 全生命周期、Topic/Entity 读取、已有 View Binding 解析与同源 API proxy；18 个 UI 动作已贯通后端。&quot;, &quot;The Next/Vinext workspace covers Home Canvas, Tabs, Resource Finder, Project/Topic/Entity modeling, the full Connection lifecycle, Topic/Entity reads, existing View Binding resolution, and a same-origin API proxy; 18 UI actions are integrated with the backend.&quot;],
+        [&quot;正式 schema 包含 resources、projects、topics、entities、definition_versions、topic_storage_bindings、view_bindings、resource_projection_outbox，并为每个 SQL Topic 创建受模板约束的物理表。&quot;, &quot;The production schema contains resources, projects, topics, entities, definition_versions, topic_storage_bindings, view_bindings, and resource_projection_outbox, and creates a template-constrained physical table for each SQL Topic.&quot;]
+      ].forEach(([source, translation]) =&gt; englishByChinese.set(source, translation));
+
+      function translateValue(value) {
+        const match = value.match(/^(\s*)(.*?)(\s*)$/s);
+        if (!match) return value;
+        return `${match[1]}${englishByChinese.get(match[2]) || match[2]}${match[3]}`;
+      }
+
+      function applyLanguage(language) {
+        currentLanguage = language;
+        document.documentElement.lang = language === &quot;en&quot; ? &quot;en&quot; : &quot;zh-CN&quot;;
+        document.title = language === &quot;en&quot;
+          ? &quot;Manju Architecture, APIs, and Runtime Prerequisites&quot;
+          : &quot;Manju 架构、API 与运行前置&quot;;
+
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+          const parent = node.parentElement;
+          if (!parent || parent.closest(&quot;script, style, code, pre, #manju-language-toggle&quot;)) continue;
+          if (!sourceText.has(node)) sourceText.set(node, node.nodeValue || &quot;&quot;);
+          const original = sourceText.get(node);
+          node.nodeValue = language === &quot;en&quot; ? translateValue(original) : original;
+        }
+
+        root.querySelectorAll(&quot;[aria-label], [title], [label]&quot;).forEach((element) =&gt; {
+          if (element === languageToggle) return;
+          if (!sourceAttributes.has(element)) {
+            sourceAttributes.set(element, {
+              ariaLabel: element.getAttribute(&quot;aria-label&quot;),
+              title: element.getAttribute(&quot;title&quot;),
+              label: element.getAttribute(&quot;label&quot;)
+            });
+          }
+          const original = sourceAttributes.get(element);
+          for (const [attribute, key] of [[&quot;aria-label&quot;, &quot;ariaLabel&quot;], [&quot;title&quot;, &quot;title&quot;], [&quot;label&quot;, &quot;label&quot;]]) {
+            if (original[key] == null) continue;
+            element.setAttribute(attribute, language === &quot;en&quot; ? translateValue(original[key]) : original[key]);
+          }
+        });
+
+        if (languageToggle) {
+          languageToggle.textContent = language === &quot;en&quot; ? &quot;中文&quot; : &quot;EN&quot;;
+          languageToggle.setAttribute(&quot;aria-label&quot;, language === &quot;en&quot; ? &quot;切换至中文&quot; : &quot;Switch to English&quot;);
+          languageToggle.setAttribute(&quot;aria-pressed&quot;, String(language === &quot;en&quot;));
+        }
+        window.parent.postMessage({ type: &quot;manju-language-change&quot;, language }, &quot;*&quot;);
+      }
+
       const statusLabels = {
         implemented: &quot;已实现&quot;,
         partial: &quot;部分实现&quot;,
@@ -2359,6 +2748,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         root.querySelector(&quot;#manju-api-detail-storage&quot;).textContent = detail.storage;
         root.querySelector(&quot;#manju-api-detail-prereq&quot;).textContent = detail.prereq;
         root.querySelector(&quot;#manju-api-detail-gap&quot;).textContent = detail.gap;
+        applyLanguage(currentLanguage);
       }
 
       function setView(view) {
@@ -2389,6 +2779,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           code.textContent = value;
           return code;
         }));
+        applyLanguage(currentLanguage);
         drawEdges();
       }
 
@@ -2472,6 +2863,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       statusFilter.addEventListener(&quot;change&quot;, applyFilters);
       focusFilter.addEventListener(&quot;change&quot;, applyFilters);
       apiDetailSelect.addEventListener(&quot;change&quot;, () =&gt; renderApiDetail(apiDetailSelect.value));
+      languageToggle?.addEventListener(&quot;click&quot;, () =&gt; applyLanguage(currentLanguage === &quot;zh&quot; ? &quot;en&quot; : &quot;zh&quot;));
 
       if (typeof ResizeObserver !== &quot;undefined&quot; &amp;&amp; canvas) {
         new ResizeObserver(() =&gt; requestAnimationFrame(drawEdges)).observe(canvas);
@@ -2482,6 +2874,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       updateCounts();
       selectNode(selectedNodeId);
       renderApiDetail(apiDetailSelect.value);
+      applyLanguage(&quot;zh&quot;);
       requestAnimationFrame(drawEdges);
     })();
   &lt;/script&gt;
@@ -2729,5 +3122,19 @@ html&gt;body{padding:0}&lt;/style&gt;
 &lt;/body&gt;
 &lt;/html&gt;
 "></iframe>
+<script>
+(() => {
+  const frame = document.querySelector("iframe");
+  window.addEventListener("message", (event) => {
+    if (event.source !== frame?.contentWindow || event.data?.type !== "manju-language-change") return;
+    const english = event.data.language === "en";
+    document.documentElement.lang = english ? "en" : "zh-CN";
+    document.title = english
+      ? "Manju Architecture, APIs, and Runtime Prerequisites"
+      : "Manju 架构、API 与运行前置";
+    frame.title = document.title;
+  });
+})();
+</script>
 </body>
 </html>
