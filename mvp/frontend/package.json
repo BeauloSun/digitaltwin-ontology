@@ -1,0 +1,37 @@
+{
+  "name": "manju-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Manju MVP frontend — digital twin, sphere and text exploration over the Project → Topic → Entity model.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "assets:prepare": "node scripts/prepare-assets.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/outfit": "^5.2.8",
+    "@react-three/drei": "^9.114.3",
+    "@react-three/fiber": "^8.17.10",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.28.0",
+    "three": "^0.169.0",
+    "zustand": "^4.5.5"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.4.1",
+    "@gltf-transform/extensions": "^4.4.1",
+    "@gltf-transform/functions": "^4.4.1",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.169.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "meshoptimizer": "^1.2.0",
+    "obj2gltf": "^3.2.0",
+    "sharp": "^0.35.3",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.0"
+  }
+}
