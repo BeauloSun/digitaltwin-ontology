@@ -1,4 +1,4 @@
-/* Digital-twin scene layout for Meridian Cement Works.
+/* Digital-twin scene layout for Mock Cement Factory.
    Presentation data — lives in the frontend by design (the backend has no twin
    endpoint). Each item may bind to one resource_id; zones bind ground areas to
    Topics. Units are meters; +x = east, +z = south. */

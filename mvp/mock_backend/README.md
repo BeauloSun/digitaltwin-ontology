@@ -1,7 +1,7 @@
 # Manju Mock Backend (throwaway)
 
 Serves the frontend contract ([`openapi.yaml`](./openapi.yaml)) over JSON fixtures for
-**Meridian Cement Works**. Exists only so `mvp/frontend` can exercise every feature
+**Mock Cement Factory**. Exists only so `mvp/frontend` can exercise every feature
 before the real Python backend lands — see [`BACKEND_INTEGRATION.md`](./BACKEND_INTEGRATION.md)
 for how to replace it.
 

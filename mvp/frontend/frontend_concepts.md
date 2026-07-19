@@ -38,7 +38,7 @@ Identity rule carried over from the backend baseline: every object is addressed 
 
 ### 3.1 Digital Twin (flagship)
 
-A bright, daylight three.js scene of **Meridian Cement Works** — a stylized cement factory campus.
+A bright, daylight three.js scene of **Mock Cement Factory** — a stylized cement factory campus.
 
 **Binding model** (the conceptual glue):
 
@@ -124,7 +124,7 @@ Documentation deliverables for the backend team, in `mock_backend/`:
 
 ## 7. Fixture Dataset
 
-One anchor business: **Meridian Cement Works** (reshaped from the POC cement fixtures into the new model; the lamp anchor is dropped).
+One anchor business: **Mock Cement Factory** (reshaped from the POC cement fixtures into the new model; the lamp anchor is dropped).
 
 - **Projects**: `Plant Operations · BAU`, `IoT Monitoring & Alerts`, `Energy Efficiency`.
 - **Topics** (with sources): Machinery (asset registry, maintenance records, kiln logs), Buildings (facility registry), Vehicles (fleet registry, GPS telemetry), Sensors (sensor registry, telemetry streams), Employees (salary table, id→name mapping, shift roster), Suppliers (supplier master, purchase orders), Production Batches (clinker batches, mill runs, QC tests).

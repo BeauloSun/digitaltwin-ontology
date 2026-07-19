@@ -293,7 +293,7 @@ export function TwinView() {
 
       <div className="hud tl">
         <div className="hudcard">
-          <div className="htitle">🏭 Meridian Cement Works — Digital Twin</div>
+          <div className="htitle">🏭 Mock Cement Factory — Digital Twin</div>
           <div className="hsub">Click any object or zone to open its resource. Drag to orbit · scroll to zoom · double-click ground to deselect.</div>
           <div className="projlegend">
             <div className={'plrow' + (projectScope === 'all' ? ' on' : '')} onClick={() => setProjectScope('all')}>

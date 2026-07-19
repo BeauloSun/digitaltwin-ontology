@@ -25,7 +25,7 @@ The cutover mechanism is cheap and incremental: mock routes live under `/api/*`,
 
 | Component | State | Evidence (verified live) |
 | --- | --- | --- |
-| Frontend ↔ mock | ✅ working | All `/api/*` endpoints serve through the Vite proxy (`:5173 → :4000`); demo dataset "Meridian Cement Works" renders in all three views |
+| Frontend ↔ mock | ✅ working | All `/api/*` endpoints serve through the Vite proxy (`:5173 → :4000`); demo dataset "Mock Cement Factory" renders in all three views |
 | PostgreSQL 18.4 + Neo4j 2026.06 | ✅ run locally | `manju_database/compose.yaml` up + healthy; amd64 images pulled (the `manju_docker/manju-images.tar` archive is Linux ARM64 — unusable on x64 Windows) |
 | Schema migrations | ✅ working | `python -m manju_database migrate` → PostgreSQL schema v2 (9 tables), Neo4j schema v2 (vector index, 3 dims without embedding provider) |
 | FastAPI `/api/v1` | ✅ working | `/health` ok; create project → resource projection worker drains outbox → lexical `/search/resources` finds it; `/domains/{id}/graph` returns with `pending_projection: false` |
