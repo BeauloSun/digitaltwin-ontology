@@ -26,6 +26,11 @@ dev = [
 requires = ["hatchling>=1.27,<2"]
 build-backend = "hatchling.build"
 
+[tool.hatch.build]
+exclude = [
+    "/manju_database/.env",
+]
+
 [tool.hatch.build.targets.wheel]
 packages = [
     "manju_backend",
