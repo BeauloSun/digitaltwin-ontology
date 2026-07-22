@@ -9,6 +9,7 @@ from manju_backend.api.contracts import (
     CreateEntityRequest,
     CreateTopicRequest,
     CreateTopicTemplateRequest,
+    DefinitionSpecResponse,
     RemoveConnectionRequest,
     ReplaceConnectionRequest,
     SetViewBindingRequest,
@@ -18,12 +19,18 @@ from manju_backend.api.errors import APPLICATION_ERROR_HTTP
 from manju_backend.application import (
     ApplicationError,
     ApplicationValidationError,
+    ConnectionTypeNameConflictError,
     InvalidPropertiesError,
     InvalidReferenceError,
     ResourceAlreadyExistsError,
     ResourceNotFoundError,
     VersionConflictError,
     ViewBindingVersionConflictError,
+)
+from manju_backend.ports import (
+    ConnectionDirectionality,
+    ConnectionTypeSpec,
+    ResourceType,
 )
 
 
@@ -124,14 +131,10 @@ def test_connection_contract_is_structural_and_domain_scoped() -> None:
         {
             "resource_id": "connection-type-member",
             "name": "Member of",
-            "directionality": "directed",
-            "allowed_source_types": ["entity"],
-            "allowed_target_types": ["project"],
+            "structure_key": "directed_entity_to_project",
         }
     )
-    assert connection_type.to_application().allowed_target_types == frozenset(
-        {"project"}
-    )
+    assert connection_type.to_application().spec().allowed_target_types == frozenset({"project"})
 
     with pytest.raises(ValidationError, match="project_resource_id"):
         CreateConnectionRequest.model_validate(
@@ -142,13 +145,22 @@ def test_connection_contract_is_structural_and_domain_scoped() -> None:
                 "project_resource_id": "project-1",
             }
         )
-    with pytest.raises(ValidationError, match="allowed_source_types"):
+    with pytest.raises(ValidationError, match="structure_key"):
         CreateConnectionTypeRequest.model_validate(
             {
                 "resource_id": "connection-type-member",
                 "name": "Member of",
+                "structure_key": "directed_view_to_project",
+            }
+        )
+    with pytest.raises(ValidationError, match="directionality"):
+        CreateConnectionTypeRequest.model_validate(
+            {
+                "resource_id": "connection-type-legacy-shape",
+                "name": "Legacy shape",
+                "structure_key": "directed_entity_to_project",
                 "directionality": "directed",
-                "allowed_source_types": ["view"],
+                "allowed_source_types": ["entity"],
                 "allowed_target_types": ["project"],
             }
         )
@@ -210,9 +222,31 @@ def test_application_error_http_mapping_covers_the_public_safe_vocabulary() -> N
         InvalidPropertiesError: 422,
         InvalidReferenceError: 422,
         ResourceAlreadyExistsError: 409,
+        ConnectionTypeNameConflictError: 409,
         ResourceNotFoundError: 404,
         VersionConflictError: 409,
         ViewBindingVersionConflictError: 409,
     }
 
     assert APPLICATION_ERROR_HTTP == expected
+
+
+def test_definition_spec_exposes_recognized_structure_key_but_preserves_legacy_spec() -> None:
+    recognized = DefinitionSpecResponse.from_port(
+        ConnectionTypeSpec(
+            ConnectionDirectionality.DIRECTED,
+            frozenset({ResourceType("entity")}),
+            frozenset({ResourceType("project")}),
+        )
+    )
+    assert recognized.structure_key == "directed_entity_to_project"
+
+    legacy = DefinitionSpecResponse.from_port(
+        ConnectionTypeSpec(
+            ConnectionDirectionality.DIRECTED,
+            frozenset({ResourceType("entity"), ResourceType("topic")}),
+            frozenset({ResourceType("project")}),
+        )
+    )
+    assert legacy.structure_key is None
+    assert legacy.allowed_source_types == ("entity", "topic")

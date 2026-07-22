@@ -142,7 +142,9 @@ The first version does not recursively expand multiple Connection hops.
 | Method and path | Purpose |
 | --- | --- |
 | `POST /api/v1/topic-templates` | Create a version-one SQL TopicTemplate. |
-| `POST /api/v1/connection-types` | Create a version-one ConnectionType. |
+| `GET /api/v1/connection-type-structures` | List the platform-controlled endpoint signatures available to new ConnectionTypes. |
+| `GET /api/v1/connection-types` | List active ConnectionTypes and whether each is customer-selectable. |
+| `POST /api/v1/connection-types` | Create a uniquely named version-one ConnectionType from one controlled `structure_key`. |
 | `POST /api/v1/views` | Create a version-one View Definition. |
 | `POST /api/v1/projects` | Create a Project, optionally under another Project. |
 | `POST /api/v1/topics` | Create a Topic governed by one TopicTemplate version. |
@@ -163,13 +165,22 @@ not Property values.
 
 ### Connection identity
 
+Customers create a Connection in two explicit steps: select an existing active, customer-selectable
+ConnectionType, or create a new ConnectionType and then select it. Creating a ConnectionType does
+not accept arbitrary direction and endpoint sets; the request references one `structure_key` from
+`GET /connection-type-structures`. ConnectionType names are unique within the ConnectionType
+namespace after trimming, folding repeated whitespace, and ignoring case. The two system hierarchy
+types remain visible for inspection but are marked `system_managed=true` and `selectable=false`.
+
 A Connection has no separate ID. Its structural identity is:
 
 ```text
 (source_resource_id, connection_type_resource_id, target_resource_id)
 ```
 
-ConnectionType directionality and allowed endpoint Resource types are validated on every write.
+ConnectionType existence, active status, directionality, and allowed endpoint Resource types are
+validated on every write. A Connection request contains only its two endpoint IDs and an existing
+`connection_type_resource_id`; it cannot supply or override the Type structure inline.
 For removal and replacement, send the exact key returned by the graph. Connections contain no
 business Property values. The response status communicates idempotent outcomes such as
 `already_exists`, `not_found`, or `unchanged`.

@@ -8,6 +8,9 @@ import pytest
 from psycopg import sql
 
 from manju_backend.ports import (
+    ConnectionDirectionality,
+    ConnectionTypeSpec,
+    CreateConnectionType,
     CreateEntity,
     CreateSqlTopic,
     CreateTopicTemplate,
@@ -19,6 +22,7 @@ from manju_backend.ports import (
     PropertyValue,
     ResourceId,
     ResourceStatus,
+    ResourceType,
     ReviseDefinition,
     StorageKind,
     TopicTemplateSpec,
@@ -43,6 +47,60 @@ pytestmark = pytest.mark.skipif(
 
 def test_postgresql_core_resource_lifecycle() -> None:
     asyncio.run(_run_resource_lifecycle())
+
+
+def test_connection_type_name_uniqueness_is_concurrency_safe() -> None:
+    asyncio.run(_run_connection_type_name_uniqueness())
+
+
+async def _run_connection_type_name_uniqueness() -> None:
+    if _DSN is None:
+        raise AssertionError("integration DSN is required")
+
+    suffix = uuid4().hex
+    resource_ids = (
+        ResourceId(f"it-connection-type-a-{suffix}"),
+        ResourceId(f"it-connection-type-b-{suffix}"),
+    )
+    spec = ConnectionTypeSpec(
+        ConnectionDirectionality.DIRECTED,
+        frozenset({ResourceType("entity")}),
+        frozenset({ResourceType("project")}),
+    )
+    settings = PostgresqlSettings(connection_name="integration", dsn=_DSN)
+    async with PostgresqlRuntime(settings) as runtime:
+        await PostgresqlSchemaManager(runtime).migrate()
+        definitions = PostgresqlDefinitionCommands(runtime)
+        try:
+            outcomes = await asyncio.gather(
+                definitions.create_connection_type(
+                    CreateConnectionType(
+                        resource_id=resource_ids[0],
+                        name=f"Integration   Relation {suffix}",
+                        description="",
+                        status=ResourceStatus("active"),
+                        spec=spec,
+                    )
+                ),
+                definitions.create_connection_type(
+                    CreateConnectionType(
+                        resource_id=resource_ids[1],
+                        name=f"  integration relation {suffix}  ",
+                        description="",
+                        status=ResourceStatus("active"),
+                        spec=spec,
+                    )
+                ),
+            )
+            created = next(
+                item for item in outcomes if item.status is DefinitionWriteStatus.CREATED
+            )
+            conflict = next(
+                item for item in outcomes if item.status is DefinitionWriteStatus.NAME_CONFLICT
+            )
+            assert conflict.existing_resource_id == created.resource_id
+        finally:
+            await runtime.run_write(lambda transaction: _cleanup(transaction, resource_ids, None))
 
 
 async def _run_resource_lifecycle() -> None:

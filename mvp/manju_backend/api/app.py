@@ -15,6 +15,8 @@ from fastapi import FastAPI, Path, Query, Request
 from fastapi.exceptions import RequestValidationError
 
 from manju_backend.api.contracts import (
+    ConnectionTypeCatalogPageResponse,
+    ConnectionTypeStructureCatalogResponse,
     CreateConnectionRequest,
     CreateConnectionResponse,
     CreateConnectionTypeRequest,
@@ -52,6 +54,7 @@ from manju_backend.application import (
     ApplicationError,
     ApplicationServices,
     ApplicationValidationError,
+    ConnectionTypeListInput,
     DomainGraphInput,
     FindViewBindingsInput,
     ResourceFinderInput,
@@ -292,10 +295,38 @@ def _register_routes(app: FastAPI) -> None:
     ) -> DefinitionDetailResponse:
         """Create a version-one ConnectionType and its permitted Domain endpoints."""
 
-        detail = await _services(request).modeling.create_connection_type(
-            body.to_application()
-        )
+        detail = await _services(request).modeling.create_connection_type(body.to_application())
         return DefinitionDetailResponse.from_application(detail)
+
+    @app.get(
+        f"{API_PREFIX}/connection-type-structures",
+        response_model=ConnectionTypeStructureCatalogResponse,
+        tags=["modeling"],
+        operation_id="list_connection_type_structures",
+    )
+    async def list_connection_type_structures() -> ConnectionTypeStructureCatalogResponse:
+        """List the closed endpoint signatures accepted for new ConnectionTypes."""
+
+        return ConnectionTypeStructureCatalogResponse.from_port()
+
+    @app.get(
+        f"{API_PREFIX}/connection-types",
+        response_model=ConnectionTypeCatalogPageResponse,
+        responses=VALIDATION_ERROR_RESPONSE,
+        tags=["modeling"],
+        operation_id="list_connection_types",
+    )
+    async def list_connection_types(
+        request: Request,
+        cursor: Annotated[str | None, Query(min_length=1)] = None,
+        limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    ) -> ConnectionTypeCatalogPageResponse:
+        """List active ConnectionTypes and whether each may be selected by customers."""
+
+        page = await _services(request).list_connection_types(
+            ConnectionTypeListInput(cursor=cursor, limit=limit)
+        )
+        return ConnectionTypeCatalogPageResponse.from_application(page)
 
     @app.post(
         f"{API_PREFIX}/connections",

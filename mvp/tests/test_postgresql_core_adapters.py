@@ -9,6 +9,9 @@ import pytest
 from psycopg import sql
 
 from manju_backend.ports import (
+    ConnectionDirectionality,
+    ConnectionTypeSpec,
+    CreateConnectionType,
     CreateEntity,
     CreateSqlTopic,
     CreateTopicTemplate,
@@ -21,6 +24,7 @@ from manju_backend.ports import (
     ResourceId,
     ResourceListRequest,
     ResourceStatus,
+    ResourceType,
     StorageKind,
     TopicTemplateSpec,
     UpdateEntityProperties,
@@ -155,6 +159,42 @@ def test_definition_create_appends_version_and_outbox_in_one_transaction() -> No
     )
     assert outbox_call[1]["event_type"] == "upsert"
     assert json.loads(outbox_call[1]["payload_json"])["reason"] == "definition_created"
+
+
+def test_connection_type_create_classifies_normalized_name_conflict() -> None:
+    runtime = _StubRuntime()
+
+    def fetch_one(query: str, _parameters: Any) -> dict[str, Any] | None:
+        if "INSERT INTO manju.resources" in query:
+            assert "ON CONFLICT DO NOTHING" in query
+            return None
+        if "WHERE resource_id =" in query:
+            return None
+        if "btrim(regexp_replace(name" in query:
+            return _resource_record("connection-type-existing", "connection_type")
+        raise AssertionError(f"unexpected query: {query}")
+
+    runtime.transaction.fetch_one_handler = fetch_one
+    commands = PostgresqlDefinitionCommands(runtime)  # type: ignore[arg-type]
+    outcome = asyncio.run(
+        commands.create_connection_type(
+            CreateConnectionType(
+                resource_id=ResourceId("connection-type-new"),
+                name="  Member   Of ",
+                description="",
+                status=ResourceStatus("active"),
+                spec=ConnectionTypeSpec(
+                    ConnectionDirectionality.DIRECTED,
+                    frozenset({ResourceType("entity")}),
+                    frozenset({ResourceType("project")}),
+                ),
+            )
+        )
+    )
+
+    assert outcome.status is DefinitionWriteStatus.NAME_CONFLICT
+    assert outcome.existing_resource_id == "connection-type-existing"
+    assert runtime.transaction.execute_calls == []
 
 
 def test_definition_catalog_rejects_spec_content_hash_mismatch() -> None:

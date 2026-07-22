@@ -1,4 +1,4 @@
-"""Explicit PostgreSQL schema v2 for authoritative Manju control data."""
+"""Explicit PostgreSQL schema v3 for authoritative Manju control data."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from manju_backend.ports import (
 )
 from manju_database.postgresql.runtime import PostgresqlRuntime, PostgresqlTransaction
 
-SCHEMA_VERSION: Final = 2
+SCHEMA_VERSION: Final = 3
 CORE_SCHEMA: Final = "manju"
 TOPIC_DATA_SCHEMA: Final = "topic_data"
 _SCHEMA_COMPONENT: Final = "core"
@@ -91,6 +91,7 @@ _EXPECTED_INDEXES: Final = frozenset(
     {
         "resources_type_status_idx",
         "resources_normalized_name_idx",
+        "connection_types_normalized_name_unique",
         "projects_parent_idx",
         "definition_versions_resource_version_idx",
         "topics_parent_idx",
@@ -363,6 +364,10 @@ _CREATE_STATEMENTS: Final[tuple[str, ...]] = (
     f"ON {CORE_SCHEMA}.resources(resource_type, status)",
     f"CREATE INDEX IF NOT EXISTS resources_normalized_name_idx "
     f"ON {CORE_SCHEMA}.resources((lower(btrim(name))), resource_type, status, resource_id)",
+    f"CREATE UNIQUE INDEX IF NOT EXISTS connection_types_normalized_name_unique "
+    f"ON {CORE_SCHEMA}.resources "
+    "((lower(btrim(regexp_replace(name, '[[:space:]]+', ' ', 'g'))))) "
+    "WHERE resource_type = 'connection_type'",
     f"CREATE INDEX IF NOT EXISTS projects_parent_idx "
     f"ON {CORE_SCHEMA}.projects(parent_project_resource_id) "
     "WHERE parent_project_resource_id IS NOT NULL",
@@ -468,7 +473,7 @@ WHERE component = %(component)s
 
 
 class PostgresqlSchemaError(RuntimeError):
-    """Raised when PostgreSQL schema v2 is missing or has detectable drift."""
+    """Raised when PostgreSQL schema v3 is missing or has detectable drift."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -547,7 +552,7 @@ class PostgresqlSchemaManager:
         )
 
     async def migrate(self) -> PostgresqlSchemaInspection:
-        """Create or upgrade schema v2 atomically, including one-time graph replay."""
+        """Create or upgrade schema v3 atomically, including one-time graph replay."""
 
         async def apply(transaction: PostgresqlTransaction) -> None:
             for statement in _CREATE_STATEMENTS:
@@ -606,4 +611,4 @@ class PostgresqlSchemaManager:
             details.append("missing_indexes=" + ",".join(inspection.missing_indexes))
         if inspection.missing_constraints:
             details.append("missing_constraints=" + ",".join(inspection.missing_constraints))
-        raise PostgresqlSchemaError("PostgreSQL schema v2 is not ready: " + " | ".join(details))
+        raise PostgresqlSchemaError("PostgreSQL schema v3 is not ready: " + " | ".join(details))

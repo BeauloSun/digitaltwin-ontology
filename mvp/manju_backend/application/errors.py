@@ -52,6 +52,16 @@ class ResourceAlreadyExistsError(ApplicationError):
         )
 
 
+class ConnectionTypeNameConflictError(ApplicationError):
+    code = "connection_type_name_conflict"
+
+    def __init__(self, name: str, existing_resource_id: str) -> None:
+        super().__init__(
+            "A ConnectionType with this name already exists.",
+            details={"name": name, "existing_resource_id": existing_resource_id},
+        )
+
+
 class VersionConflictError(ApplicationError):
     code = "version_conflict"
 

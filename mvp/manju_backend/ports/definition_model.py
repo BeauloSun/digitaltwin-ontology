@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Protocol
+from typing import Final, Protocol
 
 from .resource_registry import ResourceSnapshot
 from .types import (
@@ -72,6 +72,26 @@ class ConnectionDirectionality(StrEnum):
     SYMMETRIC = "symmetric"
 
 
+class ConnectionTypeStructure(StrEnum):
+    """Closed endpoint signatures available when customers create ConnectionTypes."""
+
+    DIRECTED_PROJECT_TO_PROJECT = "directed_project_to_project"
+    DIRECTED_PROJECT_TO_TOPIC = "directed_project_to_topic"
+    DIRECTED_PROJECT_TO_ENTITY = "directed_project_to_entity"
+    DIRECTED_TOPIC_TO_PROJECT = "directed_topic_to_project"
+    DIRECTED_TOPIC_TO_TOPIC = "directed_topic_to_topic"
+    DIRECTED_TOPIC_TO_ENTITY = "directed_topic_to_entity"
+    DIRECTED_ENTITY_TO_PROJECT = "directed_entity_to_project"
+    DIRECTED_ENTITY_TO_TOPIC = "directed_entity_to_topic"
+    DIRECTED_ENTITY_TO_ENTITY = "directed_entity_to_entity"
+    SYMMETRIC_PROJECT_AND_PROJECT = "symmetric_project_and_project"
+    SYMMETRIC_PROJECT_AND_TOPIC = "symmetric_project_and_topic"
+    SYMMETRIC_PROJECT_AND_ENTITY = "symmetric_project_and_entity"
+    SYMMETRIC_TOPIC_AND_TOPIC = "symmetric_topic_and_topic"
+    SYMMETRIC_TOPIC_AND_ENTITY = "symmetric_topic_and_entity"
+    SYMMETRIC_ENTITY_AND_ENTITY = "symmetric_entity_and_entity"
+
+
 @dataclass(frozen=True, slots=True)
 class ConnectionTypeSpec:
     directionality: ConnectionDirectionality
@@ -83,6 +103,125 @@ class ConnectionTypeSpec:
             raise ValueError("directionality must be a ConnectionDirectionality")
         _validate_domain_type_scope(self.allowed_source_types, "allowed_source_types")
         _validate_domain_type_scope(self.allowed_target_types, "allowed_target_types")
+
+
+_CONNECTION_TYPE_STRUCTURE_SIGNATURES: Final[
+    dict[ConnectionTypeStructure, tuple[ConnectionDirectionality, ResourceType, ResourceType]]
+] = {
+    ConnectionTypeStructure.DIRECTED_PROJECT_TO_PROJECT: (
+        ConnectionDirectionality.DIRECTED,
+        ResourceType("project"),
+        ResourceType("project"),
+    ),
+    ConnectionTypeStructure.DIRECTED_PROJECT_TO_TOPIC: (
+        ConnectionDirectionality.DIRECTED,
+        ResourceType("project"),
+        ResourceType("topic"),
+    ),
+    ConnectionTypeStructure.DIRECTED_PROJECT_TO_ENTITY: (
+        ConnectionDirectionality.DIRECTED,
+        ResourceType("project"),
+        ResourceType("entity"),
+    ),
+    ConnectionTypeStructure.DIRECTED_TOPIC_TO_PROJECT: (
+        ConnectionDirectionality.DIRECTED,
+        ResourceType("topic"),
+        ResourceType("project"),
+    ),
+    ConnectionTypeStructure.DIRECTED_TOPIC_TO_TOPIC: (
+        ConnectionDirectionality.DIRECTED,
+        ResourceType("topic"),
+        ResourceType("topic"),
+    ),
+    ConnectionTypeStructure.DIRECTED_TOPIC_TO_ENTITY: (
+        ConnectionDirectionality.DIRECTED,
+        ResourceType("topic"),
+        ResourceType("entity"),
+    ),
+    ConnectionTypeStructure.DIRECTED_ENTITY_TO_PROJECT: (
+        ConnectionDirectionality.DIRECTED,
+        ResourceType("entity"),
+        ResourceType("project"),
+    ),
+    ConnectionTypeStructure.DIRECTED_ENTITY_TO_TOPIC: (
+        ConnectionDirectionality.DIRECTED,
+        ResourceType("entity"),
+        ResourceType("topic"),
+    ),
+    ConnectionTypeStructure.DIRECTED_ENTITY_TO_ENTITY: (
+        ConnectionDirectionality.DIRECTED,
+        ResourceType("entity"),
+        ResourceType("entity"),
+    ),
+    ConnectionTypeStructure.SYMMETRIC_PROJECT_AND_PROJECT: (
+        ConnectionDirectionality.SYMMETRIC,
+        ResourceType("project"),
+        ResourceType("project"),
+    ),
+    ConnectionTypeStructure.SYMMETRIC_PROJECT_AND_TOPIC: (
+        ConnectionDirectionality.SYMMETRIC,
+        ResourceType("project"),
+        ResourceType("topic"),
+    ),
+    ConnectionTypeStructure.SYMMETRIC_PROJECT_AND_ENTITY: (
+        ConnectionDirectionality.SYMMETRIC,
+        ResourceType("project"),
+        ResourceType("entity"),
+    ),
+    ConnectionTypeStructure.SYMMETRIC_TOPIC_AND_TOPIC: (
+        ConnectionDirectionality.SYMMETRIC,
+        ResourceType("topic"),
+        ResourceType("topic"),
+    ),
+    ConnectionTypeStructure.SYMMETRIC_TOPIC_AND_ENTITY: (
+        ConnectionDirectionality.SYMMETRIC,
+        ResourceType("topic"),
+        ResourceType("entity"),
+    ),
+    ConnectionTypeStructure.SYMMETRIC_ENTITY_AND_ENTITY: (
+        ConnectionDirectionality.SYMMETRIC,
+        ResourceType("entity"),
+        ResourceType("entity"),
+    ),
+}
+
+
+def connection_type_spec_for_structure(
+    structure: ConnectionTypeStructure,
+) -> ConnectionTypeSpec:
+    """Resolve a controlled structure key to the persisted v2-compatible spec."""
+
+    if not isinstance(structure, ConnectionTypeStructure):
+        raise ValueError("structure must be a ConnectionTypeStructure")
+    directionality, source_type, target_type = _CONNECTION_TYPE_STRUCTURE_SIGNATURES[structure]
+    return ConnectionTypeSpec(
+        directionality=directionality,
+        allowed_source_types=frozenset({source_type}),
+        allowed_target_types=frozenset({target_type}),
+    )
+
+
+def connection_type_structure_for_spec(
+    spec: ConnectionTypeSpec,
+) -> ConnectionTypeStructure | None:
+    """Recognize a persisted spec without treating legacy multi-type specs as selectable."""
+
+    if not isinstance(spec, ConnectionTypeSpec):
+        raise ValueError("spec must be a ConnectionTypeSpec")
+    if len(spec.allowed_source_types) != 1 or len(spec.allowed_target_types) != 1:
+        return None
+    source_type = next(iter(spec.allowed_source_types))
+    target_type = next(iter(spec.allowed_target_types))
+    for structure, signature in _CONNECTION_TYPE_STRUCTURE_SIGNATURES.items():
+        directionality, expected_source, expected_target = signature
+        if spec.directionality is not directionality:
+            continue
+        if spec.directionality is ConnectionDirectionality.DIRECTED:
+            if (source_type, target_type) == (expected_source, expected_target):
+                return structure
+        elif {source_type, target_type} == {expected_source, expected_target}:
+            return structure
+    return None
 
 
 class ViewSurface(StrEnum):
@@ -226,6 +365,7 @@ class DefinitionWriteStatus(StrEnum):
     NOT_FOUND = "not_found"
     VERSION_CONFLICT = "version_conflict"
     TYPE_MISMATCH = "type_mismatch"
+    NAME_CONFLICT = "name_conflict"
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,6 +373,7 @@ class DefinitionWriteOutcome:
     resource_id: ResourceId
     status: DefinitionWriteStatus
     snapshot: DefinitionSnapshot | None = None
+    existing_resource_id: ResourceId | None = None
 
     def __post_init__(self) -> None:
         require_non_empty_string(self.resource_id, "resource_id")
@@ -240,6 +381,12 @@ class DefinitionWriteOutcome:
             raise ValueError("status must be a DefinitionWriteStatus")
         if self.snapshot is not None and self.snapshot.resource.resource_id != self.resource_id:
             raise ValueError("snapshot must address resource_id")
+        if self.status is DefinitionWriteStatus.NAME_CONFLICT:
+            if self.existing_resource_id is None:
+                raise ValueError("NAME_CONFLICT requires existing_resource_id")
+            require_non_empty_string(self.existing_resource_id, "existing_resource_id")
+        elif self.existing_resource_id is not None:
+            raise ValueError("existing_resource_id is valid only for NAME_CONFLICT")
 
 
 class DefinitionCatalog(Protocol):

@@ -267,8 +267,8 @@ def test_schema_migration_is_atomic_and_uses_only_concrete_resource_types() -> N
     inspection = asyncio.run(manager.migrate())
 
     assert inspection.ready
-    assert inspection.schema_version == 2
-    assert runtime.transaction.schema_version == 2
+    assert inspection.schema_version == 3
+    assert runtime.transaction.schema_version == 3
     ddl = "\n".join(runtime.transaction.statements)
     assert "CREATE SCHEMA IF NOT EXISTS topic_data" in ddl
     assert "CREATE TABLE IF NOT EXISTS topic_data." not in ddl
@@ -283,9 +283,12 @@ def test_schema_migration_is_atomic_and_uses_only_concrete_resource_types() -> N
     assert "resource_projection_outbox" in ddl
     assert "CREATE INDEX IF NOT EXISTS resources_normalized_name_idx" in ddl
     assert "ON manju.resources((lower(btrim(name))), resource_type, status, resource_id)" in ddl
+    assert "CREATE UNIQUE INDEX IF NOT EXISTS connection_types_normalized_name_unique" in ddl
+    assert "btrim(regexp_replace(name, '[[:space:]]+', ' ', 'g'))" in ddl
+    assert "WHERE resource_type = 'connection_type'" in ddl
 
 
-def test_schema_v2_seeds_system_hierarchy_connection_types_and_backfills_v1() -> None:
+def test_schema_v3_seeds_system_hierarchy_connection_types_and_backfills_v1() -> None:
     runtime = _SchemaRuntime(schema_version=1)
     manager = PostgresqlSchemaManager(runtime)  # type: ignore[arg-type]
 
@@ -366,10 +369,10 @@ def test_schema_v2_seeds_system_hierarchy_connection_types_and_backfills_v1() ->
         for query, parameters in runtime.transaction.calls
         if "UPDATE manju.schema_versions" in query
     ]
-    assert version_updates == [{"component": "core", "version": 2}]
+    assert version_updates == [{"component": "core", "version": 3}]
 
 
-def test_schema_v2_rerun_does_not_repeat_hierarchy_backfill() -> None:
+def test_schema_v3_rerun_does_not_repeat_hierarchy_backfill() -> None:
     runtime = _SchemaRuntime(schema_version=1)
     manager = PostgresqlSchemaManager(runtime)  # type: ignore[arg-type]
 
@@ -377,7 +380,7 @@ def test_schema_v2_rerun_does_not_repeat_hierarchy_backfill() -> None:
     first_run_statement_count = len(runtime.transaction.statements)
     asyncio.run(manager.migrate())
 
-    assert runtime.transaction.schema_version == 2
+    assert runtime.transaction.schema_version == 3
     assert (
         sum(
             "schema_v2_hierarchy_backfill" in statement
@@ -395,13 +398,13 @@ def test_schema_v2_rerun_does_not_repeat_hierarchy_backfill() -> None:
 
 
 def test_schema_migration_rejects_a_database_newer_than_this_build() -> None:
-    runtime = _SchemaRuntime(schema_version=3)
+    runtime = _SchemaRuntime(schema_version=4)
     manager = PostgresqlSchemaManager(runtime)  # type: ignore[arg-type]
 
-    with pytest.raises(PostgresqlSchemaError, match=r"3 > 2"):
+    with pytest.raises(PostgresqlSchemaError, match=r"4 > 3"):
         asyncio.run(manager.migrate())
 
-    assert runtime.transaction.schema_version == 3
+    assert runtime.transaction.schema_version == 4
     assert all(
         "schema_v2_hierarchy_backfill" not in statement
         for statement in runtime.transaction.statements

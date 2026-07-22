@@ -95,6 +95,20 @@ WHERE resource_id = %(resource_id)s
 FOR UPDATE
 """
 
+_LOCK_CONNECTION_TYPE_NAME = """
+SELECT resource_id,
+       resource_type,
+       name,
+       description,
+       status,
+       source_version
+FROM manju.resources
+WHERE resource_type = 'connection_type'
+  AND lower(btrim(regexp_replace(name, '[[:space:]]+', ' ', 'g'))) =
+      lower(btrim(regexp_replace(%(name)s, '[[:space:]]+', ' ', 'g')))
+FOR UPDATE
+"""
+
 _INSERT_RESOURCE = """
 INSERT INTO manju.resources (
     resource_id,
@@ -112,7 +126,7 @@ VALUES (
     %(status)s,
     1
 )
-ON CONFLICT (resource_id) DO NOTHING
+ON CONFLICT DO NOTHING
 RETURNING resource_id,
           resource_type,
           name,
@@ -325,17 +339,29 @@ class PostgresqlDefinitionCommands(DefinitionCommands):
                     _LOCK_RESOURCE,
                     {"resource_id": str(command.resource_id)},
                 )
-                snapshot = (
-                    _definition_snapshot(current)
-                    if current is not None
-                    and ResourceType(str(current["resource_type"])) in DEFINITION_RESOURCE_TYPES
-                    else None
-                )
-                return DefinitionWriteOutcome(
-                    resource_id=command.resource_id,
-                    status=DefinitionWriteStatus.ALREADY_EXISTS,
-                    snapshot=snapshot,
-                )
+                if current is not None:
+                    snapshot = (
+                        _definition_snapshot(current)
+                        if ResourceType(str(current["resource_type"])) in DEFINITION_RESOURCE_TYPES
+                        else None
+                    )
+                    return DefinitionWriteOutcome(
+                        resource_id=command.resource_id,
+                        status=DefinitionWriteStatus.ALREADY_EXISTS,
+                        snapshot=snapshot,
+                    )
+                if resource_type == _CONNECTION_TYPE:
+                    name_conflict = await transaction.fetch_one(
+                        _LOCK_CONNECTION_TYPE_NAME,
+                        {"name": command.name},
+                    )
+                    if name_conflict is not None:
+                        return DefinitionWriteOutcome(
+                            resource_id=command.resource_id,
+                            status=DefinitionWriteStatus.NAME_CONFLICT,
+                            existing_resource_id=ResourceId(str(name_conflict["resource_id"])),
+                        )
+                raise RuntimeError("Resource insert reported an unclassified conflict")
 
             await transaction.execute(
                 _INSERT_DEFINITION_VERSION,

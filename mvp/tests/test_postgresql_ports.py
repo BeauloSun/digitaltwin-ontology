@@ -5,6 +5,7 @@ import pytest
 from manju_backend.ports import (
     ConnectionDirectionality,
     ConnectionTypeSpec,
+    ConnectionTypeStructure,
     CreateProject,
     CreateTopicTemplate,
     DefinitionRef,
@@ -20,6 +21,8 @@ from manju_backend.ports import (
     StorageKind,
     TopicTemplateSpec,
     UpdateEntityProperties,
+    connection_type_spec_for_structure,
+    connection_type_structure_for_spec,
 )
 
 
@@ -52,6 +55,31 @@ def test_connection_type_endpoints_must_be_domain_types() -> None:
             allowed_source_types=frozenset({ResourceType("entity")}),
             allowed_target_types=frozenset({ResourceType("view")}),
         )
+
+
+def test_connection_type_structures_are_closed_single_endpoint_signatures() -> None:
+    assert len(ConnectionTypeStructure) == 15
+    for structure in ConnectionTypeStructure:
+        spec = connection_type_spec_for_structure(structure)
+        assert len(spec.allowed_source_types) == 1
+        assert len(spec.allowed_target_types) == 1
+        assert connection_type_structure_for_spec(spec) is structure
+
+    reverse_symmetric = ConnectionTypeSpec(
+        ConnectionDirectionality.SYMMETRIC,
+        frozenset({ResourceType("topic")}),
+        frozenset({ResourceType("project")}),
+    )
+    assert (
+        connection_type_structure_for_spec(reverse_symmetric)
+        is ConnectionTypeStructure.SYMMETRIC_PROJECT_AND_TOPIC
+    )
+    legacy = ConnectionTypeSpec(
+        ConnectionDirectionality.DIRECTED,
+        frozenset({ResourceType("project"), ResourceType("topic")}),
+        frozenset({ResourceType("entity")}),
+    )
+    assert connection_type_structure_for_spec(legacy) is None
 
 
 def test_create_definition_rejects_runtime_spec_type_mismatch() -> None:

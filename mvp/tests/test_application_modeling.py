@@ -9,6 +9,8 @@ import pytest
 from manju_backend.application import (
     ApplicationInvariantError,
     ApplicationServices,
+    ConnectionTypeListInput,
+    ConnectionTypeNameConflictError,
     CreateConnectionInput,
     CreateConnectionTypeInput,
     CreateEntityInput,
@@ -34,6 +36,7 @@ from manju_backend.application import (
 )
 from manju_backend.ports import (
     PROJECT_HIERARCHY_CONNECTION_TYPE_RESOURCE_ID,
+    TOPIC_HIERARCHY_CONNECTION_TYPE_RESOURCE_ID,
     ConnectionDirectionality,
     ConnectionEndpoint,
     ConnectionKey,
@@ -43,6 +46,7 @@ from manju_backend.ports import (
     ConnectionReplaceOutcome,
     ConnectionReplaceStatus,
     ConnectionTypeSpec,
+    ConnectionTypeStructure,
     ConnectionWrite,
     ConnectionWriteOutcome,
     ConnectionWriteStatus,
@@ -125,6 +129,12 @@ class _Definitions:
         self.created_connection_types.append(command)
         if self.create_status is DefinitionWriteStatus.ALREADY_EXISTS:
             return DefinitionWriteOutcome(command.resource_id, self.create_status)
+        if self.create_status is DefinitionWriteStatus.NAME_CONFLICT:
+            return DefinitionWriteOutcome(
+                command.resource_id,
+                self.create_status,
+                existing_resource_id=ResourceId("connection-type-existing"),
+            )
         snapshot = _definition(command.resource_id, ResourceType("connection_type"))
         self.definitions[command.resource_id] = snapshot
         self.versions[snapshot.current_ref] = DefinitionVersionSnapshot(
@@ -672,15 +682,94 @@ def test_connection_type_creation_reuses_the_existing_definition_model() -> None
                 name="Member of",
                 description="",
                 status=ResourceStatus("active"),
-                directionality=ConnectionDirectionality.DIRECTED,
-                allowed_source_types=frozenset({ResourceType("entity")}),
-                allowed_target_types=frozenset({ResourceType("project")}),
+                structure_key=ConnectionTypeStructure.DIRECTED_ENTITY_TO_PROJECT,
             )
         )
     )
 
     assert detail.definition.resource.resource_type == "connection_type"
     assert definitions.created_connection_types[0].spec == detail.version.spec
+    assert detail.version.spec == ConnectionTypeSpec(
+        ConnectionDirectionality.DIRECTED,
+        frozenset({ResourceType("entity")}),
+        frozenset({ResourceType("project")}),
+    )
+
+
+def test_connection_type_catalog_marks_system_and_legacy_specs_non_selectable() -> None:
+    definitions, domains, views = _Definitions(), _Domains(), _Views()
+    specs = {
+        TOPIC_HIERARCHY_CONNECTION_TYPE_RESOURCE_ID: ConnectionTypeSpec(
+            ConnectionDirectionality.DIRECTED,
+            frozenset({ResourceType("topic")}),
+            frozenset({ResourceType("topic")}),
+        ),
+        ResourceId("connection-type-member"): ConnectionTypeSpec(
+            ConnectionDirectionality.DIRECTED,
+            frozenset({ResourceType("entity")}),
+            frozenset({ResourceType("project")}),
+        ),
+        ResourceId("connection-type-legacy"): ConnectionTypeSpec(
+            ConnectionDirectionality.DIRECTED,
+            frozenset({ResourceType("entity"), ResourceType("topic")}),
+            frozenset({ResourceType("project")}),
+        ),
+    }
+    resources: list[ResourceSnapshot] = []
+    for resource_id, spec in specs.items():
+        snapshot = _definition(resource_id, ResourceType("connection_type"))
+        definitions.definitions[resource_id] = snapshot
+        definitions.versions[snapshot.current_ref] = DefinitionVersionSnapshot(
+            snapshot.current_ref,
+            ResourceType("connection_type"),
+            spec,
+        )
+        resources.append(snapshot.resource)
+    registry = _Resources(tuple(resources))
+    services = ApplicationServices(
+        resource_registry=registry,
+        definition_catalog=definitions,
+        domain_catalog=domains,
+        structured_entity_query=_Structured(),
+        view_binding_catalog=views,
+        modeling=_modeling(definitions, domains, views),
+    )
+
+    page = asyncio.run(services.list_connection_types(ConnectionTypeListInput()))
+    by_id = {item.detail.definition.resource.resource_id: item for item in page.items}
+    assert by_id[TOPIC_HIERARCHY_CONNECTION_TYPE_RESOURCE_ID].system_managed is True
+    assert by_id[TOPIC_HIERARCHY_CONNECTION_TYPE_RESOURCE_ID].selectable is False
+    assert by_id[ResourceId("connection-type-member")].selectable is True
+    assert by_id[ResourceId("connection-type-legacy")].selectable is False
+    assert registry.list_request.resource_types == frozenset({ResourceType("connection_type")})
+    assert registry.list_request.statuses == frozenset({ResourceStatus("active")})
+
+
+def test_connection_type_creation_rejects_name_conflict_and_reserved_identity() -> None:
+    definitions, domains, views = _Definitions(), _Domains(), _Views()
+    definitions.create_status = DefinitionWriteStatus.NAME_CONFLICT
+    service = _modeling(definitions, domains, views)
+    request = CreateConnectionTypeInput(
+        resource_id=ResourceId("connection-type-member"),
+        name="Member of",
+        description="",
+        status=ResourceStatus("active"),
+        structure_key=ConnectionTypeStructure.DIRECTED_ENTITY_TO_PROJECT,
+    )
+
+    with pytest.raises(ConnectionTypeNameConflictError) as conflict:
+        asyncio.run(service.create_connection_type(request))
+    assert conflict.value.details["existing_resource_id"] == "connection-type-existing"
+
+    reserved = CreateConnectionTypeInput(
+        resource_id=PROJECT_HIERARCHY_CONNECTION_TYPE_RESOURCE_ID,
+        name="Reserved",
+        description="",
+        status=ResourceStatus("active"),
+        structure_key=ConnectionTypeStructure.DIRECTED_PROJECT_TO_PROJECT,
+    )
+    with pytest.raises(InvalidReferenceError, match="reserved"):
+        asyncio.run(service.create_connection_type(reserved))
 
 
 def test_directed_connection_validates_domain_types_before_graph_write() -> None:
@@ -737,6 +826,97 @@ def test_directed_connection_validates_domain_types_before_graph_write() -> None
             )
         )
     assert len(connections.writes) == 1
+
+
+def test_legacy_multi_endpoint_connection_type_cannot_create_graph_edge() -> None:
+    definitions, domains, views = _Definitions(), _Domains(), _Views()
+    _install_connection_type(
+        definitions,
+        ConnectionTypeSpec(
+            ConnectionDirectionality.DIRECTED,
+            frozenset({ResourceType("entity"), ResourceType("topic")}),
+            frozenset({ResourceType("project")}),
+        ),
+    )
+    domains.domains[ResourceId("entity-1")] = EntitySnapshot(
+        _resource(ResourceId("entity-1"), ResourceType("entity")),
+        ResourceId("topic-1"),
+    )
+    domains.domains[ResourceId("project-1")] = ProjectSnapshot(
+        _resource(ResourceId("project-1"), ResourceType("project"))
+    )
+    connections = _Connections()
+    service = _modeling(definitions, domains, views, connections=connections)
+
+    with pytest.raises(InvalidReferenceError, match="customer-selectable structure"):
+        asyncio.run(
+            service.create_connection(
+                CreateConnectionInput(
+                    ResourceId("entity-1"),
+                    ResourceId("connection-type-1"),
+                    ResourceId("project-1"),
+                )
+            )
+        )
+
+    assert connections.writes == []
+
+
+def test_inactive_connection_type_cannot_create_but_can_remove_existing_edge() -> None:
+    definitions, domains, views = _Definitions(), _Domains(), _Views()
+    _install_connection_type(
+        definitions,
+        ConnectionTypeSpec(
+            ConnectionDirectionality.DIRECTED,
+            frozenset({ResourceType("entity")}),
+            frozenset({ResourceType("project")}),
+        ),
+        status="inactive",
+    )
+    domains.domains[ResourceId("entity-1")] = EntitySnapshot(
+        _resource(ResourceId("entity-1"), ResourceType("entity")),
+        ResourceId("topic-1"),
+    )
+    domains.domains[ResourceId("project-1")] = ProjectSnapshot(
+        _resource(ResourceId("project-1"), ResourceType("project"))
+    )
+    connections = _Connections()
+    service = _modeling(definitions, domains, views, connections=connections)
+    create = CreateConnectionInput(
+        ResourceId("entity-1"),
+        ResourceId("connection-type-1"),
+        ResourceId("project-1"),
+    )
+
+    with pytest.raises(InvalidReferenceError, match="not active"):
+        asyncio.run(service.create_connection(create))
+    assert connections.writes == []
+
+    removed = asyncio.run(
+        service.remove_connection(
+            RemoveConnectionInput(
+                create.source_resource_id,
+                create.connection_type_resource_id,
+                create.target_resource_id,
+            )
+        )
+    )
+    assert removed.status == "removed"
+
+    with pytest.raises(InvalidReferenceError, match="not active"):
+        asyncio.run(
+            service.replace_connection(
+                ReplaceConnectionInput(
+                    current=RemoveConnectionInput(
+                        create.source_resource_id,
+                        create.connection_type_resource_id,
+                        create.target_resource_id,
+                    ),
+                    replacement=create,
+                )
+            )
+        )
+    assert connections.replacements == []
 
 
 def test_symmetric_connection_accepts_reverse_type_pair_and_normalizes_identity() -> None:
@@ -1095,19 +1275,25 @@ def _resource(
     resource_type: ResourceType,
     *,
     version: int = 1,
+    status: str = "active",
 ) -> ResourceSnapshot:
     return ResourceSnapshot(
         resource_id=resource_id,
         resource_type=resource_type,
         name=str(resource_id),
         description="",
-        status=ResourceStatus("active"),
+        status=ResourceStatus(status),
         source_version=version,
     )
 
 
-def _definition(resource_id: ResourceId, resource_type: ResourceType) -> DefinitionSnapshot:
-    resource = _resource(resource_id, resource_type)
+def _definition(
+    resource_id: ResourceId,
+    resource_type: ResourceType,
+    *,
+    status: str = "active",
+) -> DefinitionSnapshot:
+    resource = _resource(resource_id, resource_type, status=status)
     return DefinitionSnapshot(resource, DefinitionRef(resource_id, resource.source_version))
 
 
@@ -1129,8 +1315,14 @@ def _install_template(
 def _install_connection_type(
     definitions: _Definitions,
     spec: ConnectionTypeSpec,
+    *,
+    status: str = "active",
 ) -> DefinitionVersionSnapshot:
-    snapshot = _definition(ResourceId("connection-type-1"), ResourceType("connection_type"))
+    snapshot = _definition(
+        ResourceId("connection-type-1"),
+        ResourceType("connection_type"),
+        status=status,
+    )
     version = DefinitionVersionSnapshot(
         ref=snapshot.current_ref,
         resource_type=snapshot.resource.resource_type,

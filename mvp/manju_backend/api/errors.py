@@ -13,6 +13,7 @@ from manju_backend.api.contracts import ErrorDetail, ErrorResponse
 from manju_backend.application import (
     ApplicationError,
     ApplicationValidationError,
+    ConnectionTypeNameConflictError,
     InvalidPropertiesError,
     InvalidReferenceError,
     ResourceAlreadyExistsError,
@@ -26,6 +27,7 @@ _LOGGER = logging.getLogger(__name__)
 APPLICATION_ERROR_HTTP: Final[dict[type[ApplicationError], int]] = {
     ResourceNotFoundError: 404,
     ResourceAlreadyExistsError: 409,
+    ConnectionTypeNameConflictError: 409,
     VersionConflictError: 409,
     ViewBindingVersionConflictError: 409,
     InvalidPropertiesError: 422,

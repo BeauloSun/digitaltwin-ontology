@@ -40,6 +40,7 @@ from manju_backend.ports import (
     PropertyValue,
     ResourceId,
     ResourceSnapshot,
+    ResourceStatus,
     ResourceType,
     SetViewBinding,
     StorageKind,
@@ -50,6 +51,7 @@ from manju_backend.ports import (
     ViewBindingKey,
     ViewBindingSnapshot,
     ViewBindingWriteStatus,
+    connection_type_structure_for_spec,
 )
 
 from .dto import (
@@ -73,6 +75,7 @@ from .dto import (
 )
 from .errors import (
     ApplicationInvariantError,
+    ConnectionTypeNameConflictError,
     InvalidPropertiesError,
     InvalidReferenceError,
     ResourceAlreadyExistsError,
@@ -143,6 +146,11 @@ class ModelingService:
         self,
         request: CreateConnectionTypeInput,
     ) -> DefinitionDetail:
+        if request.resource_id in SYSTEM_HIERARCHY_CONNECTION_TYPE_RESOURCE_IDS:
+            raise InvalidReferenceError(
+                "This ConnectionType Resource identity is reserved for Manju.",
+                details={"resource_id": str(request.resource_id)},
+            )
         spec = request.spec()
         outcome = await self._definition_commands.create_connection_type(
             CreateConnectionType(
@@ -155,6 +163,15 @@ class ModelingService:
         )
         if outcome.status is DefinitionWriteStatus.ALREADY_EXISTS:
             raise ResourceAlreadyExistsError(str(request.resource_id))
+        if outcome.status is DefinitionWriteStatus.NAME_CONFLICT:
+            if outcome.existing_resource_id is None:
+                raise ApplicationInvariantError(
+                    "ConnectionType name conflict omitted the existing Resource identity"
+                )
+            raise ConnectionTypeNameConflictError(
+                request.name,
+                str(outcome.existing_resource_id),
+            )
         if outcome.status is not DefinitionWriteStatus.CREATED or outcome.snapshot is None:
             raise ApplicationInvariantError("create ConnectionType returned an invalid outcome")
         return DefinitionDetail(
@@ -338,9 +355,7 @@ class ModelingService:
         write = await self._canonical_connection_write(request)
         outcomes = await commands.ensure_connections((write,))
         if len(outcomes) != 1 or outcomes[0].key != write.key:
-            raise ApplicationInvariantError(
-                "create Connection returned an invalid write outcome"
-            )
+            raise ApplicationInvariantError("create Connection returned an invalid write outcome")
         outcome = outcomes[0]
         if outcome.status not in (
             ConnectionWriteStatus.CREATED,
@@ -362,9 +377,7 @@ class ModelingService:
         key, _endpoint_ids = await self._existing_connection_key(request)
         outcomes = await commands.remove_connections((key,))
         if len(outcomes) != 1 or outcomes[0].key != key:
-            raise ApplicationInvariantError(
-                "remove Connection returned an invalid write outcome"
-            )
+            raise ApplicationInvariantError("remove Connection returned an invalid write outcome")
         outcome = outcomes[0]
         if outcome.status not in (
             ConnectionRemoveStatus.REMOVED,
@@ -384,12 +397,8 @@ class ModelingService:
         _reject_system_connection_type(request.current.connection_type_resource_id)
         _reject_system_connection_type(request.replacement.connection_type_resource_id)
         commands = self._require_connection_commands()
-        current_key, _current_endpoint_ids = await self._existing_connection_key(
-            request.current
-        )
-        replacement_write = await self._canonical_connection_write(
-            request.replacement
-        )
+        current_key, _current_endpoint_ids = await self._existing_connection_key(request.current)
+        replacement_write = await self._canonical_connection_write(request.replacement)
         outcome = await commands.replace_connection(
             ConnectionReplacement(
                 current_key=current_key,
@@ -398,13 +407,8 @@ class ModelingService:
                 replacement_target=replacement_write.target,
             )
         )
-        if (
-            outcome.current_key != current_key
-            or outcome.replacement_key != replacement_write.key
-        ):
-            raise ApplicationInvariantError(
-                "replace Connection returned an invalid write outcome"
-            )
+        if outcome.current_key != current_key or outcome.replacement_key != replacement_write.key:
+            raise ApplicationInvariantError("replace Connection returned an invalid write outcome")
         if outcome.status not in (
             ConnectionReplaceStatus.REPLACED,
             ConnectionReplaceStatus.UNCHANGED,
@@ -448,9 +452,8 @@ class ModelingService:
         definitions = await self._definition_catalog.get_definitions(
             (request.connection_type_resource_id,)
         )
-        if (
-            len(definitions) != 1
-            or definitions[0].resource.resource_type != ResourceType("connection_type")
+        if len(definitions) != 1 or definitions[0].resource.resource_type != ResourceType(
+            "connection_type"
         ):
             raise ResourceNotFoundError(
                 str(request.connection_type_resource_id),
@@ -483,23 +486,36 @@ class ModelingService:
         definitions = await self._definition_catalog.get_definitions(
             (request.connection_type_resource_id,)
         )
-        if (
-            len(definitions) != 1
-            or definitions[0].resource.resource_type != ResourceType("connection_type")
+        if len(definitions) != 1 or definitions[0].resource.resource_type != ResourceType(
+            "connection_type"
         ):
             raise ResourceNotFoundError(
                 str(request.connection_type_resource_id),
                 kind="ConnectionType",
             )
         definition = definitions[0]
-        versions = await self._definition_catalog.get_definition_versions(
-            (definition.current_ref,)
-        )
+        if definition.resource.status != ResourceStatus("active"):
+            raise InvalidReferenceError(
+                "The selected ConnectionType is not active.",
+                details={
+                    "connection_type_resource_id": str(request.connection_type_resource_id),
+                    "status": str(definition.resource.status),
+                },
+            )
+        versions = await self._definition_catalog.get_definition_versions((definition.current_ref,))
         if len(versions) != 1 or not isinstance(versions[0].spec, ConnectionTypeSpec):
             raise ApplicationInvariantError(
                 "ConnectionType references a missing or invalid current Definition version"
             )
         spec = versions[0].spec
+        if connection_type_structure_for_spec(spec) is None:
+            raise InvalidReferenceError(
+                "The selected ConnectionType does not use a customer-selectable structure.",
+                details={
+                    "connection_type_resource_id": str(request.connection_type_resource_id),
+                    "reason": "unrecognized_structure",
+                },
+            )
 
         source = endpoints_by_id[request.source_resource_id]
         target = endpoints_by_id[request.target_resource_id]
@@ -527,9 +543,8 @@ class ModelingService:
 
         source_id = request.source_resource_id
         target_id = request.target_resource_id
-        if (
-            spec.directionality is ConnectionDirectionality.SYMMETRIC
-            and str(target_id) < str(source_id)
+        if spec.directionality is ConnectionDirectionality.SYMMETRIC and str(target_id) < str(
+            source_id
         ):
             source_id, target_id = target_id, source_id
         key = ConnectionKey(

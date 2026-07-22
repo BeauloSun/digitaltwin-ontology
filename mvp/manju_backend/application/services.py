@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from manju_backend.ports import (
     DOMAIN_RESOURCE_TYPES,
+    SYSTEM_HIERARCHY_CONNECTION_TYPE_RESOURCE_IDS,
     AuthorizedGraphContextRequest,
     ConnectionGraph,
+    ConnectionTypeSpec,
     DefinitionCatalog,
     DefinitionRef,
     Direction,
@@ -27,6 +29,7 @@ from manju_backend.ports import (
     ResourceSearchRequest,
     ResourceSearchScopeRequest,
     ResourceSnapshot,
+    ResourceStatus,
     ResourceType,
     ScopedExactResourceSearchRequest,
     StructuredEntityQuery,
@@ -36,9 +39,13 @@ from manju_backend.ports import (
     ViewBindingCatalog,
     ViewBindingQuery,
     ViewBindingSnapshot,
+    connection_type_structure_for_spec,
 )
 
 from .dto import (
+    ConnectionTypeCatalogItem,
+    ConnectionTypeCatalogPage,
+    ConnectionTypeListInput,
     DefinitionDetail,
     DomainGraphInput,
     DomainGraphNode,
@@ -112,6 +119,67 @@ class ApplicationServices:
             if request.cursor is None:
                 raise
             raise ApplicationValidationError("Resource cursor is invalid.") from error
+
+    async def list_connection_types(
+        self,
+        request: ConnectionTypeListInput,
+    ) -> ConnectionTypeCatalogPage:
+        """List active ConnectionTypes with their current controlled-structure status."""
+
+        try:
+            resources = await self._resource_registry.list_resources(
+                ResourceListRequest(
+                    resource_types=frozenset({ResourceType("connection_type")}),
+                    statuses=frozenset({ResourceStatus("active")}),
+                    cursor=request.cursor,
+                    limit=request.limit,
+                )
+            )
+        except ValueError as error:
+            if request.cursor is None:
+                raise
+            raise ApplicationValidationError("ConnectionType cursor is invalid.") from error
+
+        if not resources.items:
+            return ConnectionTypeCatalogPage((), resources.next_cursor)
+
+        resource_ids = tuple(item.resource_id for item in resources.items)
+        definitions = await self._definition_catalog.get_definitions(resource_ids)
+        definitions_by_id = {item.resource.resource_id: item for item in definitions}
+        if set(definitions_by_id) != set(resource_ids):
+            raise ApplicationInvariantError(
+                "an active ConnectionType Resource has no current Definition"
+            )
+        refs = tuple(definitions_by_id[item].current_ref for item in resource_ids)
+        versions = await self._definition_catalog.get_definition_versions(refs)
+        versions_by_ref = {item.ref: item for item in versions}
+        if set(versions_by_ref) != set(refs):
+            raise ApplicationInvariantError(
+                "an active ConnectionType references a missing current version"
+            )
+
+        items: list[ConnectionTypeCatalogItem] = []
+        for resource_id in resource_ids:
+            definition = definitions_by_id[resource_id]
+            version = versions_by_ref[definition.current_ref]
+            if definition.resource.status != ResourceStatus("active") or not isinstance(
+                version.spec, ConnectionTypeSpec
+            ):
+                raise ApplicationInvariantError(
+                    "ConnectionType catalog returned invalid authoritative data"
+                )
+            system_managed = resource_id in SYSTEM_HIERARCHY_CONNECTION_TYPE_RESOURCE_IDS
+            items.append(
+                ConnectionTypeCatalogItem(
+                    detail=DefinitionDetail(definition=definition, version=version),
+                    system_managed=system_managed,
+                    selectable=(
+                        not system_managed
+                        and connection_type_structure_for_spec(version.spec) is not None
+                    ),
+                )
+            )
+        return ConnectionTypeCatalogPage(tuple(items), resources.next_cursor)
 
     async def get_resource(self, resource_id: ResourceId) -> ResourceSnapshot:
         _require_resource_id(resource_id)

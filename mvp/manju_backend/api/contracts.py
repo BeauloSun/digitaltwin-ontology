@@ -25,6 +25,8 @@ from pydantic import (
 )
 
 from manju_backend.application import (
+    ConnectionTypeCatalogItem,
+    ConnectionTypeCatalogPage,
     CreateConnectionInput,
     CreateConnectionResult,
     CreateConnectionTypeInput,
@@ -55,9 +57,9 @@ from manju_backend.application import (
     ViewFieldInput as ApplicationViewFieldInput,
 )
 from manju_backend.ports import (
-    ConnectionDirectionality,
     ConnectionKey,
     ConnectionTypeSpec,
+    ConnectionTypeStructure,
     DefinitionRef,
     DefinitionSnapshot,
     DefinitionVersionSnapshot,
@@ -69,7 +71,6 @@ from manju_backend.ports import (
     ResourcePage,
     ResourceSnapshot,
     ResourceStatus,
-    ResourceType,
     TopicSnapshot,
     TopicTemplateSpec,
     ViewBindingSnapshot,
@@ -77,6 +78,8 @@ from manju_backend.ports import (
     ViewLayout,
     ViewSpec,
     ViewSurface,
+    connection_type_spec_for_structure,
+    connection_type_structure_for_spec,
 )
 
 
@@ -152,9 +155,7 @@ class CreateConnectionTypeRequest(ApiModel):
     name: NonBlankString
     description: StrictStr = ""
     status: ActiveStatus = "active"
-    directionality: ConnectionDirectionality
-    allowed_source_types: frozenset[DomainResourceType] = Field(min_length=1)
-    allowed_target_types: frozenset[DomainResourceType] = Field(min_length=1)
+    structure_key: ConnectionTypeStructure
 
     def to_application(self) -> CreateConnectionTypeInput:
         return CreateConnectionTypeInput(
@@ -162,13 +163,7 @@ class CreateConnectionTypeRequest(ApiModel):
             name=self.name,
             description=self.description,
             status=ResourceStatus(self.status),
-            directionality=self.directionality,
-            allowed_source_types=frozenset(
-                ResourceType(item) for item in self.allowed_source_types
-            ),
-            allowed_target_types=frozenset(
-                ResourceType(item) for item in self.allowed_target_types
-            ),
+            structure_key=self.structure_key,
         )
 
 
@@ -463,6 +458,35 @@ class ResourcePageResponse(ApiModel):
         )
 
 
+class ConnectionTypeStructureResponse(ApiModel):
+    structure_key: str
+    directionality: str
+    allowed_source_types: tuple[str, ...]
+    allowed_target_types: tuple[str, ...]
+
+    @classmethod
+    def from_port(cls, value: ConnectionTypeStructure) -> ConnectionTypeStructureResponse:
+        spec = connection_type_spec_for_structure(value)
+        return cls(
+            structure_key=str(value),
+            directionality=str(spec.directionality),
+            allowed_source_types=tuple(sorted(str(item) for item in spec.allowed_source_types)),
+            allowed_target_types=tuple(sorted(str(item) for item in spec.allowed_target_types)),
+        )
+
+
+class ConnectionTypeStructureCatalogResponse(ApiModel):
+    items: tuple[ConnectionTypeStructureResponse, ...]
+
+    @classmethod
+    def from_port(cls) -> ConnectionTypeStructureCatalogResponse:
+        return cls(
+            items=tuple(
+                ConnectionTypeStructureResponse.from_port(item) for item in ConnectionTypeStructure
+            )
+        )
+
+
 class DomainGraphNodeResponse(ApiModel):
     resource: ResourceResponse
     summary: str | None
@@ -572,6 +596,7 @@ class DefinitionSpecResponse(ApiModel):
     kind: Literal["topic_template", "connection_type", "view"]
     storage_kind: str | None = None
     properties: tuple[PropertyDefinitionResponse, ...] = ()
+    structure_key: str | None = None
     directionality: str | None = None
     allowed_source_types: tuple[str, ...] = ()
     allowed_target_types: tuple[str, ...] = ()
@@ -598,8 +623,10 @@ class DefinitionSpecResponse(ApiModel):
                 ),
             )
         if isinstance(value, ConnectionTypeSpec):
+            structure = connection_type_structure_for_spec(value)
             return cls(
                 kind="connection_type",
+                structure_key=None if structure is None else str(structure),
                 directionality=str(value.directionality),
                 allowed_source_types=tuple(
                     sorted(str(item) for item in value.allowed_source_types)
@@ -653,6 +680,38 @@ class DefinitionDetailResponse(ApiModel):
     @classmethod
     def from_application(cls, value: DefinitionDetail) -> DefinitionDetailResponse:
         return cls.from_parts(value.definition, value.version)
+
+
+class ConnectionTypeCatalogItemResponse(DefinitionDetailResponse):
+    system_managed: bool
+    selectable: bool
+
+    @classmethod
+    def from_application(
+        cls, value: ConnectionTypeCatalogItem
+    ) -> ConnectionTypeCatalogItemResponse:
+        detail = DefinitionDetailResponse.from_application(value.detail)
+        return cls(
+            **detail.model_dump(),
+            system_managed=value.system_managed,
+            selectable=value.selectable,
+        )
+
+
+class ConnectionTypeCatalogPageResponse(ApiModel):
+    items: tuple[ConnectionTypeCatalogItemResponse, ...]
+    next_cursor: str | None
+
+    @classmethod
+    def from_application(
+        cls, value: ConnectionTypeCatalogPage
+    ) -> ConnectionTypeCatalogPageResponse:
+        return cls(
+            items=tuple(
+                ConnectionTypeCatalogItemResponse.from_application(item) for item in value.items
+            ),
+            next_cursor=value.next_cursor,
+        )
 
 
 class DomainResponse(ApiModel):

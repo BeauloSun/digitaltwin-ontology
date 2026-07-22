@@ -163,7 +163,7 @@ Today `resource_projection_worker._search_text()` composes `resource_id + name +
 
 ### 6.4 Membership ConnectionType (seed-level, not code-level)
 
-Nothing in the backend prevents entity↔project Connections — `ConnectionTypeSpec` already validates allowed endpoint Domain types and directionality. What's missing is simply a **seeded business ConnectionType** (e.g. `member_of_project`, source: entity/topic → target: project) created through `POST /api/v1/connection-types` like any other Definition. The system hierarchy types (`project_contains_project`, `topic_contains_topic`) remain system-managed and are not used for membership. This lands as part of the seed (§6.7), not as backend code.
+Nothing in the backend prevents entity↔project Connections. Customer-created ConnectionTypes now select one platform-governed single endpoint signature through `structure_key`, so membership uses separate semantic types when both granularities are needed: for example `topic_member_of_project` with `directed_topic_to_project`, and later `entity_member_of_project` with `directed_entity_to_project`. The system hierarchy types (`project_contains_project`, `topic_contains_topic`) remain system-managed and are not used for membership. This lands as part of the seed (§6.7), not as an ad-hoc endpoint scope supplied by the client.
 
 ### 6.5 View resolution service (bound-or-generated default)
 
@@ -188,7 +188,7 @@ The real databases are empty; the demo lives in `mock_backend/seed.js` fixtures.
 1. `POST /topic-templates` (one per topic kind; closed SQL property schemas from the fixture `schema` arrays)
 2. `POST /topics` (Machinery, Buildings, Employees, …)
 3. `POST /entities` (with properties; batched)
-4. `POST /connection-types` (`member_of_project`, plus the business types the fixtures use: `maintains`, `operates`, `located_in`, …)
+4. `POST /connection-types` using governed `structure_key` values (`topic_member_of_project`, plus the business types the fixtures use: `maintains`, `operates`, `located_in`, …)
 5. `POST /projects` (Plant Operations, kiln rebuild, …)
 6. `POST /connections` (entity↔entity business connections; entity→project memberships)
 

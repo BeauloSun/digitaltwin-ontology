@@ -12,9 +12,9 @@ from typing import Literal
 from manju_backend.ports import (
     DOMAIN_RESOURCE_TYPES,
     RESOURCE_TYPES,
-    ConnectionDirectionality,
     ConnectionKey,
     ConnectionTypeSpec,
+    ConnectionTypeStructure,
     DefinitionRef,
     DefinitionSnapshot,
     DefinitionVersionSnapshot,
@@ -30,6 +30,7 @@ from manju_backend.ports import (
     ViewLayout,
     ViewSpec,
     ViewSurface,
+    connection_type_spec_for_structure,
 )
 from manju_backend.ports.resource_registry import MAX_RESOURCE_BATCH, MAX_RESOURCE_PAGE
 from manju_backend.ports.structured_entity_query import MAX_TOPIC_QUERY_PAGE
@@ -150,9 +151,7 @@ class CreateConnectionTypeInput:
     name: str
     description: str
     status: ResourceStatus
-    directionality: ConnectionDirectionality
-    allowed_source_types: frozenset[ResourceType]
-    allowed_target_types: frozenset[ResourceType]
+    structure_key: ConnectionTypeStructure
 
     def __post_init__(self) -> None:
         _resource_input(self.resource_id, self.name, self.description, self.status)
@@ -161,11 +160,7 @@ class CreateConnectionTypeInput:
         self.spec()
 
     def spec(self) -> ConnectionTypeSpec:
-        return ConnectionTypeSpec(
-            directionality=self.directionality,
-            allowed_source_types=self.allowed_source_types,
-            allowed_target_types=self.allowed_target_types,
-        )
+        return connection_type_spec_for_structure(self.structure_key)
 
 
 @dataclass(frozen=True, slots=True)
@@ -421,6 +416,20 @@ class ResourceListInput:
 
 
 @dataclass(frozen=True, slots=True)
+class ConnectionTypeListInput:
+    cursor: str | None = None
+    limit: int = 50
+
+    def __post_init__(self) -> None:
+        if self.cursor is not None:
+            _non_empty(self.cursor, "cursor")
+        if isinstance(self.limit, bool) or not isinstance(self.limit, int) or self.limit <= 0:
+            raise ValueError("limit must be a positive integer")
+        if self.limit > MAX_RESOURCE_PAGE:
+            raise ValueError(f"limit must not exceed {MAX_RESOURCE_PAGE}")
+
+
+@dataclass(frozen=True, slots=True)
 class DomainGraphInput:
     root_resource_id: ResourceId
     limit: int = 100
@@ -579,6 +588,43 @@ class DefinitionDetail:
     def __post_init__(self) -> None:
         if self.definition.resource.resource_id != self.version.ref.resource_id:
             raise ValueError("definition and version must address the same Resource")
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectionTypeCatalogItem:
+    detail: DefinitionDetail
+    system_managed: bool
+    selectable: bool
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.detail, DefinitionDetail):
+            raise ValueError("detail must be a DefinitionDetail")
+        if self.detail.definition.resource.resource_type != ResourceType("connection_type"):
+            raise ValueError("detail must describe a ConnectionType")
+        if not isinstance(self.detail.version.spec, ConnectionTypeSpec):
+            raise ValueError("detail version must contain a ConnectionTypeSpec")
+        if not isinstance(self.system_managed, bool):
+            raise ValueError("system_managed must be a boolean")
+        if not isinstance(self.selectable, bool):
+            raise ValueError("selectable must be a boolean")
+        if self.system_managed and self.selectable:
+            raise ValueError("a system-managed ConnectionType cannot be selectable")
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectionTypeCatalogPage:
+    items: tuple[ConnectionTypeCatalogItem, ...]
+    next_cursor: str | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.items, tuple) or any(
+            not isinstance(item, ConnectionTypeCatalogItem) for item in self.items
+        ):
+            raise ValueError("items must contain only ConnectionTypeCatalogItem values")
+        if len(self.items) > MAX_RESOURCE_PAGE:
+            raise ValueError(f"items must not contain more than {MAX_RESOURCE_PAGE} values")
+        if self.next_cursor is not None:
+            _non_empty(self.next_cursor, "next_cursor")
 
 
 @dataclass(frozen=True, slots=True)

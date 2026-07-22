@@ -14,6 +14,7 @@ from manju_backend.api import create_app
 from manju_backend.application import (
     ApplicationInvariantError,
     ApplicationServices,
+    ConnectionTypeNameConflictError,
     CreateConnectionResult,
     DefinitionDetail,
     InvalidPropertiesError,
@@ -70,6 +71,11 @@ class _FakeBackend:
 
     async def list_resources(self, request: object) -> ResourcePage:
         self.calls.append(("list_resources", request))
+        if ResourceType("connection_type") in request.resource_types:
+            return ResourcePage(
+                items=(_resource("connection-type-member", "connection_type"),),
+                next_cursor=None,
+            )
         return ResourcePage(items=(_resource("entity-1", "entity"),), next_cursor="next-page")
 
     async def get_resources(
@@ -99,10 +105,17 @@ class _FakeBackend:
         self, resource_ids: tuple[ResourceId, ...]
     ) -> tuple[DefinitionSnapshot, ...]:
         self.calls.append(("get_definitions", resource_ids))
-        resource_id = resource_ids[0]
-        resource_type = "view" if str(resource_id).startswith("view") else "topic_template"
-        resource = _resource(str(resource_id), resource_type)
-        return (DefinitionSnapshot(resource, DefinitionRef(resource_id, 1)),)
+        values: list[DefinitionSnapshot] = []
+        for resource_id in resource_ids:
+            if str(resource_id).startswith("view"):
+                resource_type = "view"
+            elif str(resource_id).startswith("connection-type"):
+                resource_type = "connection_type"
+            else:
+                resource_type = "topic_template"
+            resource = _resource(str(resource_id), resource_type)
+            values.append(DefinitionSnapshot(resource, DefinitionRef(resource_id, 1)))
+        return tuple(values)
 
     async def get_definition_versions(
         self, refs: tuple[DefinitionRef, ...]
@@ -341,6 +354,8 @@ def test_openapi_contract_is_stable_and_frontend_handoff_ready() -> None:
         "get_resource",
         "get_domain_graph",
         "create_topic_template",
+        "list_connection_type_structures",
+        "list_connection_types",
         "create_connection_type",
         "create_connection",
         "remove_connection",
@@ -592,9 +607,7 @@ def test_connection_type_and_connection_routes_keep_the_structural_contract() ->
                     json={
                         "resource_id": "connection-type-member",
                         "name": "Member of",
-                        "directionality": "directed",
-                        "allowed_source_types": ["entity"],
-                        "allowed_target_types": ["project"],
+                        "structure_key": "directed_entity_to_project",
                     },
                 )
                 connection = await client.post(
@@ -632,6 +645,7 @@ def test_connection_type_and_connection_routes_keep_the_structural_contract() ->
 
         assert connection_type.status_code == 201
         assert connection_type.json()["spec"]["kind"] == "connection_type"
+        assert connection_type.json()["spec"]["structure_key"] == "directed_entity_to_project"
         assert connection.status_code == 200
         assert connection.json() == {
             "source_resource_id": "entity-1",
@@ -661,6 +675,25 @@ def test_connection_type_and_connection_routes_keep_the_structural_contract() ->
             "remove_connection",
             "replace_connection",
         ]
+
+    asyncio.run(scenario())
+
+
+def test_connection_type_structure_and_active_type_catalog_routes() -> None:
+    async def scenario() -> None:
+        _backend, _factory, app = _test_app()
+        async with app.router.lifespan_context(app):
+            async with _client(app) as client:
+                structures = await client.get("/api/v1/connection-type-structures")
+                types = await client.get("/api/v1/connection-types")
+
+        assert structures.status_code == 200
+        assert len(structures.json()["items"]) == 15
+        assert structures.json()["items"][0]["structure_key"].startswith("directed_")
+        assert types.status_code == 200
+        assert types.json()["items"][0]["selectable"] is True
+        assert types.json()["items"][0]["system_managed"] is False
+        assert types.json()["items"][0]["spec"]["structure_key"] == "directed_entity_to_project"
 
     asyncio.run(scenario())
 
@@ -725,6 +758,11 @@ def test_topic_entity_page_rejects_invalid_pagination_before_querying_storage() 
     [
         (ResourceAlreadyExistsError("project-1"), 409, "resource_already_exists"),
         (
+            ConnectionTypeNameConflictError("Member of", "connection-type-existing"),
+            409,
+            "connection_type_name_conflict",
+        ),
+        (
             InvalidPropertiesError("Bad properties", property_keys=("age",)),
             422,
             "invalid_properties",
@@ -749,6 +787,15 @@ def test_application_errors_use_one_safe_envelope(
             method = "post"
             url = "/api/v1/projects"
             body = {"resource_id": "project-1", "name": "Apollo"}
+        elif isinstance(error, ConnectionTypeNameConflictError):
+            backend.failures["create_connection_type"] = error
+            method = "post"
+            url = "/api/v1/connection-types"
+            body = {
+                "resource_id": "connection-type-member",
+                "name": "Member of",
+                "structure_key": "directed_entity_to_project",
+            }
         elif isinstance(error, ViewBindingVersionConflictError):
             backend.failures["set_view_binding"] = error
             method = "put"
@@ -775,6 +822,8 @@ def test_application_errors_use_one_safe_envelope(
             assert payload["error"]["details"]["current_source_version"] == 2
         if isinstance(error, ViewBindingVersionConflictError):
             assert payload["error"]["details"]["current_binding_version"] == 3
+        if isinstance(error, ConnectionTypeNameConflictError):
+            assert payload["error"]["details"]["existing_resource_id"] == "connection-type-existing"
 
     asyncio.run(scenario())
 

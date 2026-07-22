@@ -28,6 +28,7 @@ from .connection_graph import (
 from .definition_model import (
     ConnectionDirectionality,
     ConnectionTypeSpec,
+    ConnectionTypeStructure,
     CreateConnectionType,
     CreateTopicTemplate,
     CreateView,
@@ -48,6 +49,8 @@ from .definition_model import (
     ViewLayout,
     ViewSpec,
     ViewSurface,
+    connection_type_spec_for_structure,
+    connection_type_structure_for_spec,
 )
 from .domain_model import (
     CreateEntity,
@@ -172,6 +175,7 @@ __all__ = [
     "ConnectionWrite",
     "ConnectionWriteOutcome",
     "ConnectionWriteStatus",
+    "ConnectionTypeStructure",
     "ConnectionTypeSpec",
     "CreateConnectionType",
     "CreateEntity",
@@ -284,4 +288,6 @@ __all__ = [
     "ViewLayout",
     "ViewSpec",
     "ViewSurface",
+    "connection_type_spec_for_structure",
+    "connection_type_structure_for_spec",
 ]
