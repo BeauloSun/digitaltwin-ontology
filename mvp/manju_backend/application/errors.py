@@ -1,8 +1,8 @@
 """Stable application errors for inbound adapters.
 
 These errors describe business outcomes without carrying an HTTP status code or
-database exception.  REST, MCP, and future inbound adapters may map the same
-error vocabulary to their own transport semantics.
+database exception. The authoritative HTTP API and trusted internal adapters may
+map the same error vocabulary to their own transport semantics.
 """
 
 from __future__ import annotations

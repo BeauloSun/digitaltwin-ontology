@@ -2197,7 +2197,9 @@ MVP 推荐采用模块化单体 API、独立异步 Worker、PostgreSQL 和对象
 
 ```mermaid
 flowchart TB
-    C["Web / Desktop / MCP Clients"] --> API["Authenticated API / Policy Enforcement"]
+    C["Web / Desktop Clients"] --> API["Authenticated API / Policy Enforcement"]
+    MC["MCP Clients"] --> MG["MCP HTTP Gateway"]
+    MG --> API
 
     API --> ACT["Action API<br/>invoke + approve"]
     API --> CALC["Calculation API<br/>execute + inspect"]
@@ -2291,7 +2293,7 @@ flowchart TB
 - 异步 Enrichment Worker。
 - View Registry、发布期 Compiler、独立 Artifact Instance + Content-addressed Blob、Publication Validator、Binding Resolver、双 `as_of` Trace、Authorized Data Hydrator 和 Component Registry。
 - 不可变 System Ledger、事实 Outbox/CDC 和 Operational Artifact 管理。
-- MCP 适配层。
+- MCP HTTP 网关适配层；它仅通过 HTTP 调用版本化 API，不直接调用 Application Services 或存储适配器。
 
 MVP 可使用 PostgreSQL、JSONB、全文检索、递归 Resource/Connection 查询和 pgvector 完成核心能力。Evidence Graph 与 Resource Graph 可以先由关系表和只读投影提供，不需要立即引入专用图数据库。Base、Derived、Ledger、Operational 和 Connection Registry 即使部署在同一个模块化单体中，也应使用不同数据库角色和接口边界；Fact 提交只暴露 Base/Derived 两个受限 Committer，外部派发只暴露独立的 Ledger–Outbox Committer。专用图数据库应在图规模、查询深度和性能需求明确后再决定是否引入。
 
@@ -2615,7 +2617,7 @@ BD-10 MVP Scope / Acceptance 横跨并验证全部阶段
 - Entity、Property、Source Property Value、Resolution、Domain Connection Identity/Support、Claim、Evidence、Action Effect Outcome Event 和 Calculation Generation 的事务边界。
 - Immutable Ledger、Durable Job Queue、Lease、Outbox/CDC 和 Audit 的独立 Schema 与保留策略。
 - 模块化单体内部的 Domain Module 边界。
-- 对外 REST、MCP、Action/Calculation/View API 和内部 Worker Contract。
+- 唯一权威对外 HTTP API（REST/SSE/Action/Calculation/View）、通过 HTTP 消费该 API 的 MCP 网关，以及内部 Worker Contract。
 - Resource Search Card/Fragment、pgvector、全文索引、Connection/Resource Graph Projection 和对象存储的职责。
 - Property 采用宽表、类型化 Value Table、JSONB、生成列或物化投影的选择标准。
 - Connection Registry 的 `connection_key` 规范化与唯一约束、Base/Derived Support 分表或统一 Support 表加 XOR 约束的物理选择，以及 Authorized Current Projection 的刷新方式。

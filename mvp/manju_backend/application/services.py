@@ -1,4 +1,4 @@
-"""Read-side facade exposed to REST, MCP, and other inbound adapters."""
+"""Read-side facade exposed to the HTTP API and trusted internal adapters."""
 
 from __future__ import annotations
 
