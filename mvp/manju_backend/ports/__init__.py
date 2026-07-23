@@ -63,6 +63,15 @@ from .definition_model import (
     connection_type_spec_for_structure,
     connection_type_structure_for_spec,
 )
+from .document_store import (
+    MAX_DOCUMENT_BATCH,
+    DocumentKeyBatch,
+    DocumentRecord,
+    DocumentRecordBatch,
+    DocumentStore,
+    DocumentStoreUnavailable,
+    JsonValue,
+)
 from .domain_model import (
     CreateEntity,
     CreateProject,
@@ -85,6 +94,15 @@ from .embedding_provider import (
     EmbeddingProviderUnavailable,
     EmbeddingRequest,
     EmbeddingResult,
+)
+from .object_store import (
+    MAX_OBJECT_KEY_BYTES,
+    MAX_OBJECT_SIZE_BYTES,
+    ObjectNotFound,
+    ObjectSnapshot,
+    ObjectStore,
+    ObjectStoreUnavailable,
+    ObjectWrite,
 )
 from .resource_change_feed import (
     ClaimedResourceChanges,
@@ -213,6 +231,11 @@ __all__ = [
     "DefinitionVersionSnapshot",
     "DefinitionWriteOutcome",
     "DefinitionWriteStatus",
+    "DocumentKeyBatch",
+    "DocumentRecord",
+    "DocumentRecordBatch",
+    "DocumentStore",
+    "DocumentStoreUnavailable",
     "DomainCatalog",
     "DomainCommands",
     "DomainGraphContext",
@@ -237,7 +260,16 @@ __all__ = [
     "FailResourceChanges",
     "FailConnectionProjectionChanges",
     "GraphContext",
+    "JsonValue",
+    "MAX_DOCUMENT_BATCH",
+    "MAX_OBJECT_KEY_BYTES",
+    "MAX_OBJECT_SIZE_BYTES",
     "NeighborQuery",
+    "ObjectNotFound",
+    "ObjectSnapshot",
+    "ObjectStore",
+    "ObjectStoreUnavailable",
+    "ObjectWrite",
     "ProjectionWriteOutcome",
     "ProjectionWriteResult",
     "ProjectionWriteStatus",

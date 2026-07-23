@@ -1,42 +1,60 @@
 # Manju Docker 镜像归档
 
-`manju-images.tar` 是 Docker 标准镜像归档，同时包含当前两个运行容器使用的镜像：
+两个 Docker 标准镜像归档都通过 Git LFS 管理：
 
-- `postgres:18.4`
-- `neo4j:2026.06.0`
+- `manju-images.tar` 是保持不变的核心归档，包含 `postgres:18.4` 和
+  `neo4j:2026.06.0`。
+- `storage-images.tar` 是 MongoDB/MinIO 存储归档，包含：
+
+  - `mongo:8.0.26-noble`
+  - `minio/minio:RELEASE.2025-09-07T16-13-09Z-cpuv1`
+  - `minio/mc:RELEASE.2025-08-13T08-35-41Z-cpuv1`
 
 ## 一键导入
 
 确保 Docker 已启动，然后运行：
 
 ```sh
+cd manju_docker
 ./import-images.sh
+./import-storage-images.sh
 ```
 
 等价的 Docker 原生命令：
 
 ```sh
+cd manju_docker
 docker load -i manju-images.tar
+docker load -i storage-images.tar
 ```
 
 可在导入前校验文件完整性：
 
 ```sh
+cd manju_docker
 shasum -a 256 -c SHA256SUMS
 ```
 
 ## 重新导出
 
 ```sh
-./export-images.sh
+cd manju_docker
+# 只重建 MongoDB/MinIO 归档，不改动 PostgreSQL/Neo4j 核心归档。
+./export-storage-images.sh
 ```
+
+仅在确实需要更新 PostgreSQL 或 Neo4j 固定镜像时，才运行
+`./export-images.sh` 重建核心归档。
 
 ## 重要说明
 
-镜像归档只包含镜像，不包含 PostgreSQL 和 Neo4j 的数据库数据。当前数据分别位于 Docker volumes：
+镜像归档只包含镜像，不包含数据库或对象数据。当前数据分别位于 Docker volumes：
 
 - `manju-mvp_postgresql_data`
+- `manju-mvp_mongodb_data`
+- `manju-mvp_minio_data`
 - `manju-mvp_neo4j_data`
 - `manju-mvp_neo4j_logs`
 
-如果目标是把数据库内容也迁移到另一台机器，需要另外备份并恢复这些 volumes。该归档来自 Linux ARM64 镜像；在 Apple Silicon 或其他 ARM64 Docker 主机上可原生运行。
+如果目标是把数据库内容也迁移到另一台机器，需要另外备份并恢复这些 volumes。
+归档来自 Linux ARM64 镜像；在 Apple Silicon 或其他 ARM64 Docker 主机上可原生运行。

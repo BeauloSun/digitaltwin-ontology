@@ -9,12 +9,17 @@ from pathlib import Path
 
 from neo4j.exceptions import DriverError, Neo4jError
 from psycopg import Error as PsycopgError
+from pymongo.errors import PyMongoError
 
+from manju_backend.ports.object_store import ObjectStoreUnavailable
 from manju_database.config import (
     DatabaseConfigError,
+    load_mongodb_settings,
     load_neo4j_settings,
     load_postgresql_settings,
+    load_s3_settings,
 )
+from manju_database.mongodb import MongoRuntime
 from manju_database.neo4j.runtime import Neo4jRuntime
 from manju_database.neo4j.schema import Neo4jSchemaInspection, Neo4jSchemaManager
 from manju_database.postgresql.runtime import PostgresqlRuntime
@@ -22,6 +27,7 @@ from manju_database.postgresql.schema import (
     PostgresqlSchemaInspection,
     PostgresqlSchemaManager,
 )
+from manju_database.s3 import S3Runtime
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -35,10 +41,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error(f"{arguments.command} requires --vector-dimensions")
     if arguments.database == "postgresql" and arguments.command == "rebuild-vector-index":
         parser.error("rebuild-vector-index is available only for neo4j")
+    if arguments.database in {"mongodb", "s3"} and arguments.command != "check":
+        parser.error(f"{arguments.database} currently supports only the check command")
 
     role = arguments.role
     if role is None:
-        role = "connection_graph" if arguments.database == "neo4j" else "resource_registry"
+        role = {
+            "neo4j": "connection_graph",
+            "postgresql": "resource_registry",
+            "mongodb": "document_store",
+            "s3": "object_store",
+        }[arguments.database]
 
     try:
         if arguments.database == "neo4j":
@@ -51,18 +64,26 @@ def main(argv: Sequence[str] | None = None) -> int:
                     index_timeout_seconds=arguments.index_timeout_seconds,
                 )
             )
-        return asyncio.run(
-            _run_postgresql(
-                arguments.config,
-                role=role,
-                command=arguments.command,
+        if arguments.database == "postgresql":
+            return asyncio.run(
+                _run_postgresql(
+                    arguments.config,
+                    role=role,
+                    command=arguments.command,
+                )
             )
-        )
+        if arguments.database == "mongodb":
+            return asyncio.run(_run_mongodb(arguments.config, role=role))
+        return asyncio.run(_run_s3(arguments.config, role=role))
+    except PyMongoError as error:
+        # Driver messages may contain a full URI. Keep credentials out of probes.
+        parser.exit(1, f"{arguments.database} check failed: {type(error).__name__}\n")
     except (
         DatabaseConfigError,
         DriverError,
         Neo4jError,
         PsycopgError,
+        ObjectStoreUnavailable,
         OSError,
         RuntimeError,
         ValueError,
@@ -142,6 +163,26 @@ async def _run_postgresql(
     return 0
 
 
+async def _run_mongodb(config_path: Path, *, role: str) -> int:
+    settings = load_mongodb_settings(config_path, role=role)
+    async with MongoRuntime(settings) as runtime:
+        health = await runtime.health()
+
+    print(f"MongoDB ready: database={health.database}")
+    return 0
+
+
+async def _run_s3(config_path: Path, *, role: str) -> int:
+    settings = load_s3_settings(config_path, role=role)
+    async with S3Runtime(settings) as runtime:
+        health = await runtime.health()
+
+    print(
+        f"S3-compatible object storage ready: endpoint={health.endpoint_url} bucket={health.bucket}"
+    )
+    return 0
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m manju_database")
     parser.add_argument(
@@ -156,7 +197,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--database",
-        choices=("neo4j", "postgresql"),
+        choices=("neo4j", "postgresql", "mongodb", "s3"),
         default="neo4j",
         help="database adapter to check or migrate (default: neo4j)",
     )

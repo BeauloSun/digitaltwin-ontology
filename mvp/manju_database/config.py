@@ -39,6 +39,36 @@ class PostgresqlSettings:
     pool_timeout_seconds: float = 30.0
 
 
+@dataclass(frozen=True, slots=True)
+class MongoSettings:
+    """Immutable settings for one process-wide asynchronous MongoDB client."""
+
+    connection_name: str
+    uri: str = field(repr=False)
+    database: str
+    connect_timeout_seconds: float = 10.0
+    server_selection_timeout_seconds: float = 10.0
+    operation_timeout_seconds: float = 30.0
+    max_pool_size: int = 100
+
+
+@dataclass(frozen=True, slots=True)
+class S3Settings:
+    """Immutable settings for one S3-compatible object-storage connection."""
+
+    connection_name: str
+    endpoint_url: str
+    bucket: str
+    access_key_id: str = field(repr=False)
+    secret_access_key: str = field(repr=False)
+    region: str | None = None
+    session_token: str | None = field(default=None, repr=False)
+    connect_timeout_seconds: float = 10.0
+    read_timeout_seconds: float = 60.0
+    max_pool_size: int = 20
+    max_concurrency: int = 8
+
+
 def load_neo4j_settings(
     config_path: str | Path,
     *,
@@ -156,6 +186,147 @@ def load_postgresql_settings(
     )
 
 
+def load_mongodb_settings(
+    config_path: str | Path,
+    *,
+    role: str = "document_store",
+    environ: Mapping[str, str] | None = None,
+) -> MongoSettings:
+    """Resolve a MongoDB-backed capability without importing or opening a client."""
+
+    environment = os.environ if environ is None else environ
+    document = _load_document(Path(config_path))
+
+    if not isinstance(role, str) or not role.strip():
+        raise DatabaseConfigError("MongoDB role must be a non-empty string")
+    role = role.strip()
+
+    roles = _mapping(document, "roles")
+    connection_name = _non_empty_string(roles, role, "roles")
+    connections = _mapping(document, "connections")
+    connection = _mapping(connections, connection_name, "connections")
+    location = f"connections.{connection_name}"
+
+    adapter = _non_empty_string(connection, "adapter", location)
+    if adapter != "mongodb":
+        raise DatabaseConfigError(f"{role} requires the mongodb adapter, received {adapter!r}")
+
+    return MongoSettings(
+        connection_name=connection_name,
+        uri=_environment_value(connection, "uri_env", location, environment),
+        database=_environment_value(connection, "database_env", location, environment),
+        connect_timeout_seconds=_positive_number(
+            connection,
+            "connect_timeout_seconds",
+            location,
+            default=10.0,
+        ),
+        server_selection_timeout_seconds=_positive_number(
+            connection,
+            "server_selection_timeout_seconds",
+            location,
+            default=10.0,
+        ),
+        operation_timeout_seconds=_positive_number(
+            connection,
+            "operation_timeout_seconds",
+            location,
+            default=30.0,
+        ),
+        max_pool_size=_positive_integer(
+            connection,
+            "max_pool_size",
+            location,
+            default=100,
+        ),
+    )
+
+
+def load_s3_settings(
+    config_path: str | Path,
+    *,
+    role: str = "object_store",
+    environ: Mapping[str, str] | None = None,
+) -> S3Settings:
+    """Resolve an S3-compatible capability without importing or opening a client."""
+
+    environment = os.environ if environ is None else environ
+    document = _load_document(Path(config_path))
+
+    if not isinstance(role, str) or not role.strip():
+        raise DatabaseConfigError("S3 role must be a non-empty string")
+    role = role.strip()
+
+    roles = _mapping(document, "roles")
+    connection_name = _non_empty_string(roles, role, "roles")
+    connections = _mapping(document, "connections")
+    connection = _mapping(connections, connection_name, "connections")
+    location = f"connections.{connection_name}"
+
+    adapter = _non_empty_string(connection, "adapter", location)
+    if adapter != "s3":
+        raise DatabaseConfigError(f"{role} requires the s3 adapter, received {adapter!r}")
+
+    return S3Settings(
+        connection_name=connection_name,
+        endpoint_url=_environment_value(
+            connection,
+            "endpoint_url_env",
+            location,
+            environment,
+        ),
+        bucket=_environment_value(connection, "bucket_env", location, environment),
+        access_key_id=_environment_value(
+            connection,
+            "access_key_id_env",
+            location,
+            environment,
+        ),
+        secret_access_key=_environment_value(
+            connection,
+            "secret_access_key_env",
+            location,
+            environment,
+        ),
+        region=_optional_environment_value(
+            connection,
+            "region_env",
+            location,
+            environment,
+        ),
+        session_token=_optional_environment_value(
+            connection,
+            "session_token_env",
+            location,
+            environment,
+        ),
+        connect_timeout_seconds=_positive_number(
+            connection,
+            "connect_timeout_seconds",
+            location,
+            default=10.0,
+        ),
+        read_timeout_seconds=_positive_number(
+            connection,
+            "read_timeout_seconds",
+            location,
+            default=60.0,
+        ),
+        max_pool_size=_positive_integer(
+            connection,
+            "max_pool_size",
+            location,
+            default=20,
+        ),
+        max_concurrency=_positive_integer(
+            connection,
+            "max_concurrency",
+            location,
+            default=8,
+        ),
+    )
+
+
 def _load_document(path: Path) -> Mapping[str, Any]:
     try:
         with path.open("rb") as config_file:
@@ -200,6 +371,23 @@ def _environment_value(
         raise DatabaseConfigError(
             f"environment variable {variable_name!r}, referenced by {parent}.{key}, is required"
         )
+    return value.strip()
+
+
+def _optional_environment_value(
+    source: Mapping[str, Any],
+    key: str,
+    parent: str,
+    environment: Mapping[str, str],
+) -> str | None:
+    variable_name = source.get(key)
+    if variable_name is None:
+        return None
+    if not isinstance(variable_name, str) or not variable_name.strip():
+        raise DatabaseConfigError(f"{parent}.{key} must be a non-empty string")
+    value = environment.get(variable_name.strip())
+    if value is None or not value.strip():
+        return None
     return value.strip()
 
 

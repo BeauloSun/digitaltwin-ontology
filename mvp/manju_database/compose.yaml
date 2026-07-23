@@ -28,6 +28,84 @@ services:
       start_period: 20s
     stop_grace_period: 30s
 
+  mongodb:
+    image: "${MANJU_MONGODB_IMAGE:-mongo:8.0.26-noble}"
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MANJU_MONGODB_PORT:-27017}:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: "${MANJU_MONGODB_USERNAME:?MANJU_MONGODB_USERNAME is required}"
+      MONGO_INITDB_ROOT_PASSWORD: "${MANJU_MONGODB_PASSWORD:?MANJU_MONGODB_PASSWORD is required}"
+      MONGO_INITDB_DATABASE: "${MANJU_MONGODB_DATABASE:-manju}"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet
+          --host 127.0.0.1
+          --port 27017
+          --username "$$MONGO_INITDB_ROOT_USERNAME"
+          --password "$$MONGO_INITDB_ROOT_PASSWORD"
+          --authenticationDatabase admin
+          --eval "quit(db.adminCommand({ping: 1}).ok ? 0 : 2)"
+          >/dev/null 2>&1
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    stop_grace_period: 30s
+
+  minio:
+    image: "${MANJU_MINIO_IMAGE:-minio/minio:RELEASE.2025-09-07T16-13-09Z-cpuv1}"
+    restart: unless-stopped
+    command:
+      - server
+      - /data
+      - --console-address
+      - ":9001"
+    ports:
+      - "127.0.0.1:${MANJU_MINIO_API_PORT:-9000}:9000"
+      - "127.0.0.1:${MANJU_MINIO_CONSOLE_PORT:-9001}:9001"
+    environment:
+      MINIO_ROOT_USER: "${MANJU_S3_ACCESS_KEY_ID:?MANJU_S3_ACCESS_KEY_ID is required}"
+      MINIO_ROOT_PASSWORD: "${MANJU_S3_SECRET_ACCESS_KEY:?MANJU_S3_SECRET_ACCESS_KEY is required}"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mc alias set health http://127.0.0.1:9000
+          "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" >/dev/null 2>&1 &&
+          mc ready health >/dev/null 2>&1
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    stop_grace_period: 30s
+
+  minio-bucket-init:
+    image: "${MANJU_MINIO_MC_IMAGE:-minio/mc:RELEASE.2025-08-13T08-35-41Z-cpuv1}"
+    profiles: ["tools"]
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: "${MANJU_S3_ACCESS_KEY_ID:?MANJU_S3_ACCESS_KEY_ID is required}"
+      MINIO_ROOT_PASSWORD: "${MANJU_S3_SECRET_ACCESS_KEY:?MANJU_S3_SECRET_ACCESS_KEY is required}"
+      MANJU_S3_BUCKET: "${MANJU_S3_BUCKET:-manju-content}"
+    entrypoint:
+      - /bin/sh
+      - -c
+    command:
+      - >-
+        mc alias set local http://minio:9000
+        "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" >/dev/null;
+        mc mb --ignore-existing "local/$$MANJU_S3_BUCKET"
+
   neo4j:
     image: neo4j:2026.06.0
     restart: unless-stopped
@@ -59,5 +137,7 @@ services:
 
 volumes:
   postgresql_data:
+  mongodb_data:
+  minio_data:
   neo4j_data:
   neo4j_logs:

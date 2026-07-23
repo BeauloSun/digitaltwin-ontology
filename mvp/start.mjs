@@ -4,8 +4,9 @@
    Usage (from anywhere):
      node mvp/start.mjs            frontend (:5173) + mock backend (:4000) — the working demo
      node mvp/start.mjs --real     the above PLUS the real backend stack:
-                                   Docker PostgreSQL + Neo4j, schema migrations,
-                                   FastAPI on :8000 and Resource/Connection projection workers
+                                   Docker PostgreSQL + MongoDB + MinIO + Neo4j,
+                                   schema migrations and storage checks,
+                                   FastAPI on :8000 and the projection workers
      node mvp/start.mjs --down     stop the Docker database containers (data volumes are kept)
 
    Requirements: Node 18+ and npm. For --real: Docker (running) and uv (https://docs.astral.sh/uv/).
@@ -19,9 +20,9 @@
    "Psycopg cannot use the 'ProactorEventLoop'". */
 
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import net from 'node:net';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
@@ -31,7 +32,98 @@ const MOCK_DIR = join(MVP_DIR, 'mock_backend');
 const DB_DIR = join(MVP_DIR, 'manju_database');
 const COMPOSE_FILE = join(DB_DIR, 'compose.yaml');
 const DB_CONFIG = join(DB_DIR, 'config.local.toml');
+const DB_ENV = join(DB_DIR, '.env');
 const IS_WIN = process.platform === 'win32';
+
+export function loadLocalEnvironment(path) {
+  if (!existsSync(path)) return;
+  const lines = readFileSync(path, 'utf8').split(/\r?\n/);
+  for (const [index, line] of lines.entries()) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const separator = line.indexOf('=');
+    const key = line.slice(0, separator).trim();
+    if (separator < 1 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
+      throw new Error(`invalid environment assignment in ${path} at line ${index + 1}`);
+    }
+    if (process.env[key] !== undefined) continue;
+    const raw = line.slice(separator + 1).trim();
+    process.env[key] = parseEnvironmentValue(raw, path, index + 1);
+  }
+}
+
+export function parseEnvironmentValue(raw, path, lineNumber) {
+  if (!raw) return '';
+  const quote = raw[0];
+  if (quote !== "'" && quote !== '"') return parseUnquotedEnvironmentValue(raw);
+
+  const parsed = parseQuotedEnvironmentValue(raw, quote);
+  if (parsed === null) {
+    throw new Error(`unterminated environment value in ${path} at line ${lineNumber}`);
+  }
+  const remainder = raw.slice(parsed.endIndex + 1).trim();
+  if (remainder && !remainder.startsWith('#')) {
+    throw new Error(`invalid quoted environment value in ${path} at line ${lineNumber}`);
+  }
+  return parsed.value;
+}
+
+function parseUnquotedEnvironmentValue(raw) {
+  for (let index = 0; index < raw.length; index += 1) {
+    if (raw[index] === '#' && index > 0 && /\s/.test(raw[index - 1])) {
+      return raw.slice(0, index).trimEnd();
+    }
+  }
+  return raw.trimEnd();
+}
+
+function parseQuotedEnvironmentValue(raw, quote) {
+  let value = '';
+  for (let index = 1; index < raw.length; index += 1) {
+    const character = raw[index];
+    if (character === quote) return { value, endIndex: index };
+    if (character !== '\\') {
+      value += character;
+      continue;
+    }
+
+    const next = raw[index + 1];
+    if (next === undefined) {
+      value += character;
+      continue;
+    }
+    if (quote === "'") {
+      if (next === "'") {
+        value += next;
+        index += 1;
+      } else {
+        // Compose treats single-quoted values literally. In particular, `\\`
+        // remains two backslashes instead of being folded to one.
+        value += character;
+      }
+      continue;
+    }
+
+    const escaped = {
+      '"': '"',
+      '\\': '\\',
+      n: '\n',
+      r: '\r',
+      t: '\t',
+    }[next];
+    if (escaped === undefined) {
+      value += character + next;
+    } else {
+      value += escaped;
+    }
+    index += 1;
+  }
+  return null;
+}
+
+// Parent-process values take precedence, while the ignored local file makes the
+// documented one-shot launcher use the same credentials as manual uv/Compose commands.
+loadLocalEnvironment(DB_ENV);
 
 const MOCK_PORT = 4000;   // fixed: frontend/vite.config.ts proxies /api -> :4000
 const FRONTEND_PORT = 5173;
@@ -42,6 +134,14 @@ const API_PORT = Number(process.env.MANJU_API_PORT || 8000);
 const PG_USER = process.env.MANJU_POSTGRES_USERNAME || 'manju';
 const PG_PASSWORD = process.env.MANJU_POSTGRES_PASSWORD || 'manju-dev-password';
 const PG_DATABASE = process.env.MANJU_POSTGRES_DATABASE || 'manju';
+const MONGODB_USER = process.env.MANJU_MONGODB_USERNAME || 'manju';
+const MONGODB_PASSWORD = process.env.MANJU_MONGODB_PASSWORD || 'manju-dev-password';
+const MONGODB_DATABASE = process.env.MANJU_MONGODB_DATABASE || 'manju';
+const S3_ACCESS_KEY_ID = process.env.MANJU_S3_ACCESS_KEY_ID || 'manju-local';
+const S3_SECRET_ACCESS_KEY =
+  process.env.MANJU_S3_SECRET_ACCESS_KEY || 'manju-dev-object-password';
+const S3_BUCKET = process.env.MANJU_S3_BUCKET || 'manju-content';
+const S3_REGION = process.env.MANJU_S3_REGION || 'us-east-1';
 const NEO4J_USER = process.env.MANJU_NEO4J_USERNAME || 'neo4j';
 const NEO4J_PASSWORD = process.env.MANJU_NEO4J_PASSWORD || 'manju-dev-password';
 const NEO4J_DATABASE = process.env.MANJU_NEO4J_DATABASE || 'neo4j';
@@ -204,26 +304,46 @@ async function resolveDatabasePorts() {
   // otherwise pick free host ports (5432 is often taken by a native PostgreSQL).
   const pg = containerMappedPort('manju-mvp-postgresql-1', 5432) ??
     await firstFreePort([5432, 5433, 5434, 5435], 'postgresql');
+  const mongodb = containerMappedPort('manju-mvp-mongodb-1', 27017) ??
+    await firstFreePort([27017, 27018, 27019, 27020], 'mongodb');
+  const minioApi = containerMappedPort('manju-mvp-minio-1', 9000) ??
+    await firstFreePort([9000, 9010, 9020, 9030], 'minio api');
+  const minioConsole = containerMappedPort('manju-mvp-minio-1', 9001) ??
+    await firstFreePort([9001, 9011, 9021, 9031], 'minio console');
   const bolt = containerMappedPort('manju-mvp-neo4j-1', 7687) ??
     await firstFreePort([7687, 7688, 7689], 'neo4j bolt');
   const http = containerMappedPort('manju-mvp-neo4j-1', 7474) ??
     await firstFreePort([7474, 7475, 7476], 'neo4j http');
-  return { pg, bolt, http };
+  return { pg, mongodb, minioApi, minioConsole, bolt, http };
 }
 
 function composeEnv(ports) {
   return {
     ...process.env,
     MANJU_POSTGRES_PORT: String(ports.pg),
+    MANJU_MONGODB_PORT: String(ports.mongodb),
+    MANJU_MINIO_API_PORT: String(ports.minioApi),
+    MANJU_MINIO_CONSOLE_PORT: String(ports.minioConsole),
     MANJU_NEO4J_BOLT_PORT: String(ports.bolt),
     MANJU_NEO4J_HTTP_PORT: String(ports.http),
     MANJU_POSTGRES_DATABASE: PG_DATABASE,
     MANJU_POSTGRES_USERNAME: PG_USER,
     MANJU_POSTGRES_PASSWORD: PG_PASSWORD,
+    MANJU_MONGODB_DATABASE: MONGODB_DATABASE,
+    MANJU_MONGODB_USERNAME: MONGODB_USER,
+    MANJU_MONGODB_PASSWORD: MONGODB_PASSWORD,
+    MANJU_S3_BUCKET: S3_BUCKET,
+    MANJU_S3_REGION: S3_REGION,
+    MANJU_S3_ACCESS_KEY_ID: S3_ACCESS_KEY_ID,
+    MANJU_S3_SECRET_ACCESS_KEY: S3_SECRET_ACCESS_KEY,
     MANJU_NEO4J_USERNAME: NEO4J_USER,
     MANJU_NEO4J_PASSWORD: NEO4J_PASSWORD,
   };
 }
+
+const uriComponent = (value) => encodeURIComponent(value)
+  .replace(/[!'()*]/g, (character) =>
+    `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
 
 function backendEnv(ports) {
   return {
@@ -231,6 +351,15 @@ function backendEnv(ports) {
     MANJU_DATABASE_CONFIG: DB_CONFIG,
     MANJU_POSTGRES_DSN:
       `postgresql://${PG_USER}:${PG_PASSWORD}@127.0.0.1:${ports.pg}/${PG_DATABASE}`,
+    MANJU_MONGODB_URI:
+      `mongodb://${uriComponent(MONGODB_USER)}:${uriComponent(MONGODB_PASSWORD)}` +
+      `@127.0.0.1:${ports.mongodb}/${uriComponent(MONGODB_DATABASE)}?authSource=admin`,
+    MANJU_MONGODB_DATABASE: MONGODB_DATABASE,
+    MANJU_S3_ENDPOINT_URL: `http://127.0.0.1:${ports.minioApi}`,
+    MANJU_S3_BUCKET: S3_BUCKET,
+    MANJU_S3_REGION: S3_REGION,
+    MANJU_S3_ACCESS_KEY_ID: S3_ACCESS_KEY_ID,
+    MANJU_S3_SECRET_ACCESS_KEY: S3_SECRET_ACCESS_KEY,
     MANJU_NEO4J_URI: `bolt://127.0.0.1:${ports.bolt}`,
     MANJU_NEO4J_DATABASE: NEO4J_DATABASE,
     MANJU_NEO4J_USERNAME: NEO4J_USER,
@@ -251,6 +380,11 @@ const migratePy = (database, extra = []) =>
   'from manju_database.__main__ import main\n' +
   `sys.exit(main(['migrate', '--database', '${database}', '--config', r'${DB_CONFIG}'` +
   extra.map((a) => `, '${a}'`).join('') + ']))\n';
+
+const checkPy = (database) =>
+  SELECTOR_LOOP_SHIM +
+  'from manju_database.__main__ import main\n' +
+  `sys.exit(main(['check', '--database', '${database}', '--config', r'${DB_CONFIG}']))\n`;
 
 const workerPy = (module) =>
   SELECTOR_LOOP_SHIM +
@@ -317,12 +451,27 @@ async function startRealBackend() {
   }
 
   const ports = await resolveDatabasePorts();
-  log('docker', `postgresql -> 127.0.0.1:${ports.pg}, neo4j -> bolt :${ports.bolt} / browser :${ports.http}`);
+  log(
+    'docker',
+    `postgresql :${ports.pg}, mongodb :${ports.mongodb}, ` +
+    `minio api :${ports.minioApi} / console :${ports.minioConsole}, ` +
+    `neo4j bolt :${ports.bolt} / browser :${ports.http}`,
+  );
   await run('docker', 'docker', ['compose', '-f', COMPOSE_FILE, 'up', '-d', '--wait'],
     { cwd: DB_DIR, env: composeEnv(ports) });
+  await run(
+    'docker',
+    'docker',
+    ['compose', '-f', COMPOSE_FILE, 'run', '--rm', 'minio-bucket-init'],
+    { cwd: DB_DIR, env: composeEnv(ports) },
+  );
 
   const env = backendEnv(ports);
   const uvRun = ['run', '--project', MVP_DIR, 'python', '-c'];
+  log('setup', 'checking MongoDB document storage…');
+  await run('setup', 'uv', [...uvRun, checkPy('mongodb')], { cwd: MVP_DIR, env });
+  log('setup', 'checking MinIO/S3 object storage and bucket…');
+  await run('setup', 'uv', [...uvRun, checkPy('s3')], { cwd: MVP_DIR, env });
   log('setup', 'migrating PostgreSQL schema…');
   await run('setup', 'uv', [...uvRun, migratePy('postgresql')], { cwd: MVP_DIR, env });
   log('setup', `migrating Neo4j schema (vector dimensions: ${VECTOR_DIMENSIONS})…`);
@@ -369,7 +518,7 @@ async function main() {
   if (args.has('--help') || args.has('-h')) {
     console.log('node start.mjs [--real | --down]\n' +
       '  (no flag)  frontend :5173 + mock backend :4000\n' +
-      '  --real     also start Docker databases, run migrations, real API :8000 + projection workers\n' +
+      '  --real     start Docker storage, migrations/checks, real API :8000 + projection workers\n' +
       '  --down     stop the Docker database containers');
     return;
   }
@@ -389,6 +538,9 @@ async function main() {
     console.log(`  Real API       http://127.0.0.1:${API_PORT}/docs`);
     console.log(`  Neo4j browser  http://localhost:${ports.http}  (user: ${NEO4J_USER})`);
     console.log(`  PostgreSQL     127.0.0.1:${ports.pg}  (db: ${PG_DATABASE}, user: ${PG_USER})`);
+    console.log(`  MongoDB        127.0.0.1:${ports.mongodb}  (db: ${MONGODB_DATABASE})`);
+    console.log(`  MinIO API      http://127.0.0.1:${ports.minioApi}  (bucket: ${S3_BUCKET})`);
+    console.log(`  MinIO console  http://127.0.0.1:${ports.minioConsole}`);
   }
   console.log('──────────────────────────────────────────────');
   if (children.length === 0) {
@@ -398,8 +550,11 @@ async function main() {
   console.log('Ctrl+C stops the dev processes (database containers stay up; --down stops them).\n');
 }
 
-main().catch((error) => {
-  console.error(`\nstart.mjs failed: ${error.message}`);
-  shutdown(1);
-  setTimeout(() => process.exit(1), 600);
-});
+const invokedPath = process.argv[1] ? resolve(process.argv[1]) : null;
+if (invokedPath === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(`\nstart.mjs failed: ${error.message}`);
+    shutdown(1);
+    setTimeout(() => process.exit(1), 600);
+  });
+}
