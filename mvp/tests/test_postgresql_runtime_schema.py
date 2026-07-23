@@ -267,8 +267,8 @@ def test_schema_migration_is_atomic_and_uses_only_concrete_resource_types() -> N
     inspection = asyncio.run(manager.migrate())
 
     assert inspection.ready
-    assert inspection.schema_version == 3
-    assert runtime.transaction.schema_version == 3
+    assert inspection.schema_version == 4
+    assert runtime.transaction.schema_version == 4
     ddl = "\n".join(runtime.transaction.statements)
     assert "CREATE SCHEMA IF NOT EXISTS topic_data" in ddl
     assert "CREATE TABLE IF NOT EXISTS topic_data." not in ddl
@@ -286,6 +286,49 @@ def test_schema_migration_is_atomic_and_uses_only_concrete_resource_types() -> N
     assert "CREATE UNIQUE INDEX IF NOT EXISTS connection_types_normalized_name_unique" in ddl
     assert "btrim(regexp_replace(name, '[[:space:]]+', ' ', 'g'))" in ddl
     assert "WHERE resource_type = 'connection_type'" in ddl
+
+
+def test_schema_v4_adds_authoritative_connections_and_projection_outbox() -> None:
+    runtime = _SchemaRuntime(schema_version=3)
+    manager = PostgresqlSchemaManager(runtime)  # type: ignore[arg-type]
+
+    inspection = asyncio.run(manager.migrate())
+
+    assert inspection.ready
+    connection_ddl = next(
+        statement
+        for statement in runtime.transaction.statements
+        if "CREATE TABLE IF NOT EXISTS manju.connections" in statement
+    )
+    assert "PRIMARY KEY (" in connection_ddl
+    assert "source_resource_id" in connection_ddl
+    assert "connection_type_resource_id" in connection_ddl
+    assert "target_resource_id" in connection_ddl
+    assert connection_ddl.count("ON DELETE RESTRICT") == 3
+    assert "state IN ('active', 'deleted')" in connection_ddl
+    assert "authority_revision bigint NOT NULL CHECK (authority_revision > 0)" in connection_ddl
+    assert "jsonb_typeof(provenance_refs) = 'array'" in connection_ddl
+
+    outbox_ddl = next(
+        statement
+        for statement in runtime.transaction.statements
+        if "CREATE TABLE IF NOT EXISTS manju.connection_projection_outbox" in statement
+    )
+    assert "claim_token text" in outbox_ddl
+    assert "lease_expires_at timestamptz" in outbox_ddl
+    assert "REFERENCES manju.connections" in outbox_ddl
+    assert "ON DELETE RESTRICT" in outbox_ddl
+
+    unique_index = next(
+        statement
+        for statement in runtime.transaction.statements
+        if "connection_projection_outbox_revision_unique" in statement
+    )
+    assert (
+        "source_resource_id, connection_type_resource_id, "
+        "target_resource_id, authority_revision"
+    ) in unique_index
+    assert runtime.transaction.schema_version == 4
 
 
 def test_schema_v3_seeds_system_hierarchy_connection_types_and_backfills_v1() -> None:
@@ -369,7 +412,7 @@ def test_schema_v3_seeds_system_hierarchy_connection_types_and_backfills_v1() ->
         for query, parameters in runtime.transaction.calls
         if "UPDATE manju.schema_versions" in query
     ]
-    assert version_updates == [{"component": "core", "version": 3}]
+    assert version_updates == [{"component": "core", "version": 4}]
 
 
 def test_schema_v3_rerun_does_not_repeat_hierarchy_backfill() -> None:
@@ -380,7 +423,7 @@ def test_schema_v3_rerun_does_not_repeat_hierarchy_backfill() -> None:
     first_run_statement_count = len(runtime.transaction.statements)
     asyncio.run(manager.migrate())
 
-    assert runtime.transaction.schema_version == 3
+    assert runtime.transaction.schema_version == 4
     assert (
         sum(
             "schema_v2_hierarchy_backfill" in statement
@@ -398,13 +441,13 @@ def test_schema_v3_rerun_does_not_repeat_hierarchy_backfill() -> None:
 
 
 def test_schema_migration_rejects_a_database_newer_than_this_build() -> None:
-    runtime = _SchemaRuntime(schema_version=4)
+    runtime = _SchemaRuntime(schema_version=5)
     manager = PostgresqlSchemaManager(runtime)  # type: ignore[arg-type]
 
-    with pytest.raises(PostgresqlSchemaError, match=r"4 > 3"):
+    with pytest.raises(PostgresqlSchemaError, match=r"5 > 4"):
         asyncio.run(manager.migrate())
 
-    assert runtime.transaction.schema_version == 4
+    assert runtime.transaction.schema_version == 5
     assert all(
         "schema_v2_hierarchy_backfill" not in statement
         for statement in runtime.transaction.statements

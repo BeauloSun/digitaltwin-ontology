@@ -1,5 +1,7 @@
 """PostgreSQL adapters; psycopg and SQL stay inside this package."""
 
+from .connection_commands import PostgresqlConnectionCommands
+from .connection_projection_feed import PostgresqlConnectionProjectionChangeFeed
 from .definition_model import PostgresqlDefinitionCatalog, PostgresqlDefinitionCommands
 from .domain_model import PostgresqlDomainCatalog, PostgresqlDomainCommands
 from .resource_change_feed import PostgresqlResourceChangeFeed
@@ -21,6 +23,8 @@ __all__ = [
     "CORE_SCHEMA",
     "SCHEMA_VERSION",
     "TOPIC_DATA_SCHEMA",
+    "PostgresqlConnectionCommands",
+    "PostgresqlConnectionProjectionChangeFeed",
     "PostgresqlDefinitionCatalog",
     "PostgresqlDefinitionCommands",
     "PostgresqlDomainCatalog",

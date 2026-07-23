@@ -348,7 +348,7 @@ class ModelingService:
         self,
         request: CreateConnectionInput,
     ) -> CreateConnectionResult:
-        """Validate semantics in PostgreSQL, then write the authoritative graph edge."""
+        """Validate semantics, then commit the authoritative PostgreSQL edge row."""
 
         _reject_system_connection_type(request.connection_type_resource_id)
         commands = self._require_connection_commands()
@@ -370,7 +370,7 @@ class ModelingService:
         self,
         request: RemoveConnectionInput,
     ) -> RemoveConnectionResult:
-        """Remove a canonical structural identity after authoritative validation."""
+        """Tombstone a canonical structural identity after authoritative validation."""
 
         _reject_system_connection_type(request.connection_type_resource_id)
         commands = self._require_connection_commands()

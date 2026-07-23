@@ -1,4 +1,4 @@
-"""Fixed MVP command contract for authoritative Domain Connections."""
+"""Fixed command contract for PostgreSQL-authoritative Domain Connections."""
 
 from __future__ import annotations
 
@@ -161,7 +161,7 @@ class ConnectionReplaceOutcome:
 
 
 class ConnectionCommands(Protocol):
-    """Persist validated Connections without exposing general graph CRUD."""
+    """Persist validated Connection facts without exposing general graph CRUD."""
 
     async def ensure_connections(
         self,

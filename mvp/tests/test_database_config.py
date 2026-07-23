@@ -72,6 +72,8 @@ def test_missing_secret_fails_before_driver_startup() -> None:
         "structured_entity_query",
         "view_bindings",
         "resource_change_feed",
+        "connection_store",
+        "connection_change_feed",
     ],
 )
 def test_loads_postgresql_roles_from_environment(role: str) -> None:

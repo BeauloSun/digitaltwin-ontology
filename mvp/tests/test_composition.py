@@ -28,6 +28,8 @@ _POSTGRESQL_ROLES = (
     "structured_entity_query",
     "view_bindings",
     "resource_change_feed",
+    "connection_store",
+    "connection_change_feed",
 )
 
 
@@ -223,6 +225,7 @@ def test_one_runtime_is_shared_and_closed_after_services(
             assert services._domain_catalog._runtime is runtimes[0]  # noqa: SLF001
             assert services._structured_entity_query._runtime is runtimes[0]  # noqa: SLF001
             assert services._view_binding_catalog._runtime is runtimes[0]  # noqa: SLF001
+            assert services.modeling._connection_commands._runtime is runtimes[0]  # noqa: SLF001
             events.append("yield")
 
     asyncio.run(exercise())
@@ -325,7 +328,7 @@ def test_search_composition_opens_and_verifies_neo4j_after_postgresql(
             assert services._connection_graph._runtime is neo4j_runtimes[0]  # noqa: SLF001
             assert (
                 services.modeling._connection_commands._runtime  # noqa: SLF001
-                is neo4j_runtimes[0]
+                is postgresql_runtimes[0]
             )
             events.append("yield")
 

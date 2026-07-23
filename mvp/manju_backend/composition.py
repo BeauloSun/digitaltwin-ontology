@@ -33,13 +33,13 @@ from manju_database.config import (
     load_postgresql_settings,
 )
 from manju_database.neo4j import (
-    Neo4jConnectionCommands,
     Neo4jConnectionGraph,
     Neo4jResourceSearch,
     Neo4jRuntime,
     Neo4jSchemaManager,
 )
 from manju_database.postgresql import (
+    PostgresqlConnectionCommands,
     PostgresqlDefinitionCatalog,
     PostgresqlDefinitionCommands,
     PostgresqlDomainCatalog,
@@ -68,6 +68,8 @@ _AUTHORITATIVE_POSTGRESQL_ROLES = (
     "structured_entity_query",
     "view_bindings",
     "resource_change_feed",
+    "connection_store",
+    "connection_change_feed",
 )
 
 
@@ -182,7 +184,11 @@ async def open_application_services(
         resource_search = None
         embedding_provider = None
         connection_graph = None
-        connection_commands = None
+        # Connection facts commit inside the same PostgreSQL authority boundary as
+        # their endpoint Resources and ConnectionType definitions. Neo4j is opened
+        # only for graph/search reads; a separate outbox worker projects the
+        # committed rows into native Relationships.
+        connection_commands = PostgresqlConnectionCommands(runtime)
         if settings.neo4j is not None:
             neo4j_runtime = neo4j_runtime_factory(settings.neo4j)
             await stack.enter_async_context(neo4j_runtime)
@@ -193,7 +199,6 @@ async def open_application_services(
             ).verify()
             resource_search = Neo4jResourceSearch(neo4j_runtime)
             connection_graph = Neo4jConnectionGraph(neo4j_runtime)
-            connection_commands = Neo4jConnectionCommands(neo4j_runtime)
             if settings.embedding is not None:
                 raw_embedding_provider = embedding_provider_factory(settings.embedding)
                 await stack.enter_async_context(raw_embedding_provider)

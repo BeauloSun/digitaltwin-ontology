@@ -11,6 +11,8 @@ property_store = "platform_postgres"
 structured_entity_query = "platform_postgres"
 view_bindings = "platform_postgres"
 resource_change_feed = "platform_postgres"
+connection_store = "platform_postgres"
+connection_change_feed = "platform_postgres"
 resource_search = "graph_primary"
 connection_graph = "graph_primary"
 

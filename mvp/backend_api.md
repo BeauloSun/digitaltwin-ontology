@@ -62,13 +62,18 @@ URL-segment-safe ASCII value of 1–128 characters beginning with a letter or di
 ### Authority and projection lag
 
 PostgreSQL is authoritative for Resources, Domain metadata, Definitions, structured Properties,
-and View Bindings. Neo4j is authoritative for current Connections and holds rebuildable Resource
-Search projections.
+View Bindings, and current business Connections. Neo4j holds rebuildable Resource Search and
+native Connection Graph projections.
 
-A successful authoritative write may be visible through exact Resource reads before lexical or
-semantic search projection catches up. `DomainGraphResponse.pending_projection` reports stale or
-missing graph projection for its root. The frontend should render authoritative content and may
-show a non-blocking “view still refreshing” state; it should not report the Resource as missing.
+A successful authoritative Resource or Connection write may be visible in PostgreSQL before its
+Neo4j projection catches up. Connection commands report the committed PostgreSQL outcome; a graph
+read immediately afterward may briefly omit the new Relationship or retain a deleted one.
+An internal projection fence rejects any worker result older than the highest applied
+`authority_revision`, including after Relationship deletion.
+`DomainGraphResponse.pending_projection` currently reports stale or missing Resource projection
+for its root, not per-Connection outbox status. The frontend should render authoritative content,
+optimistically reflect a successful Connection command when appropriate, and may show a
+non-blocking “view still refreshing” state.
 
 ### Optimistic versions
 
@@ -107,7 +112,7 @@ Common statuses are `404 resource_not_found`, `409 resource_already_exists` or
 | `GET /api/v1/resources` | List Resources; repeat `resource_type` to filter multiple types. |
 | `GET /api/v1/resources/{resource_id}` | Read current authoritative shared metadata. |
 | `GET /api/v1/search/resources` | Find Resource addresses by `q`, optional types and optional Domain scope. |
-| `GET /api/v1/domains/{root_id}/graph` | Read a bounded authoritative one-hop Connection graph. |
+| `GET /api/v1/domains/{root_id}/graph` | Read a bounded one-hop native Connection graph projection with authoritative Resource hydration. |
 | `GET /api/v1/definitions/{resource_id}` | Read current or explicit immutable Definition version. |
 | `GET /api/v1/topics/{resource_id}` | Read Topic metadata and its TopicTemplate reference. |
 | `GET /api/v1/topics/{topic_id}/entities` | List the Topic's Entities and sparse Properties. |
@@ -183,7 +188,8 @@ validated on every write. A Connection request contains only its two endpoint ID
 `connection_type_resource_id`; it cannot supply or override the Type structure inline.
 For removal and replacement, send the exact key returned by the graph. Connections contain no
 business Property values. The response status communicates idempotent outcomes such as
-`already_exists`, `not_found`, or `unchanged`.
+`already_exists`, `not_found`, or `unchanged`. These statuses describe the committed PostgreSQL
+authority; Neo4j Relationship visibility is asynchronous.
 
 ### View resolution
 
@@ -217,10 +223,10 @@ Property fields. A View affects presentation only and grants no permissions.
 
 ## 7. Local Runtime
 
-The API process, PostgreSQL-to-Neo4j mechanical projector, PostgreSQL, and Neo4j are required for
-the implemented frontend workflows. The semantic projector is required only when all Embedding
-settings are configured. Without it, Resource Finder remains operational in exact/lexical mode and
-returns an explicit semantic degradation reason.
+The API process, PostgreSQL-to-Neo4j Resource and Connection projection workers, PostgreSQL,
+and Neo4j are required for the implemented frontend workflows. The semantic projector is required
+only when all Embedding settings are configured. Without it, Resource Finder remains operational
+in exact/lexical mode and returns an explicit semantic degradation reason.
 
 The backend currently binds to loopback and must not be exposed to another host until authorization
 is implemented.

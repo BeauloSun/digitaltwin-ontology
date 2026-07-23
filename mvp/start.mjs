@@ -5,7 +5,7 @@
      node mvp/start.mjs            frontend (:5173) + mock backend (:4000) — the working demo
      node mvp/start.mjs --real     the above PLUS the real backend stack:
                                    Docker PostgreSQL + Neo4j, schema migrations,
-                                   FastAPI on :8000 and the resource projection worker
+                                   FastAPI on :8000 and Resource/Connection projection workers
      node mvp/start.mjs --down     stop the Docker database containers (data volumes are kept)
 
    Requirements: Node 18+ and npm. For --real: Docker (running) and uv (https://docs.astral.sh/uv/).
@@ -50,7 +50,16 @@ const VECTOR_DIMENSIONS =
   process.env.MANJU_EMBEDDING_DIMENSIONS ||
   '3';
 
-const COLORS = { mock: 36, frontend: 35, api: 32, worker: 33, 'semantic-worker': 94, docker: 34, setup: 90 };
+const COLORS = {
+  mock: 36,
+  frontend: 35,
+  api: 32,
+  worker: 33,
+  'connection-worker': 93,
+  'semantic-worker': 94,
+  docker: 34,
+  setup: 90,
+};
 const children = [];
 let shuttingDown = false;
 
@@ -335,6 +344,9 @@ async function startRealBackend() {
 
   supervise('worker', 'uv', [...uvRun, workerPy('resource_projection_cli')], { cwd: MVP_DIR, env });
   log('worker', 'resource projection worker polling');
+  supervise('connection-worker', 'uv',
+    [...uvRun, workerPy('connection_projection_cli')], { cwd: MVP_DIR, env });
+  log('connection-worker', 'connection projection worker polling');
   if (process.env.MANJU_EMBEDDING_ENDPOINT) {
     supervise('semantic-worker', 'uv', [...uvRun, workerPy('semantic_projection_cli')], { cwd: MVP_DIR, env });
     log('semantic-worker', 'semantic projection worker polling (embedding endpoint configured)');
@@ -357,7 +369,7 @@ async function main() {
   if (args.has('--help') || args.has('-h')) {
     console.log('node start.mjs [--real | --down]\n' +
       '  (no flag)  frontend :5173 + mock backend :4000\n' +
-      '  --real     also start Docker databases, run migrations, real API :8000 + projection worker\n' +
+      '  --real     also start Docker databases, run migrations, real API :8000 + projection workers\n' +
       '  --down     stop the Docker database containers');
     return;
   }

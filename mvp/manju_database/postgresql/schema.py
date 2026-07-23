@@ -1,4 +1,4 @@
-"""Explicit PostgreSQL schema v3 for authoritative Manju control data."""
+"""Explicit PostgreSQL schema v4 for authoritative Manju control data."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from manju_backend.ports import (
 )
 from manju_database.postgresql.runtime import PostgresqlRuntime, PostgresqlTransaction
 
-SCHEMA_VERSION: Final = 3
+SCHEMA_VERSION: Final = 4
 CORE_SCHEMA: Final = "manju"
 TOPIC_DATA_SCHEMA: Final = "topic_data"
 _SCHEMA_COMPONENT: Final = "core"
@@ -68,6 +68,18 @@ _EXPECTED_TABLE_COLUMNS: Final[dict[str, frozenset[str]]] = {
             "updated_at",
         }
     ),
+    "connections": frozenset(
+        {
+            "source_resource_id",
+            "connection_type_resource_id",
+            "target_resource_id",
+            "state",
+            "authority_revision",
+            "provenance_refs",
+            "created_at",
+            "updated_at",
+        }
+    ),
     "resource_projection_outbox": frozenset(
         {
             "outbox_id",
@@ -75,6 +87,23 @@ _EXPECTED_TABLE_COLUMNS: Final[dict[str, frozenset[str]]] = {
             "source_version",
             "event_type",
             "payload",
+            "available_at",
+            "claimed_at",
+            "claim_token",
+            "lease_expires_at",
+            "attempts",
+            "completed_at",
+            "last_error",
+            "created_at",
+        }
+    ),
+    "connection_projection_outbox": frozenset(
+        {
+            "outbox_id",
+            "source_resource_id",
+            "connection_type_resource_id",
+            "target_resource_id",
+            "authority_revision",
             "available_at",
             "claimed_at",
             "claim_token",
@@ -98,8 +127,12 @@ _EXPECTED_INDEXES: Final = frozenset(
         "topics_template_idx",
         "entities_owning_topic_idx",
         "view_bindings_view_idx",
+        "connections_active_source_idx",
+        "connections_active_target_idx",
         "resource_projection_outbox_event_unique",
         "resource_projection_outbox_pending_idx",
+        "connection_projection_outbox_revision_unique",
+        "connection_projection_outbox_pending_idx",
     }
 )
 
@@ -110,6 +143,9 @@ _EXPECTED_CONSTRAINTS: Final = frozenset(
         "entities_resource_id_fkey",
         "topic_storage_bindings_storage_kind_check",
         "view_bindings_distinct_resources",
+        "connections_state_check",
+        "connections_provenance_refs_array",
+        "connection_projection_outbox_connection_fk",
     }
 )
 
@@ -338,6 +374,29 @@ _CREATE_STATEMENTS: Final[tuple[str, ...]] = (
     )
     """,
     f"""
+    CREATE TABLE IF NOT EXISTS {CORE_SCHEMA}.connections (
+        source_resource_id text NOT NULL
+            REFERENCES {CORE_SCHEMA}.resources(resource_id) ON DELETE RESTRICT,
+        connection_type_resource_id text NOT NULL
+            REFERENCES {CORE_SCHEMA}.resources(resource_id) ON DELETE RESTRICT,
+        target_resource_id text NOT NULL
+            REFERENCES {CORE_SCHEMA}.resources(resource_id) ON DELETE RESTRICT,
+        state text NOT NULL,
+        authority_revision bigint NOT NULL CHECK (authority_revision > 0),
+        provenance_refs jsonb NOT NULL DEFAULT '[]'::jsonb,
+        created_at timestamptz NOT NULL DEFAULT statement_timestamp(),
+        updated_at timestamptz NOT NULL DEFAULT statement_timestamp(),
+        PRIMARY KEY (
+            source_resource_id,
+            connection_type_resource_id,
+            target_resource_id
+        ),
+        CONSTRAINT connections_state_check CHECK (state IN ('active', 'deleted')),
+        CONSTRAINT connections_provenance_refs_array
+            CHECK (jsonb_typeof(provenance_refs) = 'array')
+    )
+    """,
+    f"""
     CREATE TABLE IF NOT EXISTS {CORE_SCHEMA}.resource_projection_outbox (
         outbox_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         resource_id text NOT NULL
@@ -354,6 +413,39 @@ _CREATE_STATEMENTS: Final[tuple[str, ...]] = (
         completed_at timestamptz,
         last_error text,
         created_at timestamptz NOT NULL DEFAULT statement_timestamp(),
+        CHECK (
+            (claimed_at IS NULL) = (claim_token IS NULL)
+            AND (claimed_at IS NULL) = (lease_expires_at IS NULL)
+        )
+    )
+    """,
+    f"""
+    CREATE TABLE IF NOT EXISTS {CORE_SCHEMA}.connection_projection_outbox (
+        outbox_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        source_resource_id text NOT NULL,
+        connection_type_resource_id text NOT NULL,
+        target_resource_id text NOT NULL,
+        authority_revision bigint NOT NULL CHECK (authority_revision > 0),
+        available_at timestamptz NOT NULL DEFAULT statement_timestamp(),
+        claimed_at timestamptz,
+        claim_token text,
+        lease_expires_at timestamptz,
+        attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+        completed_at timestamptz,
+        last_error text,
+        created_at timestamptz NOT NULL DEFAULT statement_timestamp(),
+        CONSTRAINT connection_projection_outbox_connection_fk
+            FOREIGN KEY (
+                source_resource_id,
+                connection_type_resource_id,
+                target_resource_id
+            )
+            REFERENCES {CORE_SCHEMA}.connections (
+                source_resource_id,
+                connection_type_resource_id,
+                target_resource_id
+            )
+            ON DELETE RESTRICT,
         CHECK (
             (claimed_at IS NULL) = (claim_token IS NULL)
             AND (claimed_at IS NULL) = (lease_expires_at IS NULL)
@@ -382,11 +474,27 @@ _CREATE_STATEMENTS: Final[tuple[str, ...]] = (
     f"ON {CORE_SCHEMA}.entities(owning_topic_resource_id)",
     f"CREATE INDEX IF NOT EXISTS view_bindings_view_idx "
     f"ON {CORE_SCHEMA}.view_bindings(view_resource_id, view_version)",
+    f"CREATE INDEX IF NOT EXISTS connections_active_source_idx "
+    f"ON {CORE_SCHEMA}.connections("
+    "source_resource_id, connection_type_resource_id, target_resource_id"
+    ") WHERE state = 'active'",
+    f"CREATE INDEX IF NOT EXISTS connections_active_target_idx "
+    f"ON {CORE_SCHEMA}.connections("
+    "target_resource_id, connection_type_resource_id, source_resource_id"
+    ") WHERE state = 'active'",
     f"CREATE UNIQUE INDEX IF NOT EXISTS resource_projection_outbox_event_unique "
     f"ON {CORE_SCHEMA}.resource_projection_outbox(resource_id, source_version, event_type)",
     f"CREATE INDEX IF NOT EXISTS resource_projection_outbox_pending_idx "
     f"ON {CORE_SCHEMA}.resource_projection_outbox(available_at, lease_expires_at, outbox_id) "
     "WHERE completed_at IS NULL",
+    f"CREATE UNIQUE INDEX IF NOT EXISTS connection_projection_outbox_revision_unique "
+    f"ON {CORE_SCHEMA}.connection_projection_outbox("
+    "source_resource_id, connection_type_resource_id, target_resource_id, authority_revision"
+    ")",
+    f"CREATE INDEX IF NOT EXISTS connection_projection_outbox_pending_idx "
+    f"ON {CORE_SCHEMA}.connection_projection_outbox("
+    "available_at, lease_expires_at, outbox_id"
+    ") WHERE completed_at IS NULL",
     *_system_connection_type_seed_statements(),
 )
 
@@ -473,7 +581,7 @@ WHERE component = %(component)s
 
 
 class PostgresqlSchemaError(RuntimeError):
-    """Raised when PostgreSQL schema v3 is missing or has detectable drift."""
+    """Raised when PostgreSQL schema v4 is missing or has detectable drift."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -552,7 +660,7 @@ class PostgresqlSchemaManager:
         )
 
     async def migrate(self) -> PostgresqlSchemaInspection:
-        """Create or upgrade schema v3 atomically, including one-time graph replay."""
+        """Create or upgrade schema v4 atomically, including one-time graph replay."""
 
         async def apply(transaction: PostgresqlTransaction) -> None:
             for statement in _CREATE_STATEMENTS:
@@ -611,4 +719,4 @@ class PostgresqlSchemaManager:
             details.append("missing_indexes=" + ",".join(inspection.missing_indexes))
         if inspection.missing_constraints:
             details.append("missing_constraints=" + ",".join(inspection.missing_constraints))
-        raise PostgresqlSchemaError("PostgreSQL schema v3 is not ready: " + " | ".join(details))
+        raise PostgresqlSchemaError("PostgreSQL schema v4 is not ready: " + " | ".join(details))
