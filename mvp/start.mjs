@@ -156,6 +156,7 @@ const COLORS = {
   api: 32,
   worker: 33,
   'connection-worker': 93,
+  'card-worker': 95,
   'semantic-worker': 94,
   docker: 34,
   setup: 90,
@@ -496,6 +497,11 @@ async function startRealBackend() {
   supervise('connection-worker', 'uv',
     [...uvRun, workerPy('connection_projection_cli')], { cwd: MVP_DIR, env });
   log('connection-worker', 'connection projection worker polling');
+  if (process.env.MANJU_SUMMARY_ENDPOINT || process.env.MANJU_SUMMARY_MODEL) {
+    supervise('card-worker', 'uv',
+      [...uvRun, workerPy('semantic_card_cli')], { cwd: MVP_DIR, env });
+    log('card-worker', 'Semantic Card generation/projection polling (Summary endpoint configured)');
+  }
   if (process.env.MANJU_EMBEDDING_ENDPOINT) {
     supervise('semantic-worker', 'uv', [...uvRun, workerPy('semantic_projection_cli')], { cwd: MVP_DIR, env });
     log('semantic-worker', 'semantic projection worker polling (embedding endpoint configured)');

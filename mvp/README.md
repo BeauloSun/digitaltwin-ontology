@@ -84,3 +84,208 @@ The backend provides:
 ## Scope Markers
 
 The `*` and `**` markers are preserved from the source requirements. Their exact meaning, priority, and delivery phase remain to be defined.
+
+## Local Storage and CPU Embedding API
+
+The `manju-mvp` Compose project includes PostgreSQL, Neo4j, MongoDB, MinIO, and
+an Ollama service that exposes an OpenAI-compatible API on
+`127.0.0.1:11434`. The default is the explicitly small
+`qwen3-embedding:0.6b` model with 1024 output dimensions. Docker Desktop for
+macOS runs this container on CPU; downloaded model and database data persist in
+named volumes.
+
+Run the commands below from this `mvp` directory. On a new installation, copy
+the example once and replace every example password. Keep the standalone
+PostgreSQL and MongoDB passwords synchronized with their DSNs and URL-encode
+reserved characters. MinIO uses the `MANJU_S3_*` credentials because the
+application-facing Adapter remains S3-compatible. If `manju_database/.env`
+already exists, merge missing settings from `.env.example` without overwriting
+existing secrets.
+
+```sh
+uv sync
+test -e manju_database/.env || cp manju_database/.env.example manju_database/.env
+
+docker compose \
+  --env-file manju_database/.env \
+  -f manju_database/compose.yaml \
+  up -d
+
+docker compose \
+  --env-file manju_database/.env \
+  -f manju_database/compose.yaml \
+  run --rm minio-bucket-init
+```
+
+`embedding-model-init` downloads and warms the model on first start, then exits.
+`minio-bucket-init` is an explicit idempotent tool that creates only the
+configured bucket; ordinary Adapter health checks never create infrastructure.
+Use the commands below to confirm `embeddings`, PostgreSQL, MongoDB, MinIO, and
+Neo4j are healthy and the embedding initializer has exited with code 0:
+
+```sh
+docker compose \
+  --env-file manju_database/.env \
+  -f manju_database/compose.yaml \
+  logs -f embedding-model-init
+
+docker compose \
+  --env-file manju_database/.env \
+  -f manju_database/compose.yaml \
+  ps -a
+```
+
+Verify the authenticated MongoDB database and MinIO bucket through the same
+runtime configuration used by the Adapters:
+
+```sh
+uv run --env-file manju_database/.env \
+  python -m manju_database check \
+  --database mongodb \
+  --config manju_database/config.local.toml
+
+uv run --env-file manju_database/.env \
+  python -m manju_database check \
+  --database s3 \
+  --config manju_database/config.local.toml
+```
+
+MongoDB currently exposes only a model-neutral, bounded JSON `DocumentStore`;
+MinIO exposes streaming raw-object put/stat/download/remove operations. Neither
+is injected into the current HTTP API yet. Resource Summaries are now stored
+inside PostgreSQL-authoritative Semantic Cards and are not MongoDB records.
+Document parsing, chunking, processing metadata, and Qdrant projection remain
+deliberately undefined until that pipeline is designed.
+
+Validate the API contract, the 1024-dimensional response, and local latency
+without printing the vector itself:
+
+```sh
+uv run --env-file manju_database/.env \
+  python scripts/check_embedding_api.py
+```
+
+For a fresh database, install both schemas before starting Manju:
+
+```sh
+uv run --env-file manju_database/.env \
+  python -m manju_database migrate \
+  --database postgresql \
+  --config manju_database/config.local.toml
+
+uv run --env-file manju_database/.env \
+  python -m manju_database migrate \
+  --database neo4j \
+  --config manju_database/config.local.toml \
+  --role resource_search \
+  --vector-dimensions 1024
+```
+
+For an existing Neo4j database created with a different embedding dimension or
+model, rebuild only the vector index instead. This removes incompatible derived
+vectors so the semantic projector can recreate them from projected Semantic Cards:
+
+```sh
+uv run --env-file manju_database/.env \
+  python -m manju_database rebuild-vector-index \
+  --database neo4j \
+  --config manju_database/config.local.toml \
+  --role resource_search \
+  --vector-dimensions 1024
+```
+
+Project authoritative Resource identities and Connections, generate/project
+Semantic Cards, and only then add embeddings:
+
+```sh
+uv run --env-file manju_database/.env \
+  python -m manju_backend.resource_projection_cli drain
+uv run --env-file manju_database/.env \
+  python -m manju_backend.connection_projection_cli drain
+uv run --env-file manju_database/.env \
+  python -m manju_backend.semantic_card_cli drain
+uv run --env-file manju_database/.env \
+  python -m manju_backend.semantic_projection_cli drain
+```
+
+`semantic_card_cli` requires `MANJU_SUMMARY_ENDPOINT` and
+`MANJU_SUMMARY_MODEL`. It calls an OpenAI Chat Completions-compatible endpoint,
+publishes the complete Card to PostgreSQL first, and then projects the current
+head to Neo4j. With the default `auto` policy, CJK input targets roughly 100
+characters and other input targets 100 words. Provider failures and rejections
+remain in PostgreSQL with bounded exponential backoff, so correcting credentials
+or provider configuration does not permanently strand a Resource without a Card.
+
+PostgreSQL also owns one active generator-profile fence. The first generator
+profile is registered automatically. After changing the Summary model, prompt,
+or length policy, inspect the current fence and explicitly compare-and-swap it
+before starting the new worker:
+
+```sh
+uv run --env-file manju_database/.env \
+  python -m manju_backend.semantic_card_cli profile
+
+uv run --env-file manju_database/.env \
+  python -m manju_backend.semantic_card_cli activate-profile \
+  --expected-revision <current-revision> \
+  --expected-profile-hash <current-profile-hash>
+```
+
+Use `none` as the expected hash with revision `0` only for an uninitialized
+database. Activation cancels leases from the previous profile; an old worker is
+then fenced from publishing even if its external Summary request completes late.
+
+The current v1 generator deliberately summarizes only authoritative Resource
+metadata (`resource_type`, `name`, and `description`). SQL Property serialization
+and non-SQL document-content assembly are separate source adapters; they are not
+silently inferred here, and the document parsing/chunking contract remains deferred.
+
+For ongoing development, run the API and four workers as five separate
+processes, each with the same environment file.
+
+Terminal 1 — API:
+
+```sh
+uv run --env-file manju_database/.env \
+  uvicorn manju_backend.api.app:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+Terminal 2 — Resource identity/hierarchy projector:
+
+```sh
+uv run --env-file manju_database/.env \
+  python -m manju_backend.resource_projection_cli run
+```
+
+Terminal 3 — Connection projector:
+
+```sh
+uv run --env-file manju_database/.env \
+  python -m manju_backend.connection_projection_cli run
+```
+
+Terminal 4 — Semantic Card generator/projector:
+
+```sh
+uv run --env-file manju_database/.env \
+  python -m manju_backend.semantic_card_cli run
+```
+
+Terminal 5 — embedding projector:
+
+```sh
+uv run --env-file manju_database/.env \
+  python -m manju_backend.semantic_projection_cli run
+```
+
+The example endpoint is correct when Manju runs on the host. A backend later
+added to the same Compose network should use
+`http://embeddings:11434/v1/embeddings`. If `MANJU_EMBEDDING_PORT` changes, also
+change the host endpoint port. Exact Resource matches and current lexical hits
+do not call the embedding API; query embeddings are generated only after both
+stages miss. To force lexical-only search, remove the endpoint, model, and
+dimension variables from the backend process environment.
+
+`node start.mjs --real` loads the ignored `manju_database/.env`, starts the
+storage services, initializes the MinIO bucket, runs both storage checks and the
+PostgreSQL/Neo4j migrations, then starts the API and projection workers.

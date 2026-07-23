@@ -41,7 +41,7 @@ export interface ResourcePageResponse {
   next_cursor: string | null;
 }
 
-export type ResourceSearchMode = "exact" | "lexical" | "hybrid";
+export type ResourceSearchMode = "exact" | "lexical" | "semantic" | "hybrid";
 export type ResourceSearchMatchKind =
   | "resource_id_exact"
   | "name_exact"

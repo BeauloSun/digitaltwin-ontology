@@ -48,6 +48,7 @@ from manju_database.postgresql import (
     PostgresqlResourceRegistry,
     PostgresqlRuntime,
     PostgresqlSchemaManager,
+    PostgresqlSemanticCardHeadCatalog,
     PostgresqlStructuredEntityQuery,
     PostgresqlViewBindings,
 )
@@ -233,6 +234,7 @@ async def open_application_services(
             resource_search=resource_search,
             embedding_provider=embedding_provider,
             connection_graph=connection_graph,
+            semantic_card_head_catalog=PostgresqlSemanticCardHeadCatalog(runtime),
             modeling=modeling,
         )
 

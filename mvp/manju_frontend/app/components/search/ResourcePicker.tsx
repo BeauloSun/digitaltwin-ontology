@@ -117,7 +117,7 @@ export function ResourcePicker({
         {search.phase === "degraded" && (
           <p className="finder-note" role="status">
             <span className="capability-pending" />
-            Semantic matching is temporarily unavailable. Showing text matches instead.
+            Text search found no current match, and semantic fallback is temporarily unavailable.
           </p>
         )}
         {search.phase === "error" && (

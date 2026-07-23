@@ -132,12 +132,13 @@ class ScopedExactResourceSearchRequest:
 
 @dataclass(frozen=True, slots=True)
 class ResourceSearchHit:
-    """One fused search result, ranked without leaking database score scales."""
+    """One projected result, including the Card epoch that produced its rank."""
 
     resource_id: ResourceId
     resource_type: ResourceType
     rank: int
     source_version: int
+    semantic_card_version: int
     lexical_rank: int | None = None
     semantic_rank: int | None = None
 
@@ -148,6 +149,7 @@ class ResourceSearchHit:
             raise ValueError(f"unknown concrete resource_type: {self.resource_type!r}")
         require_positive_int(self.rank, "rank")
         require_non_negative_int(self.source_version, "source_version")
+        require_positive_int(self.semantic_card_version, "semantic_card_version")
         if self.lexical_rank is not None:
             require_positive_int(self.lexical_rank, "lexical_rank")
         if self.semantic_rank is not None:

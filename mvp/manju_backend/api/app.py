@@ -204,11 +204,11 @@ def _register_routes(app: FastAPI) -> None:
         scope_resource_id: Annotated[str | None, Query(min_length=1)] = None,
         limit: Annotated[int, Query(ge=1, le=50)] = 20,
     ) -> ResourceFinderResponse:
-        """Find scoped Resources, preferring exact identity/name matches before projection search.
+        """Find scoped Resources through an exact, lexical, then semantic chain.
 
-        When no exact match exists, the service uses hybrid lexical/vector ranking if an
-        Embedding provider is available and otherwise returns lexical results with an explicit
-        degradation reason. Every hit is re-read from PostgreSQL before it is returned.
+        A current lexical result short-circuits semantic lookup. Only a lexical miss calls the
+        Embedding provider; an unavailable provider then returns an explicit degradation reason.
+        Every projected hit and its current Semantic Card head are re-read from PostgreSQL.
         """
 
         try:

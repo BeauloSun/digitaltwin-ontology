@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from manju_backend.application import (
+    ApplicationInvariantError,
     ApplicationServices,
     ResourceFinderDegradedReason,
     ResourceFinderInput,
@@ -30,6 +31,7 @@ from manju_backend.ports import (
     ResourceType,
     ScopedExactResourceSearchRequest,
 )
+from manju_backend.ports.semantic_card_head import SemanticCardHead
 from manju_database.postgresql.resource_exact_lookup import PostgresqlResourceExactLookup
 
 
@@ -37,12 +39,16 @@ from manju_database.postgresql.resource_exact_lookup import PostgresqlResourceEx
 class _FinderBackend:
     exact_matches: tuple[ExactResourceMatch, ...] = ()
     search_hits: tuple[ResourceSearchHit, ...] = ()
+    lexical_hits: tuple[ResourceSearchHit, ...] | None = None
+    semantic_hits: tuple[ResourceSearchHit, ...] | None = None
     resources: dict[ResourceId, ResourceSnapshot] = field(default_factory=dict)
     exact_calls: list[ExactResourceLookupRequest] = field(default_factory=list)
     search_calls: list[ResourceSearchRequest] = field(default_factory=list)
     resource_calls: list[tuple[ResourceId, ...]] = field(default_factory=list)
     scoped_exact_resource_ids: tuple[ResourceId, ...] = ()
     scope_calls: list[ScopedExactResourceSearchRequest] = field(default_factory=list)
+    semantic_card_head_versions: dict[ResourceId, int] | None = None
+    semantic_card_head_calls: list[tuple[ResourceId, ...]] = field(default_factory=list)
 
     async def find_exact_resources(
         self,
@@ -53,6 +59,10 @@ class _FinderBackend:
 
     async def search(self, request: ResourceSearchRequest) -> tuple[ResourceSearchHit, ...]:
         self.search_calls.append(request)
+        if request.embedding is not None and self.semantic_hits is not None:
+            return self.semantic_hits
+        if request.embedding is None and self.lexical_hits is not None:
+            return self.lexical_hits
         return self.search_hits
 
     async def find_scoped_exact_resource_ids(
@@ -68,6 +78,25 @@ class _FinderBackend:
     ) -> tuple[ResourceSnapshot, ...]:
         self.resource_calls.append(resource_ids)
         return tuple(self.resources[item] for item in resource_ids if item in self.resources)
+
+    async def get_semantic_card_heads(
+        self,
+        resource_ids: tuple[ResourceId, ...],
+    ) -> tuple[SemanticCardHead, ...]:
+        self.semantic_card_head_calls.append(resource_ids)
+        versions = self.semantic_card_head_versions
+        if versions is None:
+            versions = {}
+            for hit in (*self.search_hits, *(self.lexical_hits or ()), *(self.semantic_hits or ())):
+                versions[hit.resource_id] = max(
+                    versions.get(hit.resource_id, 0),
+                    hit.semantic_card_version,
+                )
+        return tuple(
+            SemanticCardHead(resource_id, versions[resource_id])
+            for resource_id in resource_ids
+            if resource_id in versions
+        )
 
 
 class _StubRuntime:
@@ -162,7 +191,7 @@ def test_exact_match_does_not_call_a_configured_embedding_provider() -> None:
 
 
 @pytest.mark.parametrize("exact_source_version", [1, 2])
-def test_stale_or_no_longer_exact_match_falls_through_to_hybrid(
+def test_stale_or_no_longer_exact_match_falls_through_to_lexical(
     exact_source_version: int,
 ) -> None:
     entity = _resource(
@@ -184,7 +213,6 @@ def test_stale_or_no_longer_exact_match_falls_through_to_hybrid(
                 "pump-7",
                 source_version=2,
                 lexical_rank=1,
-                semantic_rank=1,
             ),
         ),
         resources={entity.resource_id: entity},
@@ -195,31 +223,34 @@ def test_stale_or_no_longer_exact_match_falls_through_to_hybrid(
         _services(backend, provider=provider).find_resources(ResourceFinderInput(query="Pump 7"))
     )
 
-    assert result.mode is ResourceFinderMode.HYBRID
-    assert result.items[0].match_kind is ResourceFinderMatchKind.HYBRID
-    assert provider.calls[0].texts == ("Pump 7",)
+    assert result.mode is ResourceFinderMode.LEXICAL
+    assert result.items[0].match_kind is ResourceFinderMatchKind.LEXICAL
+    assert provider.calls == []
     assert len(backend.search_calls) == 1
+    assert backend.search_calls[0].text == "Pump 7"
+    assert backend.search_calls[0].embedding is None
 
 
-def test_query_embedding_enables_hybrid_and_semantic_only_results() -> None:
-    hybrid = _resource("pump-hybrid", "entity")
-    semantic = _resource("pump-semantic", "entity")
+def test_lexical_miss_calls_embedding_and_returns_semantic_results() -> None:
+    first = _resource("pump-semantic-1", "entity")
+    second = _resource("pump-semantic-2", "entity")
     backend = _FinderBackend(
-        search_hits=(
+        lexical_hits=(),
+        semantic_hits=(
             _search_hit(
-                "pump-hybrid",
+                "pump-semantic-1",
                 source_version=1,
-                lexical_rank=2,
+                lexical_rank=None,
                 semantic_rank=1,
             ),
             _search_hit(
-                "pump-semantic",
+                "pump-semantic-2",
                 source_version=1,
                 lexical_rank=None,
                 semantic_rank=2,
             ),
         ),
-        resources={hybrid.resource_id: hybrid, semantic.resource_id: semantic},
+        resources={first.resource_id: first, second.resource_id: second},
     )
     provider = _EmbeddingProvider(result=EmbeddingResult("embed-v1", ((0.2, 0.8),)))
 
@@ -229,24 +260,24 @@ def test_query_embedding_enables_hybrid_and_semantic_only_results() -> None:
         )
     )
 
-    assert result.mode is ResourceFinderMode.HYBRID
+    assert result.mode is ResourceFinderMode.SEMANTIC
     assert result.semantic_available is True
     assert result.degraded_reason is None
     assert [item.match_kind for item in result.items] == [
-        ResourceFinderMatchKind.HYBRID,
+        ResourceFinderMatchKind.SEMANTIC,
         ResourceFinderMatchKind.SEMANTIC,
     ]
     assert provider.calls[0].texts == ("cooling water equipment",)
-    assert backend.search_calls[0].embedding == (0.2, 0.8)
-    assert backend.search_calls[0].embedding_model == "embed-v1"
+    assert len(backend.search_calls) == 2
+    assert backend.search_calls[0].text == "cooling water equipment"
+    assert backend.search_calls[0].embedding is None
+    assert backend.search_calls[1].text is None
+    assert backend.search_calls[1].embedding == (0.2, 0.8)
+    assert backend.search_calls[1].embedding_model == "embed-v1"
 
 
-def test_embedding_provider_failure_degrades_to_lexical() -> None:
-    entity = _resource("pump-lexical", "entity")
-    backend = _FinderBackend(
-        search_hits=(_search_hit("pump-lexical", source_version=1, lexical_rank=1),),
-        resources={entity.resource_id: entity},
-    )
+def test_embedding_provider_failure_after_lexical_miss_returns_degraded_empty_result() -> None:
+    backend = _FinderBackend(lexical_hits=())
     provider = _EmbeddingProvider(unavailable=True)
 
     result = asyncio.run(
@@ -257,10 +288,140 @@ def test_embedding_provider_failure_degrades_to_lexical() -> None:
     assert result.semantic_available is False
     assert result.degraded_reason is ResourceFinderDegradedReason.EMBEDDING_PROVIDER_UNAVAILABLE
     assert backend.search_calls[0].embedding is None
+    assert len(backend.search_calls) == 1
+    assert result.items == ()
+
+
+def test_unconfigured_embedding_provider_is_reported_only_after_lexical_miss() -> None:
+    backend = _FinderBackend(lexical_hits=())
+
+    result = asyncio.run(
+        _services(backend).find_resources(ResourceFinderInput(query="unknown equipment"))
+    )
+
+    assert result.mode is ResourceFinderMode.LEXICAL
+    assert result.semantic_available is False
+    assert (
+        result.degraded_reason
+        is ResourceFinderDegradedReason.EMBEDDING_PROVIDER_NOT_CONFIGURED
+    )
+    assert result.items == ()
+    assert len(backend.search_calls) == 1
+
+
+def test_configured_embedding_provider_is_not_called_when_lexical_stage_succeeds() -> None:
+    entity = _resource("pump-lexical", "entity")
+    backend = _FinderBackend(
+        lexical_hits=(_search_hit("pump-lexical", source_version=1, lexical_rank=1),),
+        resources={entity.resource_id: entity},
+    )
+    provider = _EmbeddingProvider(result=EmbeddingResult("embed-v1", ((1.0, 0.0),)))
+
+    result = asyncio.run(
+        _services(backend, provider=provider).find_resources(ResourceFinderInput(query="pump"))
+    )
+
+    assert result.mode is ResourceFinderMode.LEXICAL
+    assert result.semantic_available is True
+    assert result.degraded_reason is None
     assert result.items[0].match_kind is ResourceFinderMatchKind.LEXICAL
+    assert provider.calls == []
+    assert len(backend.search_calls) == 1
 
 
-def test_scope_is_pushed_into_exact_and_hybrid_queries_without_id_enumeration() -> None:
+def test_stale_lexical_candidates_fall_through_to_semantic_stage() -> None:
+    entity = _resource("pump-semantic", "entity", source_version=2)
+    backend = _FinderBackend(
+        lexical_hits=(
+            _search_hit("pump-semantic", source_version=1, lexical_rank=1),
+        ),
+        semantic_hits=(
+            _search_hit(
+                "pump-semantic",
+                source_version=2,
+                lexical_rank=None,
+                semantic_rank=1,
+            ),
+        ),
+        resources={entity.resource_id: entity},
+    )
+    provider = _EmbeddingProvider(result=EmbeddingResult("embed-v1", ((1.0, 0.0),)))
+
+    result = asyncio.run(
+        _services(backend, provider=provider).find_resources(ResourceFinderInput(query="pump"))
+    )
+
+    assert result.mode is ResourceFinderMode.SEMANTIC
+    assert result.items[0].match_kind is ResourceFinderMatchKind.SEMANTIC
+    assert len(provider.calls) == 1
+    assert len(backend.search_calls) == 2
+
+
+def test_stale_semantic_card_head_falls_through_to_fresh_semantic_stage() -> None:
+    entity = _resource("pump-semantic", "entity", source_version=2)
+    backend = _FinderBackend(
+        lexical_hits=(
+            _search_hit(
+                "pump-semantic",
+                source_version=2,
+                semantic_card_version=4,
+                lexical_rank=1,
+            ),
+        ),
+        semantic_hits=(
+            _search_hit(
+                "pump-semantic",
+                source_version=2,
+                semantic_card_version=5,
+                lexical_rank=None,
+                semantic_rank=1,
+            ),
+        ),
+        resources={entity.resource_id: entity},
+        semantic_card_head_versions={entity.resource_id: 5},
+    )
+    provider = _EmbeddingProvider(result=EmbeddingResult("embed-v1", ((1.0, 0.0),)))
+
+    result = asyncio.run(
+        _services(backend, provider=provider).find_resources(ResourceFinderInput(query="pump"))
+    )
+
+    assert result.mode is ResourceFinderMode.SEMANTIC
+    assert [item.resource.resource_id for item in result.items] == [entity.resource_id]
+    assert backend.semantic_card_head_calls == [
+        (entity.resource_id,),
+        (entity.resource_id,),
+    ]
+
+
+def test_projected_search_drops_hit_when_authoritative_card_head_is_missing() -> None:
+    entity = _resource("pump-lexical", "entity")
+    backend = _FinderBackend(
+        lexical_hits=(
+            _search_hit(
+                "pump-lexical",
+                source_version=1,
+                semantic_card_version=3,
+                lexical_rank=1,
+            ),
+        ),
+        resources={entity.resource_id: entity},
+        semantic_card_head_versions={},
+    )
+
+    result = asyncio.run(
+        _services(backend).find_resources(ResourceFinderInput(query="pump"))
+    )
+
+    assert result.mode is ResourceFinderMode.LEXICAL
+    assert result.items == ()
+    assert (
+        result.degraded_reason
+        is ResourceFinderDegradedReason.EMBEDDING_PROVIDER_NOT_CONFIGURED
+    )
+
+
+def test_scope_is_pushed_into_exact_and_lexical_queries_without_id_enumeration() -> None:
     project = _resource("project-a", "project")
     inside = _resource("entity-inside", "entity")
     outside = _resource("entity-outside", "entity")
@@ -293,26 +454,56 @@ def test_scope_is_pushed_into_exact_and_hybrid_queries_without_id_enumeration() 
     assert backend.scope_calls[0].scope.root_resource_type == "project"
 
 
-def test_lexical_candidates_drop_missing_stale_and_nonlexical_projection_hits() -> None:
-    current = _resource("entity-current", "entity", source_version=2)
-    stale = _resource("entity-stale", "entity", source_version=2)
-    semantic_only = _resource("entity-semantic", "entity")
+def test_scope_and_type_filters_are_preserved_across_lexical_and_semantic_stages() -> None:
+    project = _resource("project-a", "project")
+    entity = _resource("entity-inside", "entity")
     backend = _FinderBackend(
-        search_hits=(
-            _search_hit("entity-current", source_version=2, lexical_rank=2),
-            _search_hit("entity-stale", source_version=1, lexical_rank=1),
-            _search_hit("entity-missing", source_version=1, lexical_rank=3),
+        lexical_hits=(),
+        semantic_hits=(
             _search_hit(
-                "entity-semantic",
+                "entity-inside",
                 source_version=1,
                 lexical_rank=None,
                 semantic_rank=1,
             ),
         ),
+        resources={project.resource_id: project, entity.resource_id: entity},
+        scoped_exact_resource_ids=(entity.resource_id,),
+    )
+    provider = _EmbeddingProvider(result=EmbeddingResult("embed-v1", ((0.5, 0.5),)))
+    request = ResourceFinderInput(
+        query="temperature equipment",
+        resource_types=frozenset({ResourceType("entity")}),
+        scope_resource_id=project.resource_id,
+        limit=7,
+    )
+
+    result = asyncio.run(_services(backend, provider=provider).find_resources(request))
+
+    expected_scope = ResourceSearchScopeRequest(
+        project.resource_id,
+        project.resource_type,
+    )
+    assert result.mode is ResourceFinderMode.SEMANTIC
+    assert len(backend.search_calls) == 2
+    for search_request in backend.search_calls:
+        assert search_request.scope == expected_scope
+        assert search_request.resource_types == frozenset({ResourceType("entity")})
+        assert search_request.limit == 7
+
+
+def test_lexical_candidates_drop_missing_and_stale_projection_hits() -> None:
+    current = _resource("entity-current", "entity", source_version=2)
+    stale = _resource("entity-stale", "entity", source_version=2)
+    backend = _FinderBackend(
+        search_hits=(
+            _search_hit("entity-current", source_version=2, lexical_rank=2),
+            _search_hit("entity-stale", source_version=1, lexical_rank=1),
+            _search_hit("entity-missing", source_version=1, lexical_rank=3),
+        ),
         resources={
             current.resource_id: current,
             stale.resource_id: stale,
-            semantic_only.resource_id: semantic_only,
         },
     )
 
@@ -329,6 +520,29 @@ def test_lexical_candidates_drop_missing_stale_and_nonlexical_projection_hits() 
     request = backend.search_calls[0]
     assert request.text == "cooling pump"
     assert request.embedding is None
+
+
+def test_projected_search_rejects_a_rank_from_an_unrequested_channel() -> None:
+    entity = _resource("entity-semantic", "entity")
+    backend = _FinderBackend(
+        lexical_hits=(
+            _search_hit(
+                "entity-semantic",
+                source_version=1,
+                lexical_rank=None,
+                semantic_rank=1,
+            ),
+        ),
+        resources={entity.resource_id: entity},
+    )
+
+    with pytest.raises(
+        ApplicationInvariantError,
+        match="Resource Search returned a rank from an unrequested channel",
+    ):
+        asyncio.run(
+            _services(backend).find_resources(ResourceFinderInput(query="cooling pump"))
+        )
 
 
 def test_postgresql_exact_lookup_prioritizes_id_then_normalized_name() -> None:
@@ -382,6 +596,7 @@ def _services(
         resource_exact_lookup=backend,
         resource_search=backend,
         embedding_provider=provider,
+        semantic_card_head_catalog=backend,
     )
 
 
@@ -406,6 +621,7 @@ def _search_hit(
     resource_id: str,
     *,
     source_version: int,
+    semantic_card_version: int = 1,
     lexical_rank: int | None,
     semantic_rank: int | None = None,
 ) -> ResourceSearchHit:
@@ -414,6 +630,7 @@ def _search_hit(
         resource_type=ResourceType("entity"),
         rank=1,
         source_version=source_version,
+        semantic_card_version=semantic_card_version,
         lexical_rank=lexical_rank,
         semantic_rank=semantic_rank,
     )

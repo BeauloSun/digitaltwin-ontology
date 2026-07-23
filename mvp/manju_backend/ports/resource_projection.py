@@ -28,6 +28,22 @@ from .types import (
 
 
 @dataclass(frozen=True, slots=True)
+class ResourceIdentityProjection:
+    """Stable graph identity projected independently from searchable material."""
+
+    resource_id: ResourceId
+    resource_type: ResourceType
+    source_version: int
+
+    def __post_init__(self) -> None:
+        require_non_empty_string(self.resource_id, "resource_id")
+        require_non_negative_int(self.source_version, "source_version")
+        require_non_empty_string(self.resource_type, "resource_type")
+        if self.resource_type not in RESOURCE_TYPES:
+            raise ValueError(f"unknown concrete resource_type: {self.resource_type!r}")
+
+
+@dataclass(frozen=True, slots=True)
 class SearchCardProjection:
     """A mechanically generated Resource search document."""
 
@@ -58,6 +74,82 @@ class SearchCardProjection:
             raise ValueError("an Entity Search Card requires owning_topic_resource_id")
         if self.resource_type != "entity" and self.owning_topic_resource_id is not None:
             raise ValueError("only an Entity Search Card may carry owning_topic_resource_id")
+        if self.owning_topic_resource_id is not None:
+            require_non_empty_string(
+                self.owning_topic_resource_id,
+                "owning_topic_resource_id",
+            )
+
+
+@dataclass(frozen=True, slots=True)
+class SemanticCardProjection:
+    """Rebuildable Neo4j projection of one PostgreSQL-authoritative Semantic Card."""
+
+    resource_id: ResourceId
+    resource_type: ResourceType
+    status: ResourceStatus
+    source_version: int
+    card_version: int
+    schema_version: int
+    name: str
+    summary: str
+    aliases: tuple[str, ...]
+    keywords: tuple[str, ...]
+    search_text: str
+    embedding_text: str
+    source_input_hash: str
+    card_content_hash: str
+    embedding_content_hash: str
+    generator_profile_hash: str
+    generator_version: str
+    provider: str
+    model: str
+    prompt_version: str
+    provenance_refs: tuple[ProvenanceRef, ...]
+    owning_topic_resource_id: ResourceId | None = None
+
+    def __post_init__(self) -> None:
+        _validate_projection_identity(
+            self.resource_id,
+            self.source_version,
+            self.card_version,
+        )
+        if self.card_version == 0:
+            raise ValueError("card_version must be positive")
+        require_non_empty_string(self.resource_type, "resource_type")
+        if self.resource_type not in RESOURCE_TYPES:
+            raise ValueError(f"unknown concrete resource_type: {self.resource_type!r}")
+        require_non_empty_string(self.status, "status")
+        require_non_negative_int(self.schema_version, "schema_version")
+        if self.schema_version == 0:
+            raise ValueError("schema_version must be positive")
+        for value, name in (
+            (self.name, "name"),
+            (self.summary, "summary"),
+            (self.search_text, "search_text"),
+            (self.embedding_text, "embedding_text"),
+            (self.source_input_hash, "source_input_hash"),
+            (self.card_content_hash, "card_content_hash"),
+            (self.embedding_content_hash, "embedding_content_hash"),
+            (self.generator_profile_hash, "generator_profile_hash"),
+            (self.generator_version, "generator_version"),
+            (self.provider, "provider"),
+            (self.model, "model"),
+            (self.prompt_version, "prompt_version"),
+        ):
+            require_non_empty_string(value, name)
+        _validate_projection_strings(self.aliases, "aliases")
+        _validate_projection_strings(self.keywords, "keywords")
+        if not isinstance(self.provenance_refs, tuple) or not self.provenance_refs:
+            raise ValueError("provenance_refs must be a non-empty tuple")
+        if any(not isinstance(item, ProvenanceRef) for item in self.provenance_refs):
+            raise ValueError("provenance_refs must contain only ProvenanceRef values")
+        if len(set(self.provenance_refs)) != len(self.provenance_refs):
+            raise ValueError("provenance_refs must not contain duplicates")
+        if self.resource_type == "entity" and self.owning_topic_resource_id is None:
+            raise ValueError("an Entity Semantic Card requires owning_topic_resource_id")
+        if self.resource_type != "entity" and self.owning_topic_resource_id is not None:
+            raise ValueError("only an Entity Semantic Card may carry owning_topic_resource_id")
         if self.owning_topic_resource_id is not None:
             require_non_empty_string(
                 self.owning_topic_resource_id,
@@ -167,6 +259,22 @@ class SearchCardProjectionBatch:
 
 
 @dataclass(frozen=True, slots=True)
+class ResourceIdentityProjectionBatch:
+    items: tuple[ResourceIdentityProjection, ...]
+
+    def __post_init__(self) -> None:
+        _validate_projection_batch(self.items, ResourceIdentityProjection)
+
+
+@dataclass(frozen=True, slots=True)
+class SemanticCardProjectionBatch:
+    items: tuple[SemanticCardProjection, ...]
+
+    def __post_init__(self) -> None:
+        _validate_projection_batch(self.items, SemanticCardProjection)
+
+
+@dataclass(frozen=True, slots=True)
 class EmbeddingProjectionBatch:
     items: tuple[EmbeddingProjection, ...]
 
@@ -229,9 +337,19 @@ class ProjectionWriteResult:
 class ResourceProjectionWriter(Protocol):
     """Write independently produced artifacts within one guarded projection epoch."""
 
+    async def upsert_resource_identities(
+        self,
+        batch: ResourceIdentityProjectionBatch,
+    ) -> ProjectionWriteResult: ...
+
     async def upsert_search_cards(
         self,
         batch: SearchCardProjectionBatch,
+    ) -> ProjectionWriteResult: ...
+
+    async def upsert_semantic_cards(
+        self,
+        batch: SemanticCardProjectionBatch,
     ) -> ProjectionWriteResult: ...
 
     async def replace_embeddings(
@@ -262,7 +380,9 @@ def _validate_projection_identity(
 
 def _validate_projection_batch[
     ProjectionItem: (
+        ResourceIdentityProjection,
         SearchCardProjection,
+        SemanticCardProjection,
         EmbeddingProjection,
         DomainSummaryProjection,
         SearchMaterialClear,
@@ -278,3 +398,12 @@ def _validate_projection_batch[
     resource_ids = {item.resource_id for item in items}
     if len(resource_ids) != len(items):
         raise ValueError("items must not contain duplicate resource IDs")
+
+
+def _validate_projection_strings(values: tuple[str, ...], name: str) -> None:
+    if not isinstance(values, tuple):
+        raise ValueError(f"{name} must be a tuple")
+    for value in values:
+        require_non_empty_string(value, f"{name} item")
+    if len(set(values)) != len(values):
+        raise ValueError(f"{name} must not contain duplicates")

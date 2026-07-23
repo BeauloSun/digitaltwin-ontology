@@ -92,7 +92,7 @@ class SemanticProjectionWorker:
 
         try:
             embedded = await self._provider.embed(
-                EmbeddingRequest(tuple(item.search_text for item in claim.items))
+                EmbeddingRequest(tuple(item.embedding_text for item in claim.items))
             )
             if embedded.model_version != self._model_version:
                 raise RuntimeError("embedding provider returned an unexpected model version")
@@ -118,9 +118,7 @@ class SemanticProjectionWorker:
                 EmbeddingProjectionBatch(projections)
             )
             requested_ids = {projection.resource_id for projection in projections}
-            outcomes_by_id = {
-                outcome.resource_id: outcome for outcome in write_result.outcomes
-            }
+            outcomes_by_id = {outcome.resource_id: outcome for outcome in write_result.outcomes}
             if outcomes_by_id.keys() != requested_ids or any(
                 outcome.status not in _SUCCESSFUL_WRITE_STATUSES
                 for outcome in write_result.outcomes
@@ -144,7 +142,6 @@ class SemanticProjectionWorker:
 
         await self._source.complete(resolution)
         projected_count = sum(
-            outcome.status in _SUCCESSFUL_WRITE_STATUSES
-            for outcome in write_result.outcomes
+            outcome.status in _SUCCESSFUL_WRITE_STATUSES for outcome in write_result.outcomes
         )
         return SemanticProjectionBatchResult(len(claim.items), projected_count)

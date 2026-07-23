@@ -32,7 +32,6 @@ from manju_backend.ports import (
     TopicSnapshot,
 )
 from manju_backend.resource_projection_worker import (
-    SEARCH_CARD_GENERATOR_VERSION,
     ResourceProjectionBatchError,
     ResourceProjectionWorker,
 )
@@ -102,21 +101,26 @@ class _Connections:
 class _ProjectionWriter:
     upsert_status: ProjectionWriteStatus = ProjectionWriteStatus.APPLIED
     clear_status: ProjectionWriteStatus = ProjectionWriteStatus.APPLIED
+    identity_batches: list[object] = field(default_factory=list)
     card_batches: list[object] = field(default_factory=list)
     clear_batches: list[object] = field(default_factory=list)
     embedding_calls: int = 0
     summary_calls: int = 0
     events: list[str] | None = None
 
-    async def upsert_search_cards(self, batch: object) -> ProjectionWriteResult:
+    async def upsert_resource_identities(self, batch: object) -> ProjectionWriteResult:
         if self.events is not None:
-            self.events.append("cards")
-        self.card_batches.append(batch)
+            self.events.append("identities")
+        self.identity_batches.append(batch)
         return ProjectionWriteResult(
             outcomes=tuple(
                 ProjectionWriteOutcome(item.resource_id, self.upsert_status) for item in batch.items
             )
         )
+
+    async def upsert_search_cards(self, batch: object) -> ProjectionWriteResult:
+        self.card_batches.append(batch)
+        raise AssertionError("the Resource projector must not write Semantic Cards")
 
     async def clear_search_material(self, batch: object) -> ProjectionWriteResult:
         self.clear_batches.append(batch)
@@ -135,7 +139,7 @@ class _ProjectionWriter:
         raise AssertionError("the mechanical projector must not write summaries")
 
 
-def test_upsert_projects_current_authority_and_coalesces_older_events() -> None:
+def test_upsert_projects_current_identities_and_coalesces_older_events() -> None:
     project = _resource(
         "project-1",
         "project",
@@ -170,14 +174,12 @@ def test_upsert_projects_current_authority_and_coalesces_older_events() -> None:
 
     assert result.claimed_count == 3
     assert result.projected_resource_count == 2
-    cards = writer.card_batches[0].items
-    assert [item.resource_id for item in cards] == ["project-1", "entity-1"]
-    assert cards[0].source_version == 2
-    assert cards[0].projection_generation == 2
-    assert cards[0].search_text == "project-1\nApollo\nCooling programme"
-    assert cards[0].content_hash.startswith("sha256:")
-    assert cards[0].generator_version == SEARCH_CARD_GENERATOR_VERSION
-    assert cards[1].owning_topic_resource_id == "topic-equipment"
+    identities = writer.identity_batches[0].items
+    assert [item.resource_id for item in identities] == ["project-1", "entity-1"]
+    assert identities[0].source_version == 2
+    assert identities[0].resource_type == "project"
+    assert identities[1].resource_type == "entity"
+    assert writer.card_batches == []
     assert writer.embedding_calls == writer.summary_calls == 0
     assert feed.completed[0].handles == ("1", "2", "3")
     assert feed.failed == []
@@ -216,7 +218,7 @@ def test_nonterminal_projection_outcome_fails_the_entire_claim_for_retry() -> No
     assert feed.failed[0].reason == "resource_projection_failed:RuntimeError"
 
 
-def test_project_and_topic_hierarchies_are_written_parent_to_child_before_cards() -> None:
+def test_project_and_topic_identities_are_written_before_hierarchies() -> None:
     events: list[str] = []
     project_parent_resource = _resource(
         "project-parent",
@@ -266,7 +268,7 @@ def test_project_and_topic_hierarchies_are_written_parent_to_child_before_cards(
     result = asyncio.run(_worker(feed, authority, writer, connections).process_once())
 
     assert result.projected_resource_count == 2
-    assert events == ["connections", "cards"]
+    assert events == ["identities", "connections"]
     assert authority.domain_requests == [
         ("project-child", "topic-child"),
         ("project-parent", "topic-parent"),
@@ -301,10 +303,11 @@ def test_root_project_does_not_write_a_hierarchy_connection() -> None:
 
     assert result.projected_resource_count == 1
     assert connections.batches == []
-    assert len(writer.card_batches) == 1
+    assert len(writer.identity_batches) == 1
+    assert writer.card_batches == []
 
 
-def test_search_card_failure_keeps_hierarchy_write_and_retries_outbox() -> None:
+def test_identity_failure_prevents_hierarchy_write_and_retries_outbox() -> None:
     events: list[str] = []
     parent_resource = _resource("project-parent", "project", source_version=2)
     child_resource = _resource("project-child", "project", source_version=3)
@@ -328,9 +331,8 @@ def test_search_card_failure_keeps_hierarchy_write_and_retries_outbox() -> None:
     with pytest.raises(ResourceProjectionBatchError, match="RuntimeError"):
         asyncio.run(_worker(feed, authority, writer, connections).process_once())
 
-    assert events == ["connections", "cards"]
-    assert len(connections.batches) == 1
-    assert connections.batches[0][0].key.source_resource_id == "project-parent"
+    assert events == ["identities"]
+    assert connections.batches == []
     assert feed.completed == []
     assert feed.failed[0].resolution.handles == ("1",)
     assert feed.failed[0].reason == "resource_projection_failed:RuntimeError"

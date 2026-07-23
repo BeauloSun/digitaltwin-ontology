@@ -26,6 +26,7 @@ from manju_backend.ports import (
     ResourceStatus,
     ResourceType,
 )
+from manju_backend.ports.semantic_card_head import SemanticCardHead
 
 
 @dataclass
@@ -36,6 +37,8 @@ class _Backend:
     domain_calls: list[tuple[ResourceId, ...]] = field(default_factory=list)
     neighbor_calls: list[NeighborQuery] = field(default_factory=list)
     context_calls: list[AuthorizedGraphContextRequest] = field(default_factory=list)
+    semantic_card_head_versions: dict[ResourceId, int] | None = None
+    semantic_card_head_calls: list[tuple[ResourceId, ...]] = field(default_factory=list)
 
     async def get_domains(
         self,
@@ -51,6 +54,24 @@ class _Backend:
     async def read_context(self, request: AuthorizedGraphContextRequest) -> GraphContext:
         self.context_calls.append(request)
         return self.context
+
+    async def get_semantic_card_heads(
+        self,
+        resource_ids: tuple[ResourceId, ...],
+    ) -> tuple[SemanticCardHead, ...]:
+        self.semantic_card_head_calls.append(resource_ids)
+        versions = self.semantic_card_head_versions
+        if versions is None:
+            versions = {
+                item.resource_id: item.semantic_card_version
+                for item in self.context.domains
+                if item.semantic_card_version is not None
+            }
+        return tuple(
+            SemanticCardHead(resource_id, versions[resource_id])
+            for resource_id in resource_ids
+            if resource_id in versions
+        )
 
 
 def test_domain_graph_hydrates_authoritative_nodes_and_bounds_candidates() -> None:
@@ -139,6 +160,44 @@ def test_domain_graph_marks_an_unprojected_authoritative_root_as_pending() -> No
     assert result.truncated is False
 
 
+@pytest.mark.parametrize("head_version", [None, 3])
+def test_domain_graph_hides_summary_without_matching_authoritative_card_head(
+    head_version: int | None,
+) -> None:
+    project = ProjectSnapshot(_resource("project-1", "project"))
+    entity = EntitySnapshot(_resource("entity-1", "entity"), ResourceId("topic-1"))
+    key = _connection("project-1", "member", "entity-1")
+    backend = _Backend(
+        domains={
+            project.resource.resource_id: project,
+            entity.resource.resource_id: entity,
+        },
+        candidates=(key,),
+        context=GraphContext(
+            domains=(
+                _graph_domain(project.resource),
+                _graph_domain(
+                    entity.resource,
+                    summary="Stale summary",
+                    semantic_card_version=2,
+                ),
+            ),
+            connections=(ConnectionGraphContext(key),),
+        ),
+        semantic_card_head_versions=(
+            {} if head_version is None else {entity.resource.resource_id: head_version}
+        ),
+    )
+
+    result = asyncio.run(
+        _services(backend).get_domain_graph(DomainGraphInput(project.resource.resource_id))
+    )
+
+    assert result.nodes[0].resource == entity.resource
+    assert result.nodes[0].summary is None
+    assert backend.semantic_card_head_calls == [(entity.resource.resource_id,)]
+
+
 def test_domain_graph_requires_a_domain_root_and_configured_graph() -> None:
     backend = _Backend(domains={})
     with pytest.raises(ResourceNotFoundError):
@@ -158,6 +217,7 @@ def _services(backend: _Backend, *, with_graph: bool = True) -> ApplicationServi
         view_binding_catalog=backend,  # type: ignore[arg-type]
         modeling=backend,  # type: ignore[arg-type]
         connection_graph=backend if with_graph else None,
+        semantic_card_head_catalog=backend,
     )
 
 
@@ -181,11 +241,15 @@ def _graph_domain(
     resource: ResourceSnapshot,
     *,
     summary: str | None = None,
+    semantic_card_version: int | None = None,
 ) -> DomainGraphContext:
     return DomainGraphContext(
         resource_id=resource.resource_id,
         resource_type=resource.resource_type,
         source_version=resource.source_version,
+        semantic_card_version=(
+            1 if summary is not None and semantic_card_version is None else semantic_card_version
+        ),
         summary=summary,
     )
 

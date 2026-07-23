@@ -1,4 +1,4 @@
-"""CLI entry points for one-shot, drain, and continuous Resource projection."""
+"""CLI entry points for Resource identity/hierarchy projection."""
 
 from __future__ import annotations
 

@@ -1,8 +1,7 @@
-"""Mechanical PostgreSQL-to-Neo4j Resource Search Card projector."""
+"""PostgreSQL-to-Neo4j Resource identity and hierarchy projector."""
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
 
 from manju_backend.ports import (
@@ -16,7 +15,6 @@ from manju_backend.ports import (
     ConnectionWriteOutcome,
     ConnectionWriteStatus,
     DomainCatalog,
-    EntitySnapshot,
     FailResourceChanges,
     ProjectionWriteResult,
     ProjectionWriteStatus,
@@ -27,19 +25,17 @@ from manju_backend.ports import (
     ResourceChangeFeed,
     ResourceChangeKind,
     ResourceId,
+    ResourceIdentityProjection,
+    ResourceIdentityProjectionBatch,
     ResourceProjectionWriter,
     ResourceRegistry,
     ResourceSnapshot,
-    SearchCardProjection,
-    SearchCardProjectionBatch,
     SearchMaterialClear,
     SearchMaterialClearBatch,
     TopicSnapshot,
 )
 
-SEARCH_CARD_GENERATOR_VERSION = "mechanical-v1"
-
-_SUCCESSFUL_UPSERT_STATUSES = frozenset(
+_SUCCESSFUL_IDENTITY_STATUSES = frozenset(
     {
         ProjectionWriteStatus.APPLIED,
         ProjectionWriteStatus.UNCHANGED,
@@ -47,7 +43,7 @@ _SUCCESSFUL_UPSERT_STATUSES = frozenset(
         ProjectionWriteStatus.STALE_REJECTED,
     }
 )
-_SUCCESSFUL_CLEAR_STATUSES = _SUCCESSFUL_UPSERT_STATUSES | frozenset(
+_SUCCESSFUL_CLEAR_STATUSES = _SUCCESSFUL_IDENTITY_STATUSES | frozenset(
     {ProjectionWriteStatus.RESOURCE_NOT_PROJECTED}
 )
 
@@ -94,11 +90,11 @@ class ResourceProjectionDrainResult:
 
 
 class ResourceProjectionWorker:
-    """Consume committed Resource changes and maintain mechanical Search Cards.
+    """Consume committed Resource changes and maintain stable graph identities.
 
-    The worker deliberately owns neither embedding nor Summary generation.  Search
-    Cards contain deterministic authoritative text only; later workers may derive
-    guarded artifacts from their content hash and projection generation.
+    Semantic Card generation and projection use their own PostgreSQL queues.  This
+    worker deliberately performs no external model calls and never publishes
+    searchable material that has not first become authoritative in PostgreSQL.
     """
 
     def __init__(
@@ -199,21 +195,19 @@ class ResourceProjectionWorker:
         clears = tuple(change for change in selected if change.kind is ResourceChangeKind.CLEAR)
 
         if upserts:
+            identities = await self._resource_identities(upserts)
+            result = await self._projection_writer.upsert_resource_identities(
+                ResourceIdentityProjectionBatch(items=identities)
+            )
+            _require_outcomes(result, identities, accepted=_SUCCESSFUL_IDENTITY_STATUSES)
+
             # Hierarchy is structural graph data, not Search Card material.  Read
             # the current PostgreSQL parent relation and establish its endpoint
-            # stubs and Connection before attempting the independently rebuildable
-            # Search Card.  If Search Card projection then fails, the outbox claim
-            # is retried while this idempotent Connection remains usable.
+            # stubs and Connection independently from Semantic Card generation.
             hierarchy_connections = await self._hierarchy_connections(upserts)
             if hierarchy_connections:
                 outcomes = await self._connection_commands.ensure_connections(hierarchy_connections)
                 _require_connection_outcomes(outcomes, hierarchy_connections)
-
-            cards = await self._search_cards(upserts)
-            result = await self._projection_writer.upsert_search_cards(
-                SearchCardProjectionBatch(items=cards)
-            )
-            _require_outcomes(result, cards, accepted=_SUCCESSFUL_UPSERT_STATUSES)
 
         if clears:
             clear_items = tuple(
@@ -298,55 +292,28 @@ class ResourceProjectionWorker:
             )
         return tuple(connections)
 
-    async def _search_cards(
+    async def _resource_identities(
         self,
         changes: tuple[ResourceChange, ...],
-    ) -> tuple[SearchCardProjection, ...]:
+    ) -> tuple[ResourceIdentityProjection, ...]:
         resource_ids = tuple(change.resource_id for change in changes)
         resources = await self._resource_registry.get_resources(resource_ids)
         resources_by_id = {resource.resource_id: resource for resource in resources}
         if len(resources_by_id) != len(resource_ids):
             raise RuntimeError("authoritative Resource metadata is missing")
 
-        entity_ids = tuple(
-            change.resource_id for change in changes if change.resource_type == "entity"
-        )
-        entities_by_id: dict[ResourceId, EntitySnapshot] = {}
-        if entity_ids:
-            domains = await self._domain_catalog.get_domains(entity_ids)
-            for domain in domains:
-                if not isinstance(domain, EntitySnapshot):
-                    raise RuntimeError("Entity projection routing returned a non-Entity Domain")
-                entities_by_id[domain.resource.resource_id] = domain
-            if len(entities_by_id) != len(entity_ids):
-                raise RuntimeError("an Entity projection is missing owning Topic routing")
-
-        cards: list[SearchCardProjection] = []
+        identities: list[ResourceIdentityProjection] = []
         for change in changes:
             resource = resources_by_id[change.resource_id]
             _validate_current_resource(change, resource)
-            owning_topic_resource_id = None
-            if resource.resource_type == "entity":
-                entity = entities_by_id[change.resource_id]
-                if entity.resource.source_version != resource.source_version:
-                    raise RuntimeError("Entity routing and Resource metadata versions disagree")
-                owning_topic_resource_id = entity.owning_topic_resource_id
-
-            search_text = _search_text(resource)
-            cards.append(
-                SearchCardProjection(
+            identities.append(
+                ResourceIdentityProjection(
                     resource_id=resource.resource_id,
                     resource_type=resource.resource_type,
-                    status=resource.status,
                     source_version=resource.source_version,
-                    search_text=search_text,
-                    content_hash=_content_hash(search_text),
-                    generator_version=SEARCH_CARD_GENERATOR_VERSION,
-                    projection_generation=resource.source_version,
-                    owning_topic_resource_id=owning_topic_resource_id,
                 )
             )
-        return tuple(cards)
+        return tuple(identities)
 
 
 def _latest_changes(changes: tuple[ResourceChange, ...]) -> tuple[ResourceChange, ...]:
@@ -372,19 +339,6 @@ def _validate_current_resource(change: ResourceChange, resource: ResourceSnapsho
         raise RuntimeError("Resource authority is older than its committed outbox event")
 
 
-def _search_text(resource: ResourceSnapshot) -> str:
-    values = (
-        str(resource.resource_id),
-        resource.name.strip(),
-        resource.description.strip(),
-    )
-    return "\n".join(value for value in values if value)
-
-
-def _content_hash(search_text: str) -> str:
-    return "sha256:" + hashlib.sha256(search_text.encode("utf-8")).hexdigest()
-
-
 def _resolution(claim: ClaimedResourceChanges) -> ResolveResourceChanges:
     if claim.claim_token is None:
         raise RuntimeError("a non-empty change claim is missing its token")
@@ -396,7 +350,7 @@ def _resolution(claim: ClaimedResourceChanges) -> ResolveResourceChanges:
 
 def _require_outcomes(
     result: ProjectionWriteResult,
-    requested: tuple[SearchCardProjection, ...] | tuple[SearchMaterialClear, ...],
+    requested: tuple[ResourceIdentityProjection, ...] | tuple[SearchMaterialClear, ...],
     *,
     accepted: frozenset[ProjectionWriteStatus],
 ) -> None:
@@ -407,7 +361,7 @@ def _require_outcomes(
     rejected = tuple(outcome for outcome in result.outcomes if outcome.status not in accepted)
     if rejected:
         statuses = ",".join(sorted({str(outcome.status) for outcome in rejected}))
-        raise RuntimeError(f"projection writer could not apply Search Cards: {statuses}")
+        raise RuntimeError(f"projection writer could not apply Resources: {statuses}")
 
 
 def _connection_endpoint(domain: ProjectSnapshot | TopicSnapshot) -> ConnectionEndpoint:

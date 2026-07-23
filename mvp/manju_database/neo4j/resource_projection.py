@@ -12,14 +12,51 @@ from manju_backend.ports.resource_projection import (
     ProjectionWriteOutcome,
     ProjectionWriteResult,
     ProjectionWriteStatus,
+    ResourceIdentityProjection,
+    ResourceIdentityProjectionBatch,
     SearchCardProjection,
     SearchCardProjectionBatch,
     SearchMaterialClear,
     SearchMaterialClearBatch,
+    SemanticCardProjection,
+    SemanticCardProjectionBatch,
 )
 from manju_backend.ports.types import DOMAIN_RESOURCE_TYPES, ResourceId
 from manju_database.neo4j._values import encode_provenance_refs
 from manju_database.neo4j.runtime import Neo4jRuntime
+
+_RESOURCE_IDENTITY_QUERY = """
+CYPHER 25
+UNWIND $items AS item
+MERGE (resource:Resource {resource_id: item.resource_id})
+SET resource._projection_write_serial =
+    coalesce(resource._projection_write_serial, 0) + 1
+WITH resource, item,
+     CASE
+       WHEN resource.resource_type IS NOT NULL
+            AND resource.resource_type <> item.resource_type
+         THEN 'identity_conflict'
+       WHEN coalesce(resource.source_version, -1) > item.source_version
+         THEN 'stale_rejected'
+       WHEN resource.source_version = item.source_version
+            AND resource.resource_type = item.resource_type
+            AND ((item.is_domain AND (resource:Domain))
+                 OR (NOT item.is_domain AND NOT (resource:Domain)))
+         THEN 'unchanged'
+       ELSE 'applied'
+     END AS outcome
+FOREACH (_ IN CASE WHEN outcome = 'applied' THEN [1] ELSE [] END |
+  SET resource.resource_type = item.resource_type,
+      resource.source_version = item.source_version
+)
+FOREACH (_ IN CASE WHEN outcome = 'applied' AND item.is_domain THEN [1] ELSE [] END |
+  SET resource:Domain
+)
+FOREACH (_ IN CASE WHEN outcome = 'applied' AND NOT item.is_domain THEN [1] ELSE [] END |
+  REMOVE resource:Domain
+)
+RETURN item.resource_id AS resource_id, outcome AS status
+"""
 
 # Every write first increments an internal serial.  Besides being useful when
 # diagnosing Worker retries, the dependent SET expression makes Neo4j acquire the
@@ -137,6 +174,131 @@ FOREACH (_ IN CASE
 // lease state so no result derived from the previous text can resurface.
 FOREACH (_ IN CASE
                 WHEN outcome = 'applied' AND NOT same_semantic_input
+                  THEN [1]
+                ELSE []
+              END |
+  REMOVE resource.embedding,
+         resource.embedding_model,
+         resource.embedding_source_version,
+         resource.embedding_content_hash,
+         resource.embedding_projection_generation,
+         resource.embedding_claim_token,
+         resource.embedding_claim_model,
+         resource.embedding_lease_until,
+         resource.embedding_retry_after,
+         resource.embedding_attempt_count,
+         resource.embedding_error_reason,
+         resource.embedding_error_model
+)
+FOREACH (_ IN CASE WHEN outcome = 'applied' AND item.is_domain THEN [1] ELSE [] END |
+  SET resource:Domain
+)
+FOREACH (_ IN CASE WHEN outcome = 'applied' AND NOT item.is_domain THEN [1] ELSE [] END |
+  REMOVE resource:Domain
+)
+RETURN item.resource_id AS resource_id, outcome AS status
+"""
+
+_SEMANTIC_CARD_QUERY = """
+CYPHER 25
+UNWIND $items AS item
+MERGE (resource:Resource {resource_id: item.resource_id})
+SET resource._projection_write_serial =
+    coalesce(resource._projection_write_serial, 0) + 1
+WITH resource, item,
+     CASE
+       WHEN resource.resource_type IS NOT NULL
+            AND resource.resource_type <> item.resource_type
+         THEN 'identity_conflict'
+       WHEN coalesce(resource.source_version, -1) > item.source_version
+         THEN 'stale_rejected'
+       WHEN coalesce(resource.material_clear_source_version, -1) >= item.source_version
+         THEN 'stale_rejected'
+       WHEN coalesce(resource.semantic_card_version, -1) > item.card_version
+         THEN 'stale_rejected'
+       WHEN resource.semantic_card_version = item.card_version
+            AND resource.semantic_card_content_hash = item.card_content_hash
+            AND resource.search_card_source_version = item.source_version
+            AND resource.search_card_content_hash = item.embedding_content_hash
+            AND resource.search_text = item.search_text
+            AND resource.embedding_text = item.embedding_text
+            AND resource.summary = item.summary
+            AND resource.name = item.name
+            AND resource.aliases = item.aliases
+            AND resource.keywords = item.keywords
+            AND coalesce(resource.owning_topic_resource_id, '') =
+                coalesce(item.owning_topic_resource_id, '')
+            AND (resource:SearchableResource)
+         THEN 'unchanged'
+       WHEN resource.semantic_card_version = item.card_version
+         THEN 'stale_rejected'
+       ELSE 'applied'
+     END AS outcome
+WITH resource, item, outcome,
+     coalesce(resource.search_card_content_hash = item.embedding_content_hash, false)
+       AS same_embedding_input,
+     resource.embedding IS NOT NULL
+       AND resource.embedding_model IS NOT NULL
+       AND resource.embedding_content_hash = item.embedding_content_hash
+       AS has_reusable_embedding
+FOREACH (_ IN CASE WHEN outcome = 'applied' THEN [1] ELSE [] END |
+  SET resource:SearchableResource
+  SET resource.resource_type = item.resource_type,
+      resource.status = item.status,
+      resource.source_version = item.source_version,
+      resource.name = item.name,
+      resource.summary = item.summary,
+      resource.aliases = item.aliases,
+      resource.keywords = item.keywords,
+      resource.search_text = item.search_text,
+      resource.embedding_text = item.embedding_text,
+      resource.owning_topic_resource_id = item.owning_topic_resource_id,
+      resource.semantic_card_version = item.card_version,
+      resource.semantic_card_schema_version = item.schema_version,
+      resource.semantic_card_source_input_hash = item.source_input_hash,
+      resource.semantic_card_content_hash = item.card_content_hash,
+      resource.semantic_card_generator_profile_hash = item.generator_profile_hash,
+      resource.semantic_card_generator_version = item.generator_version,
+      resource.semantic_card_provider = item.provider,
+      resource.semantic_card_model = item.model,
+      resource.semantic_card_prompt_version = item.prompt_version,
+      resource.semantic_card_provenance_refs = item.provenance_refs,
+      resource.search_card_source_version = item.source_version,
+      resource.search_card_content_hash = item.embedding_content_hash,
+      resource.search_card_generator_version = item.generator_version,
+      resource.search_card_projection_generation = item.card_version,
+      resource.summary_model = item.model,
+      resource.summary_source_version = item.source_version,
+      resource.summary_content_hash = item.card_content_hash,
+      resource.summary_projection_generation = item.card_version,
+      resource.summary_provenance_refs = item.provenance_refs
+)
+FOREACH (_ IN CASE
+                WHEN outcome = 'applied'
+                     AND same_embedding_input
+                     AND has_reusable_embedding
+                  THEN [1]
+                ELSE []
+              END |
+  SET resource.embedding_source_version = item.source_version,
+      resource.embedding_content_hash = item.embedding_content_hash,
+      resource.embedding_projection_generation = item.card_version
+)
+FOREACH (_ IN CASE
+                WHEN outcome = 'applied'
+                     AND same_embedding_input
+                     AND NOT has_reusable_embedding
+                  THEN [1]
+                ELSE []
+              END |
+  REMOVE resource.embedding,
+         resource.embedding_model,
+         resource.embedding_source_version,
+         resource.embedding_content_hash,
+         resource.embedding_projection_generation
+)
+FOREACH (_ IN CASE
+                WHEN outcome = 'applied' AND NOT same_embedding_input
                   THEN [1]
                 ELSE []
               END |
@@ -396,10 +558,24 @@ FOREACH (_ IN CASE WHEN outcome = 'applied' THEN [1] ELSE [] END |
       resource.material_clear_projection_generation = item.projection_generation
   REMOVE resource:SearchableResource
   REMOVE resource.search_text,
+         resource.embedding_text,
+         resource.name,
+         resource.aliases,
+         resource.keywords,
          resource.search_card_source_version,
          resource.search_card_content_hash,
          resource.search_card_generator_version,
          resource.search_card_projection_generation,
+         resource.semantic_card_version,
+         resource.semantic_card_schema_version,
+         resource.semantic_card_source_input_hash,
+         resource.semantic_card_content_hash,
+         resource.semantic_card_generator_profile_hash,
+         resource.semantic_card_generator_version,
+         resource.semantic_card_provider,
+         resource.semantic_card_model,
+         resource.semantic_card_prompt_version,
+         resource.semantic_card_provenance_refs,
          resource.embedding,
          resource.embedding_model,
          resource.embedding_source_version,
@@ -423,7 +599,12 @@ RETURN item.resource_id AS resource_id, outcome AS status
 """
 
 type _ProjectionItem = (
-    SearchCardProjection | EmbeddingProjection | DomainSummaryProjection | SearchMaterialClear
+    ResourceIdentityProjection
+    | SearchCardProjection
+    | SemanticCardProjection
+    | EmbeddingProjection
+    | DomainSummaryProjection
+    | SearchMaterialClear
 )
 
 
@@ -432,6 +613,26 @@ class Neo4jResourceProjectionWriter:
 
     def __init__(self, runtime: Neo4jRuntime) -> None:
         self._runtime = runtime
+
+    async def upsert_resource_identities(
+        self,
+        batch: ResourceIdentityProjectionBatch,
+    ) -> ProjectionWriteResult:
+        records = await self._runtime.execute_write(
+            _RESOURCE_IDENTITY_QUERY,
+            {
+                "items": [
+                    {
+                        "resource_id": str(item.resource_id),
+                        "resource_type": str(item.resource_type),
+                        "source_version": item.source_version,
+                        "is_domain": item.resource_type in DOMAIN_RESOURCE_TYPES,
+                    }
+                    for item in batch.items
+                ]
+            },
+        )
+        return _write_result(batch.items, records)
 
     async def upsert_search_cards(
         self,
@@ -450,6 +651,49 @@ class Neo4jResourceProjectionWriter:
                         "content_hash": item.content_hash,
                         "generator_version": item.generator_version,
                         "projection_generation": item.projection_generation,
+                        "owning_topic_resource_id": (
+                            None
+                            if item.owning_topic_resource_id is None
+                            else str(item.owning_topic_resource_id)
+                        ),
+                        "is_domain": item.resource_type in DOMAIN_RESOURCE_TYPES,
+                    }
+                    for item in batch.items
+                ]
+            },
+        )
+        return _write_result(batch.items, records)
+
+    async def upsert_semantic_cards(
+        self,
+        batch: SemanticCardProjectionBatch,
+    ) -> ProjectionWriteResult:
+        records = await self._runtime.execute_write(
+            _SEMANTIC_CARD_QUERY,
+            {
+                "items": [
+                    {
+                        "resource_id": str(item.resource_id),
+                        "resource_type": str(item.resource_type),
+                        "status": str(item.status),
+                        "source_version": item.source_version,
+                        "card_version": item.card_version,
+                        "schema_version": item.schema_version,
+                        "name": item.name,
+                        "summary": item.summary,
+                        "aliases": list(item.aliases),
+                        "keywords": list(item.keywords),
+                        "search_text": item.search_text,
+                        "embedding_text": item.embedding_text,
+                        "source_input_hash": item.source_input_hash,
+                        "card_content_hash": item.card_content_hash,
+                        "embedding_content_hash": item.embedding_content_hash,
+                        "generator_profile_hash": item.generator_profile_hash,
+                        "generator_version": item.generator_version,
+                        "provider": item.provider,
+                        "model": item.model,
+                        "prompt_version": item.prompt_version,
+                        "provenance_refs": encode_provenance_refs(item.provenance_refs),
                         "owning_topic_resource_id": (
                             None
                             if item.owning_topic_resource_id is None

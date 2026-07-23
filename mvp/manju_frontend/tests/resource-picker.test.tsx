@@ -34,17 +34,13 @@ test("ResourcePicker exposes one predictable Arrow/Enter/Escape keyboard flow", 
   expect(onEscape).toHaveBeenCalledTimes(1);
 });
 
-test("ResourcePicker keeps lexical results usable when semantic search degrades", async () => {
-  const pump = resource("pump-7", "entity", {
-    name: "Pump 7",
-    description: "Cooling-water circulation pump",
-  });
+test("ResourcePicker explains when semantic fallback is unavailable after a text miss", async () => {
   const search = vi.spyOn(manjuApi, "searchResources").mockResolvedValue({
     query: "cooling equipment",
     mode: "lexical",
     semantic_available: false,
     degraded_reason: "embedding_provider_unavailable",
-    items: [searchHit(pump, "lexical")],
+    items: [],
   });
 
   render(
@@ -56,10 +52,14 @@ test("ResourcePicker keeps lexical results usable when semantic search degrades"
     />,
   );
 
-  const option = await screen.findByRole("option", { name: /Pump 7/ }, { timeout: 1_500 });
-  expect(option).not.toBeNull();
-  expect(screen.getByText(/Semantic matching is temporarily unavailable/)).not.toBeNull();
-  expect(screen.getAllByText("Related").length).toBeGreaterThan(0);
+  expect(
+    await screen.findByText(
+      /Text search found no current match, and semantic fallback is temporarily unavailable/,
+      {},
+      { timeout: 1_500 },
+    ),
+  ).not.toBeNull();
+  expect(screen.getByText("No Resource found")).not.toBeNull();
   expect(search).toHaveBeenCalledWith(
     "cooling equipment",
     {
@@ -77,10 +77,10 @@ test("ResourcePicker debounces changes and never falls back to local suggestions
   const remote = resource("remote-result", "entity", { name: "Remote motor" });
   const search = vi.spyOn(manjuApi, "searchResources").mockResolvedValue({
     query: "motor",
-    mode: "hybrid",
+    mode: "semantic",
     semantic_available: true,
     degraded_reason: null,
-    items: [searchHit(remote)],
+    items: [searchHit(remote, "semantic")],
   });
 
   render(

@@ -500,8 +500,9 @@ class DomainGraphResult:
 
 class ResourceFinderMode(StrEnum):
     EXACT = "exact"
-    HYBRID = "hybrid"
     LEXICAL = "lexical"
+    SEMANTIC = "semantic"
+    HYBRID = "hybrid"
 
 
 class ResourceFinderMatchKind(StrEnum):
@@ -735,6 +736,13 @@ class ResourceFinderResult:
             item.match_kind is not ResourceFinderMatchKind.LEXICAL for item in self.items
         ):
             raise ValueError("lexical mode may contain only lexical hits")
+        if self.mode is ResourceFinderMode.SEMANTIC:
+            if not self.semantic_available:
+                raise ValueError("semantic mode requires semantic availability")
+            if any(
+                item.match_kind is not ResourceFinderMatchKind.SEMANTIC for item in self.items
+            ):
+                raise ValueError("semantic mode may contain only semantic hits")
         if self.mode is ResourceFinderMode.EXACT and any(
             item.match_kind
             not in {

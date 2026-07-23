@@ -113,6 +113,7 @@ MATCH (domain:Resource:Domain {resource_id: resource_id})
 RETURN domain.resource_id AS resource_id,
        domain.resource_type AS resource_type,
        domain.source_version AS source_version,
+       domain.semantic_card_version AS semantic_card_version,
        CASE
            WHEN domain.summary_source_version = domain.source_version THEN domain.summary
            ELSE null
@@ -279,6 +280,7 @@ def _domain_context(record: Mapping[str, Any]) -> DomainGraphContext:
         resource_id=resource_id,
         resource_type=resource_type,
         source_version=record["source_version"],
+        semantic_card_version=record.get("semantic_card_version"),
         summary=record.get("summary"),
         owning_topic_resource_id=(
             None

@@ -26,6 +26,7 @@ from manju_backend.ports import (
     ResourcePage,
     ResourceRegistry,
     ResourceSearch,
+    ResourceSearchHit,
     ResourceSearchRequest,
     ResourceSearchScopeRequest,
     ResourceSnapshot,
@@ -40,6 +41,10 @@ from manju_backend.ports import (
     ViewBindingQuery,
     ViewBindingSnapshot,
     connection_type_structure_for_spec,
+)
+from manju_backend.ports.semantic_card_head import (
+    SemanticCardHead,
+    SemanticCardHeadCatalog,
 )
 
 from .dto import (
@@ -93,6 +98,7 @@ class ApplicationServices:
         resource_search: ResourceSearch | None = None,
         embedding_provider: EmbeddingProvider | None = None,
         connection_graph: ConnectionGraph | None = None,
+        semantic_card_head_catalog: SemanticCardHeadCatalog | None = None,
     ) -> None:
         self._resource_registry = resource_registry
         self._definition_catalog = definition_catalog
@@ -103,6 +109,7 @@ class ApplicationServices:
         self._resource_search = resource_search
         self._embedding_provider = embedding_provider
         self._connection_graph = connection_graph
+        self._semantic_card_head_catalog = semantic_card_head_catalog
         self.modeling = modeling
 
     async def list_resources(self, request: ResourceListInput) -> ResourcePage:
@@ -266,6 +273,9 @@ class ApplicationServices:
             raise ApplicationInvariantError("Connection Graph returned an unrequested Connection")
 
         projected_domains = {item.resource_id: item for item in context.domains}
+        summary_head_versions = await self._get_semantic_card_head_versions(
+            tuple(item.resource_id for item in context.domains if item.summary is not None)
+        )
         projected_root = projected_domains.get(request.root_resource_id)
         pending_projection = (
             projected_root is None
@@ -296,6 +306,11 @@ class ApplicationServices:
                 if projected is not None
                 and projected.resource_type == resource.resource_type
                 and projected.source_version == resource.source_version
+                and projected.semantic_card_version is not None
+                and (
+                    summary_head_versions.get(resource_id)
+                    == projected.semantic_card_version
+                )
                 else None
             )
             nodes.append(DomainGraphNode(resource=resource, summary=summary))
@@ -309,10 +324,12 @@ class ApplicationServices:
         )
 
     async def find_resources(self, request: ResourceFinderInput) -> ResourceFinderResult:
-        """Prefer scoped authoritative exact matches, then hybrid projection search.
+        """Run authoritative exact, lexical, then semantic Resource addressing.
 
-        Neo4j results are only candidate addresses.  Every candidate is re-read
-        from PostgreSQL and rejected if its projection version is stale.
+        Neo4j results are only candidate addresses. Every candidate is re-read
+        from PostgreSQL and rejected if its projection version is stale. A
+        successful earlier stage short-circuits every later stage, so ordinary
+        lexical hits do not pay the query-embedding cost.
         """
 
         exact_lookup = self._resource_exact_lookup
@@ -343,7 +360,7 @@ class ApplicationServices:
                 )
             )
             # The authoritative root remains exactly addressable while its graph
-            # projection is catching up.  Neo4j selects only the bounded exact
+            # projection is catching up. Neo4j selects only the bounded exact
             # candidates, rather than materializing the entire graph scope here.
             exact_candidate_resource_ids = frozenset(projected_exact_ids) | frozenset(
                 {root.resource_id}
@@ -397,84 +414,170 @@ class ApplicationServices:
                     semantic_available=self._embedding_provider is not None,
                 )
 
-        semantic_available = False
-        degraded_reason: ResourceFinderDegradedReason | None = None
-        embedding: tuple[float, ...] | None = None
-        embedding_model: str | None = None
-        if self._embedding_provider is None:
-            degraded_reason = ResourceFinderDegradedReason.EMBEDDING_PROVIDER_NOT_CONFIGURED
-        else:
-            try:
-                embedded = await self._embedding_provider.embed(EmbeddingRequest((query,)))
-                if len(embedded.embeddings) != 1:
-                    raise EmbeddingProviderUnavailable("unexpected_embedding_count")
-                embedding = embedded.embeddings[0]
-                embedding_model = embedded.model_version
-                semantic_available = True
-            except EmbeddingProviderUnavailable:
-                degraded_reason = ResourceFinderDegradedReason.EMBEDDING_PROVIDER_UNAVAILABLE
-
-        candidates = await resource_search.search(
+        lexical_candidates = await resource_search.search(
             ResourceSearchRequest(
                 text=query,
-                embedding=embedding,
-                embedding_model=embedding_model,
                 resource_types=request.resource_types,
                 scope=scope,
                 limit=request.limit,
             )
         )
-        mode = ResourceFinderMode.HYBRID if semantic_available else ResourceFinderMode.LEXICAL
-        if not candidates:
+        lexical_items = await self._hydrate_projected_search_hits(
+            lexical_candidates,
+            request=request,
+            match_kind=ResourceFinderMatchKind.LEXICAL,
+        )
+        if lexical_items:
             return ResourceFinderResult(
                 query=query,
-                mode=mode,
-                items=(),
-                semantic_available=semantic_available,
-                degraded_reason=degraded_reason,
+                mode=ResourceFinderMode.LEXICAL,
+                items=lexical_items,
+                semantic_available=self._embedding_provider is not None,
             )
+
+        if self._embedding_provider is None:
+            return ResourceFinderResult(
+                query=query,
+                mode=ResourceFinderMode.LEXICAL,
+                items=(),
+                semantic_available=False,
+                degraded_reason=ResourceFinderDegradedReason.EMBEDDING_PROVIDER_NOT_CONFIGURED,
+            )
+
+        try:
+            embedded = await self._embedding_provider.embed(EmbeddingRequest((query,)))
+            if len(embedded.embeddings) != 1:
+                raise EmbeddingProviderUnavailable("unexpected_embedding_count")
+        except EmbeddingProviderUnavailable:
+            return ResourceFinderResult(
+                query=query,
+                mode=ResourceFinderMode.LEXICAL,
+                items=(),
+                semantic_available=False,
+                degraded_reason=ResourceFinderDegradedReason.EMBEDDING_PROVIDER_UNAVAILABLE,
+            )
+
+        semantic_candidates = await resource_search.search(
+            ResourceSearchRequest(
+                embedding=embedded.embeddings[0],
+                embedding_model=embedded.model_version,
+                resource_types=request.resource_types,
+                scope=scope,
+                limit=request.limit,
+            )
+        )
+        semantic_items = await self._hydrate_projected_search_hits(
+            semantic_candidates,
+            request=request,
+            match_kind=ResourceFinderMatchKind.SEMANTIC,
+        )
+        return ResourceFinderResult(
+            query=query,
+            mode=ResourceFinderMode.SEMANTIC,
+            items=semantic_items,
+            semantic_available=True,
+        )
+
+    async def _hydrate_projected_search_hits(
+        self,
+        candidates: tuple[ResourceSearchHit, ...],
+        *,
+        request: ResourceFinderInput,
+        match_kind: ResourceFinderMatchKind,
+    ) -> tuple[ResourceFinderHit, ...]:
+        if match_kind not in {
+            ResourceFinderMatchKind.LEXICAL,
+            ResourceFinderMatchKind.SEMANTIC,
+        }:
+            raise ApplicationInvariantError("projected search stage must be lexical or semantic")
 
         candidate_ids = tuple(candidate.resource_id for candidate in candidates)
         if len(candidate_ids) != len(set(candidate_ids)):
             raise ApplicationInvariantError("Resource Search returned duplicate candidates")
+        if not candidate_ids:
+            return ()
+
         resources = await self._resource_registry.get_resources(candidate_ids)
+        semantic_card_head_versions = await self._get_semantic_card_head_versions(
+            candidate_ids
+        )
         resources_by_id = {resource.resource_id: resource for resource in resources}
-        items = []
+        items: list[ResourceFinderHit] = []
         for candidate in candidates:
+            if (
+                match_kind is ResourceFinderMatchKind.LEXICAL
+                and candidate.semantic_rank is not None
+            ) or (
+                match_kind is ResourceFinderMatchKind.SEMANTIC
+                and candidate.lexical_rank is not None
+            ):
+                raise ApplicationInvariantError(
+                    "Resource Search returned a rank from an unrequested channel"
+                )
             resource = resources_by_id.get(candidate.resource_id)
+            channel_rank = (
+                candidate.lexical_rank
+                if match_kind is ResourceFinderMatchKind.LEXICAL
+                else candidate.semantic_rank
+            )
             if (
                 resource is None
                 or resource.source_version != candidate.source_version
                 or resource.resource_type != candidate.resource_type
                 or not _resource_matches_filter(resource, request.resource_types)
-                or (candidate.lexical_rank is None and candidate.semantic_rank is None)
-                or (not semantic_available and candidate.lexical_rank is None)
+                or channel_rank is None
+                or (
+                    semantic_card_head_versions.get(candidate.resource_id)
+                    != candidate.semantic_card_version
+                )
             ):
                 continue
-            if not semantic_available:
-                match_kind = ResourceFinderMatchKind.LEXICAL
-            elif candidate.lexical_rank is not None and candidate.semantic_rank is not None:
-                match_kind = ResourceFinderMatchKind.HYBRID
-            elif candidate.semantic_rank is not None:
-                match_kind = ResourceFinderMatchKind.SEMANTIC
-            else:
-                match_kind = ResourceFinderMatchKind.LEXICAL
             items.append(
                 ResourceFinderHit(
                     resource=resource,
                     match_kind=match_kind,
                     rank=len(items) + 1,
-                    lexical_rank=candidate.lexical_rank,
-                    semantic_rank=(candidate.semantic_rank if semantic_available else None),
+                    lexical_rank=(
+                        candidate.lexical_rank
+                        if match_kind is ResourceFinderMatchKind.LEXICAL
+                        else None
+                    ),
+                    semantic_rank=(
+                        candidate.semantic_rank
+                        if match_kind is ResourceFinderMatchKind.SEMANTIC
+                        else None
+                    ),
                 )
             )
-        return ResourceFinderResult(
-            query=query,
-            mode=mode,
-            items=tuple(items),
-            semantic_available=semantic_available,
-            degraded_reason=degraded_reason,
-        )
+        return tuple(items)
+
+    async def _get_semantic_card_head_versions(
+        self,
+        resource_ids: tuple[ResourceId, ...],
+    ) -> dict[ResourceId, int]:
+        if not resource_ids:
+            return {}
+        catalog = self._semantic_card_head_catalog
+        if catalog is None:
+            raise ApplicationInvariantError(
+                "Semantic Card Head Catalog is not configured"
+            )
+
+        heads = await catalog.get_semantic_card_heads(resource_ids)
+        if any(not isinstance(head, SemanticCardHead) for head in heads):
+            raise ApplicationInvariantError(
+                "Semantic Card Head Catalog returned an invalid snapshot"
+            )
+        head_versions = {head.resource_id: head.card_version for head in heads}
+        if len(head_versions) != len(heads):
+            raise ApplicationInvariantError(
+                "Semantic Card Head Catalog returned duplicate Resources"
+            )
+        if any(resource_id not in resource_ids for resource_id in head_versions):
+            raise ApplicationInvariantError(
+                "Semantic Card Head Catalog returned an unrequested Resource"
+            )
+        return head_versions
 
     async def get_definition(
         self,

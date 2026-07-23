@@ -1,6 +1,58 @@
 name: manju-mvp
 
 services:
+  embeddings:
+    image: "${MANJU_OLLAMA_IMAGE:-ollama/ollama:0.32.1}"
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MANJU_EMBEDDING_PORT:-11434}:11434"
+    environment:
+      MANJU_EMBEDDING_MODEL: "${MANJU_EMBEDDING_MODEL:-qwen3-embedding:0.6b}"
+      OLLAMA_HOST: "0.0.0.0:11434"
+      # Docker Desktop for macOS does not expose Metal to Linux containers, so
+      # this service intentionally provides a predictable CPU-only baseline.
+      # The visibility guards keep the same behavior if this Compose file is
+      # later started on a CUDA- or ROCm-capable Linux host.
+      CUDA_VISIBLE_DEVICES: "-1"
+      ROCR_VISIBLE_DEVICES: "-1"
+      OLLAMA_KEEP_ALIVE: "-1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_VULKAN: "0"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          OLLAMA_HOST=http://127.0.0.1:11434
+          ollama show "$$MANJU_EMBEDDING_MODEL" >/dev/null 2>&1
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 10s
+    stop_grace_period: 30s
+
+  embedding-model-init:
+    image: "${MANJU_OLLAMA_IMAGE:-ollama/ollama:0.32.1}"
+    restart: on-failure
+    depends_on:
+      embeddings:
+        condition: service_started
+    environment:
+      MANJU_EMBEDDING_MODEL: "${MANJU_EMBEDDING_MODEL:-qwen3-embedding:0.6b}"
+      OLLAMA_HOST: "http://embeddings:11434"
+    entrypoint:
+      - /bin/sh
+      - -c
+    command:
+      - >-
+        until ollama list >/dev/null 2>&1; do sleep 1; done;
+        if ! ollama show "$$MANJU_EMBEDDING_MODEL" >/dev/null 2>&1;
+        then ollama pull "$$MANJU_EMBEDDING_MODEL" || exit 1; fi;
+        ollama run "$$MANJU_EMBEDDING_MODEL" "Manju warmup" >/dev/null
+
   postgresql:
     image: postgres:18.4
     restart: unless-stopped
@@ -136,6 +188,7 @@ services:
     stop_grace_period: 30s
 
 volumes:
+  ollama_data:
   postgresql_data:
   mongodb_data:
   minio_data:

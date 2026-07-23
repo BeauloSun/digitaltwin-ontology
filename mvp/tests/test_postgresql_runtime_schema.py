@@ -267,8 +267,8 @@ def test_schema_migration_is_atomic_and_uses_only_concrete_resource_types() -> N
     inspection = asyncio.run(manager.migrate())
 
     assert inspection.ready
-    assert inspection.schema_version == 4
-    assert runtime.transaction.schema_version == 4
+    assert inspection.schema_version == 6
+    assert runtime.transaction.schema_version == 6
     ddl = "\n".join(runtime.transaction.statements)
     assert "CREATE SCHEMA IF NOT EXISTS topic_data" in ddl
     assert "CREATE TABLE IF NOT EXISTS topic_data." not in ddl
@@ -328,7 +328,61 @@ def test_schema_v4_adds_authoritative_connections_and_projection_outbox() -> Non
         "source_resource_id, connection_type_resource_id, "
         "target_resource_id, authority_revision"
     ) in unique_index
-    assert runtime.transaction.schema_version == 4
+    assert runtime.transaction.schema_version == 6
+
+
+def test_schema_v5_adds_audited_semantic_cards_and_independent_work_queues() -> None:
+    runtime = _SchemaRuntime(schema_version=4)
+    manager = PostgresqlSchemaManager(runtime)  # type: ignore[arg-type]
+
+    inspection = asyncio.run(manager.migrate())
+
+    assert inspection.ready
+    ddl = "\n".join(runtime.transaction.statements)
+    assert "CREATE TABLE IF NOT EXISTS manju.semantic_card_generation_jobs" in ddl
+    assert "CREATE TABLE IF NOT EXISTS manju.semantic_card_versions" in ddl
+    assert "CREATE TABLE IF NOT EXISTS manju.semantic_card_heads" in ddl
+    assert "CREATE TABLE IF NOT EXISTS manju.semantic_card_projection_outbox" in ddl
+    versions = next(
+        statement
+        for statement in runtime.transaction.statements
+        if "CREATE TABLE IF NOT EXISTS manju.semantic_card_versions" in statement
+    )
+    assert "PRIMARY KEY (resource_id, card_version)" in versions
+    assert "generation_job_id bigint NOT NULL" in versions
+    assert "card jsonb NOT NULL" in versions
+    assert "source_input_hash text NOT NULL" in versions
+    assert "card_content_hash text NOT NULL" in versions
+    assert "embedding_content_hash text NOT NULL" in versions
+    heads = next(
+        statement
+        for statement in runtime.transaction.statements
+        if "CREATE TABLE IF NOT EXISTS manju.semantic_card_heads" in statement
+    )
+    assert "FOREIGN KEY (resource_id, card_version)" in heads
+    assert "ON DELETE RESTRICT" in heads
+    assert "semantic_card_generation_jobs_pending_idx" in ddl
+    assert "semantic_card_projection_outbox_pending_idx" in ddl
+    assert runtime.transaction.schema_version == 6
+
+
+def test_schema_v6_adds_singleton_generator_profile_fence_to_v5() -> None:
+    runtime = _SchemaRuntime(schema_version=5)
+    manager = PostgresqlSchemaManager(runtime)  # type: ignore[arg-type]
+
+    inspection = asyncio.run(manager.migrate())
+
+    assert inspection.ready
+    ddl = "\n".join(runtime.transaction.statements)
+    assert (
+        "CREATE TABLE IF NOT EXISTS manju.semantic_card_generator_profile_state"
+        in ddl
+    )
+    assert "activation_revision bigint NOT NULL" in ddl
+    assert "ALTER COLUMN activation_revision SET NOT NULL" in ddl
+    assert "completion_reason = 'profile_deactivated'" in ddl
+    assert "generator_profile_hash, activation_revision" in ddl
+    assert runtime.transaction.schema_version == 6
 
 
 def test_schema_v3_seeds_system_hierarchy_connection_types_and_backfills_v1() -> None:
@@ -412,7 +466,7 @@ def test_schema_v3_seeds_system_hierarchy_connection_types_and_backfills_v1() ->
         for query, parameters in runtime.transaction.calls
         if "UPDATE manju.schema_versions" in query
     ]
-    assert version_updates == [{"component": "core", "version": 4}]
+    assert version_updates == [{"component": "core", "version": 6}]
 
 
 def test_schema_v3_rerun_does_not_repeat_hierarchy_backfill() -> None:
@@ -423,7 +477,7 @@ def test_schema_v3_rerun_does_not_repeat_hierarchy_backfill() -> None:
     first_run_statement_count = len(runtime.transaction.statements)
     asyncio.run(manager.migrate())
 
-    assert runtime.transaction.schema_version == 4
+    assert runtime.transaction.schema_version == 6
     assert (
         sum(
             "schema_v2_hierarchy_backfill" in statement
@@ -441,13 +495,13 @@ def test_schema_v3_rerun_does_not_repeat_hierarchy_backfill() -> None:
 
 
 def test_schema_migration_rejects_a_database_newer_than_this_build() -> None:
-    runtime = _SchemaRuntime(schema_version=5)
+    runtime = _SchemaRuntime(schema_version=7)
     manager = PostgresqlSchemaManager(runtime)  # type: ignore[arg-type]
 
-    with pytest.raises(PostgresqlSchemaError, match=r"5 > 4"):
+    with pytest.raises(PostgresqlSchemaError, match=r"7 > 6"):
         asyncio.run(manager.migrate())
 
-    assert runtime.transaction.schema_version == 5
+    assert runtime.transaction.schema_version == 7
     assert all(
         "schema_v2_hierarchy_backfill" not in statement
         for statement in runtime.transaction.statements

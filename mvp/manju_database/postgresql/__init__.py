@@ -16,6 +16,8 @@ from .schema import (
     PostgresqlSchemaInspection,
     PostgresqlSchemaManager,
 )
+from .semantic_card_head import PostgresqlSemanticCardHeadCatalog
+from .semantic_card_store import PostgresqlSemanticCardStore
 from .structured_entity_query import PostgresqlStructuredEntityQuery
 from .view_bindings import PostgresqlViewBindings
 
@@ -34,6 +36,8 @@ __all__ = [
     "PostgresqlResourceExactLookup",
     "PostgresqlResourceRegistry",
     "PostgresqlRuntime",
+    "PostgresqlSemanticCardHeadCatalog",
+    "PostgresqlSemanticCardStore",
     "PostgresqlSchemaError",
     "PostgresqlSchemaInspection",
     "PostgresqlSchemaManager",

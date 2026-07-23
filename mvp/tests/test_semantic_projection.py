@@ -34,7 +34,7 @@ def _claim(*, attempt_count: int = 1) -> ClaimedSemanticProjections:
             SemanticProjectionTask(
                 resource_id=ResourceId("entity-1"),
                 source_version=2,
-                search_text="entity-1\nPump 7",
+                embedding_text="Pump 7\nCooling-water circulation pump",
                 content_hash="sha256:card",
                 projection_generation=2,
                 attempt_count=attempt_count,
@@ -50,9 +50,7 @@ class _Source:
     completed: list[ResolveSemanticProjectionClaim] = field(default_factory=list)
     failed: list[FailSemanticProjectionClaim] = field(default_factory=list)
 
-    async def claim(
-        self, request: SemanticProjectionClaimRequest
-    ) -> ClaimedSemanticProjections:
+    async def claim(self, request: SemanticProjectionClaimRequest) -> ClaimedSemanticProjections:
         self.claim_calls.append(request)
         return self.claimed
 
@@ -146,9 +144,7 @@ def test_semantic_worker_persists_exponential_retry_after_provider_failure() -> 
 
     assert source.completed == []
     assert source.failed[0].retry_after_seconds == 20
-    assert source.failed[0].reason == (
-        "semantic_projection_failed:EmbeddingProviderUnavailable"
-    )
+    assert source.failed[0].reason == ("semantic_projection_failed:EmbeddingProviderUnavailable")
 
 
 class _Runtime:
@@ -165,7 +161,7 @@ class _Runtime:
                 {
                     "resource_id": "entity-1",
                     "source_version": 2,
-                    "search_text": "Pump",
+                    "embedding_text": "Pump",
                     "content_hash": "hash",
                     "projection_generation": 2,
                     "attempt_count": 1,

@@ -1,4 +1,4 @@
-"""Configuration-driven composition for the mechanical Resource projector."""
+"""Configuration-driven composition for Resource identity/hierarchy projection."""
 
 from __future__ import annotations
 

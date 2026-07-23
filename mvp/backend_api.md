@@ -27,21 +27,24 @@ duplicating request types by hand.
 The following capabilities are implemented and covered by backend tests:
 
 - Resource registry listing, exact reads, type filtering, and cursor pagination.
-- Exact, lexical, and optionally semantic Resource finding, including one-hop scope filtering.
+- Staged exact, lexical, and optionally semantic Resource finding, including one-hop scope
+  filtering.
 - TopicTemplate, ConnectionType, and View creation and Definition reads.
 - Project, Topic, and SQL Entity creation.
 - Sparse SQL Entity Property reads and optimistic updates.
 - Structural Connection create, replace, remove, and one-hop graph reads.
 - View Binding create/replace and lookup.
-- PostgreSQL-to-Neo4j mechanical Search Card projection.
-- Optional OpenAI-compatible Embedding projection and query embedding with lexical degradation.
+- PostgreSQL-authoritative, versioned Semantic Cards with Summary generation through
+  an optional OpenAI-compatible external API and rebuildable Neo4j projection.
+- Optional OpenAI-compatible Embedding projection and on-demand semantic query fallback.
 
 The following conceptual MVP capabilities are intentionally **not** exposed by this API yet:
 
 - Principal, ACL, tenant, or permission enforcement.
 - Ask Manju/chat, evidence-pack generation, or answer streaming.
 - Qdrant Document Chunk Search, MongoDB Document Topics, or S3 Object Topics.
-- AI summaries, automatic Connection candidates, or user confirmation workflows.
+- HTTP management endpoints for Semantic Cards, automatic Connection candidates, or user
+  confirmation workflows. Semantic Card generation currently runs only as a background worker.
 - Action and Calculation.
 
 Frontend code may build the implemented Semantic Workspace now. It should keep Ask Manju and the
@@ -62,8 +65,9 @@ URL-segment-safe ASCII value of 1–128 characters beginning with a letter or di
 ### Authority and projection lag
 
 PostgreSQL is authoritative for Resources, Domain metadata, Definitions, structured Properties,
-View Bindings, and current business Connections. Neo4j holds rebuildable Resource Search and
-native Connection Graph projections.
+View Bindings, current business Connections, Semantic Card versions/current heads, and the active
+Semantic Card generator profile. Neo4j holds rebuildable Resource Search and native Connection
+Graph projections.
 
 A successful authoritative Resource or Connection write may be visible in PostgreSQL before its
 Neo4j projection catches up. Connection commands report the committed PostgreSQL outcome; a graph
@@ -125,13 +129,27 @@ The Finder always normalizes and validates the query, then:
 
 1. Checks authoritative Resource ID/name exact matches inside the requested scope.
 2. Returns exact hits immediately without calling the Embedding provider.
-3. Otherwise requests a query embedding when the provider is configured.
-4. Runs Neo4j hybrid lexical/vector ranking, or lexical ranking when semantics are unavailable.
-5. Re-reads every candidate from PostgreSQL and rejects stale projections before returning it.
+3. Runs a text-only Neo4j lexical search and re-reads every candidate from PostgreSQL.
+4. Returns the current lexical hits immediately without calling the Embedding provider.
+5. Only after an authoritative lexical miss, requests one query embedding and runs an
+   embedding-only Neo4j search.
+6. For every lexical or semantic candidate, re-reads both the Resource and its current PostgreSQL
+   Semantic Card head; a mismatched `source_version` or `card_version` is rejected before return.
 
-`mode` describes the executed result path: `exact`, `hybrid`, or `lexical`.
-`semantic_available` reports whether semantic ranking was used. `degraded_reason` is either
-`embedding_provider_not_configured`, `embedding_provider_unavailable`, or `null`.
+Domain Graph Summary content uses the same current-head check. Connection and Resource identity
+projection may lag without blocking the authoritative object, but an older projected Summary or
+search Card is never treated as current API content.
+
+`mode` describes the stage that produced the response: `exact`, `lexical`, or `semantic`.
+The response schema retains `hybrid` as a compatibility value, but the staged Finder does not emit
+it. `semantic_available` means semantic lookup is configured or, when attempted, succeeded.
+`degraded_reason` is populated only when the chain reaches semantic fallback but the provider is
+either not configured or unavailable.
+
+The lexical stage is full-text/token retrieval rather than typo correction, and the semantic stage
+currently returns ranked vector candidates without a minimum cosine threshold. These relevance
+thresholds require measured model- and corpus-specific calibration; they are not silently guessed
+by the API.
 
 Scope is relevance filtering, not authorization:
 
@@ -223,10 +241,10 @@ Property fields. A View affects presentation only and grants no permissions.
 
 ## 7. Local Runtime
 
-The API process, PostgreSQL-to-Neo4j Resource and Connection projection workers, PostgreSQL,
-and Neo4j are required for the implemented frontend workflows. The semantic projector is required
-only when all Embedding settings are configured. Without it, Resource Finder remains operational
-in exact/lexical mode and returns an explicit semantic degradation reason.
+The API process, PostgreSQL-to-Neo4j mechanical projector, PostgreSQL, and Neo4j are required for
+the implemented frontend workflows. The semantic projector is required only when all Embedding
+settings are configured. Without it, Resource Finder remains operational in exact/lexical mode and
+returns an explicit semantic degradation reason.
 
 The backend currently binds to loopback and must not be exposed to another host until authorization
 is implemented.

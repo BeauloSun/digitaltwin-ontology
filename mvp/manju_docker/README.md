@@ -10,6 +10,11 @@
   - `minio/minio:RELEASE.2025-09-07T16-13-09Z-cpuv1`
   - `minio/mc:RELEASE.2025-08-13T08-35-41Z-cpuv1`
 
+Embedding API 使用 `ollama/ollama:0.32.1`，模型权重位于独立的
+`manju-mvp_ollama_data` volume。为避免让数据库离线包额外增加数 GB，当前
+归档不包含 Ollama 镜像或 `qwen3-embedding:0.6b` 权重；首次启动 Embedding
+服务时需要联网下载。
+
 ## 一键导入
 
 确保 Docker 已启动，然后运行：
@@ -55,6 +60,7 @@ cd manju_docker
 - `manju-mvp_minio_data`
 - `manju-mvp_neo4j_data`
 - `manju-mvp_neo4j_logs`
+- `manju-mvp_ollama_data`
 
 如果目标是把数据库内容也迁移到另一台机器，需要另外备份并恢复这些 volumes。
 归档来自 Linux ARM64 镜像；在 Apple Silicon 或其他 ARM64 Docker 主机上可原生运行。

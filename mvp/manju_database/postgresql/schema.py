@@ -1,4 +1,4 @@
-"""Explicit PostgreSQL schema v4 for authoritative Manju control data."""
+"""Explicit PostgreSQL schema v6 for authoritative Manju control data."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from manju_backend.ports import (
 )
 from manju_database.postgresql.runtime import PostgresqlRuntime, PostgresqlTransaction
 
-SCHEMA_VERSION: Final = 4
+SCHEMA_VERSION: Final = 6
 CORE_SCHEMA: Final = "manju"
 TOPIC_DATA_SCHEMA: Final = "topic_data"
 _SCHEMA_COMPONENT: Final = "core"
@@ -80,6 +80,75 @@ _EXPECTED_TABLE_COLUMNS: Final[dict[str, frozenset[str]]] = {
             "updated_at",
         }
     ),
+    "semantic_card_generator_profile_state": frozenset(
+        {
+            "singleton",
+            "generator_profile_hash",
+            "activation_revision",
+            "activated_at",
+        }
+    ),
+    "semantic_card_generation_jobs": frozenset(
+        {
+            "generation_job_id",
+            "resource_id",
+            "resource_source_version",
+            "source_input_hash",
+            "generator_profile_hash",
+            "activation_revision",
+            "available_at",
+            "claimed_at",
+            "claim_token",
+            "lease_expires_at",
+            "attempts",
+            "completed_at",
+            "completion_reason",
+            "last_error",
+            "created_at",
+        }
+    ),
+    "semantic_card_versions": frozenset(
+        {
+            "resource_id",
+            "card_version",
+            "generation_job_id",
+            "resource_source_version",
+            "resource_type",
+            "schema_version",
+            "card",
+            "source_input_hash",
+            "card_content_hash",
+            "embedding_content_hash",
+            "generator_profile_hash",
+            "generator_version",
+            "provider",
+            "model",
+            "prompt_version",
+            "created_at",
+        }
+    ),
+    "semantic_card_heads": frozenset(
+        {
+            "resource_id",
+            "card_version",
+            "updated_at",
+        }
+    ),
+    "semantic_card_projection_outbox": frozenset(
+        {
+            "outbox_id",
+            "resource_id",
+            "card_version",
+            "available_at",
+            "claimed_at",
+            "claim_token",
+            "lease_expires_at",
+            "attempts",
+            "completed_at",
+            "last_error",
+            "created_at",
+        }
+    ),
     "resource_projection_outbox": frozenset(
         {
             "outbox_id",
@@ -129,6 +198,11 @@ _EXPECTED_INDEXES: Final = frozenset(
         "view_bindings_view_idx",
         "connections_active_source_idx",
         "connections_active_target_idx",
+        "semantic_card_generation_jobs_unique",
+        "semantic_card_generation_jobs_pending_idx",
+        "semantic_card_versions_source_idx",
+        "semantic_card_projection_outbox_version_unique",
+        "semantic_card_projection_outbox_pending_idx",
         "resource_projection_outbox_event_unique",
         "resource_projection_outbox_pending_idx",
         "connection_projection_outbox_revision_unique",
@@ -145,6 +219,15 @@ _EXPECTED_CONSTRAINTS: Final = frozenset(
         "view_bindings_distinct_resources",
         "connections_state_check",
         "connections_provenance_refs_array",
+        "semantic_card_generator_profile_state_singleton",
+        "semantic_card_generator_profile_state_initialized",
+        "semantic_card_generation_jobs_claim_state",
+        "semantic_card_generation_jobs_activation_revision_positive",
+        "semantic_card_versions_card_object",
+        "semantic_card_versions_generation_job_unique",
+        "semantic_card_heads_version_fk",
+        "semantic_card_projection_outbox_version_fk",
+        "semantic_card_projection_outbox_claim_state",
         "connection_projection_outbox_connection_fk",
     }
 )
@@ -397,6 +480,215 @@ _CREATE_STATEMENTS: Final[tuple[str, ...]] = (
     )
     """,
     f"""
+    CREATE TABLE IF NOT EXISTS {CORE_SCHEMA}.semantic_card_generator_profile_state (
+        singleton boolean PRIMARY KEY DEFAULT TRUE,
+        generator_profile_hash text,
+        activation_revision bigint NOT NULL DEFAULT 0,
+        activated_at timestamptz,
+        CONSTRAINT semantic_card_generator_profile_state_singleton CHECK (singleton),
+        CONSTRAINT semantic_card_generator_profile_state_initialized CHECK (
+            (
+                activation_revision = 0
+                AND generator_profile_hash IS NULL
+                AND activated_at IS NULL
+            )
+            OR (
+                activation_revision > 0
+                AND generator_profile_hash IS NOT NULL
+                AND btrim(generator_profile_hash) <> ''
+                AND activated_at IS NOT NULL
+            )
+        )
+    )
+    """,
+    f"""
+    CREATE TABLE IF NOT EXISTS {CORE_SCHEMA}.semantic_card_generation_jobs (
+        generation_job_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        resource_id text NOT NULL
+            REFERENCES {CORE_SCHEMA}.resources(resource_id) ON DELETE RESTRICT,
+        resource_source_version bigint NOT NULL CHECK (resource_source_version >= 0),
+        source_input_hash text NOT NULL CHECK (btrim(source_input_hash) <> ''),
+        generator_profile_hash text NOT NULL CHECK (btrim(generator_profile_hash) <> ''),
+        activation_revision bigint NOT NULL,
+        available_at timestamptz NOT NULL DEFAULT statement_timestamp(),
+        claimed_at timestamptz,
+        claim_token text,
+        lease_expires_at timestamptz,
+        attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+        completed_at timestamptz,
+        completion_reason text,
+        last_error text,
+        created_at timestamptz NOT NULL DEFAULT statement_timestamp(),
+        CONSTRAINT semantic_card_generation_jobs_activation_revision_positive
+            CHECK (activation_revision > 0),
+        CONSTRAINT semantic_card_generation_jobs_claim_state CHECK (
+            (claimed_at IS NULL) = (claim_token IS NULL)
+            AND (claimed_at IS NULL) = (lease_expires_at IS NULL)
+            AND (
+                completed_at IS NULL
+                OR (
+                    claimed_at IS NULL
+                    AND completion_reason IS NOT NULL
+                    AND btrim(completion_reason) <> ''
+                )
+            )
+        )
+    )
+    """,
+    f"""
+    ALTER TABLE {CORE_SCHEMA}.semantic_card_generation_jobs
+    ADD COLUMN IF NOT EXISTS activation_revision bigint
+    """,
+    f"""
+    INSERT INTO {CORE_SCHEMA}.semantic_card_generator_profile_state (
+        singleton,
+        generator_profile_hash,
+        activation_revision,
+        activated_at
+    )
+    VALUES (TRUE, NULL, 0, NULL)
+    ON CONFLICT (singleton) DO NOTHING
+    """,
+    f"""
+    UPDATE {CORE_SCHEMA}.semantic_card_generator_profile_state AS state
+    SET generator_profile_hash = latest.generator_profile_hash,
+        activation_revision = 1,
+        activated_at = statement_timestamp()
+    FROM (
+        SELECT job.generator_profile_hash
+        FROM {CORE_SCHEMA}.semantic_card_generation_jobs AS job
+        ORDER BY job.generation_job_id DESC
+        LIMIT 1
+    ) AS latest
+    WHERE state.singleton
+      AND state.activation_revision = 0
+    """,
+    f"""
+    UPDATE {CORE_SCHEMA}.semantic_card_generation_jobs AS job
+    SET activation_revision = state.activation_revision
+    FROM {CORE_SCHEMA}.semantic_card_generator_profile_state AS state
+    WHERE job.activation_revision IS NULL
+      AND state.singleton
+      AND state.activation_revision > 0
+    """,
+    f"""
+    UPDATE {CORE_SCHEMA}.semantic_card_generation_jobs AS job
+    SET completed_at = statement_timestamp(),
+        completion_reason = 'profile_deactivated',
+        claimed_at = NULL,
+        claim_token = NULL,
+        lease_expires_at = NULL,
+        last_error = NULL
+    FROM {CORE_SCHEMA}.semantic_card_generator_profile_state AS state
+    WHERE job.completed_at IS NULL
+      AND state.singleton
+      AND state.activation_revision > 0
+      AND (
+          job.activation_revision <> state.activation_revision
+          OR job.generator_profile_hash <> state.generator_profile_hash
+      )
+    """,
+    f"""
+    DO $manju$
+    BEGIN
+        IF EXISTS (
+            SELECT 1
+            FROM {CORE_SCHEMA}.semantic_card_generation_jobs
+            WHERE activation_revision IS NULL
+        ) THEN
+            RAISE EXCEPTION
+                'cannot migrate Semantic Card jobs without an active generator profile';
+        END IF;
+    END
+    $manju$
+    """,
+    f"""
+    ALTER TABLE {CORE_SCHEMA}.semantic_card_generation_jobs
+    ALTER COLUMN activation_revision SET NOT NULL
+    """,
+    f"""
+    DO $manju$
+    BEGIN
+        IF NOT EXISTS (
+            SELECT 1
+            FROM pg_catalog.pg_constraint
+            WHERE connamespace = '{CORE_SCHEMA}'::regnamespace
+              AND conname =
+                  'semantic_card_generation_jobs_activation_revision_positive'
+        ) THEN
+            ALTER TABLE {CORE_SCHEMA}.semantic_card_generation_jobs
+            ADD CONSTRAINT semantic_card_generation_jobs_activation_revision_positive
+                CHECK (activation_revision > 0);
+        END IF;
+    END
+    $manju$
+    """,
+    f"""
+    CREATE TABLE IF NOT EXISTS {CORE_SCHEMA}.semantic_card_versions (
+        resource_id text NOT NULL
+            REFERENCES {CORE_SCHEMA}.resources(resource_id) ON DELETE RESTRICT,
+        card_version bigint NOT NULL CHECK (card_version > 0),
+        generation_job_id bigint NOT NULL
+            REFERENCES {CORE_SCHEMA}.semantic_card_generation_jobs(generation_job_id)
+            ON DELETE RESTRICT,
+        resource_source_version bigint NOT NULL CHECK (resource_source_version >= 0),
+        resource_type text NOT NULL CHECK (btrim(resource_type) <> ''),
+        schema_version integer NOT NULL CHECK (schema_version > 0),
+        card jsonb NOT NULL,
+        source_input_hash text NOT NULL CHECK (btrim(source_input_hash) <> ''),
+        card_content_hash text NOT NULL CHECK (btrim(card_content_hash) <> ''),
+        embedding_content_hash text NOT NULL
+            CHECK (btrim(embedding_content_hash) <> ''),
+        generator_profile_hash text NOT NULL
+            CHECK (btrim(generator_profile_hash) <> ''),
+        generator_version text NOT NULL CHECK (btrim(generator_version) <> ''),
+        provider text NOT NULL CHECK (btrim(provider) <> ''),
+        model text NOT NULL CHECK (btrim(model) <> ''),
+        prompt_version text NOT NULL CHECK (btrim(prompt_version) <> ''),
+        created_at timestamptz NOT NULL DEFAULT statement_timestamp(),
+        PRIMARY KEY (resource_id, card_version),
+        CONSTRAINT semantic_card_versions_card_object
+            CHECK (jsonb_typeof(card) = 'object'),
+        CONSTRAINT semantic_card_versions_generation_job_unique
+            UNIQUE (generation_job_id)
+    )
+    """,
+    f"""
+    CREATE TABLE IF NOT EXISTS {CORE_SCHEMA}.semantic_card_heads (
+        resource_id text PRIMARY KEY
+            REFERENCES {CORE_SCHEMA}.resources(resource_id) ON DELETE RESTRICT,
+        card_version bigint NOT NULL CHECK (card_version > 0),
+        updated_at timestamptz NOT NULL DEFAULT statement_timestamp(),
+        CONSTRAINT semantic_card_heads_version_fk
+            FOREIGN KEY (resource_id, card_version)
+            REFERENCES {CORE_SCHEMA}.semantic_card_versions(resource_id, card_version)
+            ON DELETE RESTRICT
+    )
+    """,
+    f"""
+    CREATE TABLE IF NOT EXISTS {CORE_SCHEMA}.semantic_card_projection_outbox (
+        outbox_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        resource_id text NOT NULL,
+        card_version bigint NOT NULL CHECK (card_version > 0),
+        available_at timestamptz NOT NULL DEFAULT statement_timestamp(),
+        claimed_at timestamptz,
+        claim_token text,
+        lease_expires_at timestamptz,
+        attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+        completed_at timestamptz,
+        last_error text,
+        created_at timestamptz NOT NULL DEFAULT statement_timestamp(),
+        CONSTRAINT semantic_card_projection_outbox_version_fk
+            FOREIGN KEY (resource_id, card_version)
+            REFERENCES {CORE_SCHEMA}.semantic_card_versions(resource_id, card_version)
+            ON DELETE RESTRICT,
+        CONSTRAINT semantic_card_projection_outbox_claim_state CHECK (
+            (claimed_at IS NULL) = (claim_token IS NULL)
+            AND (claimed_at IS NULL) = (lease_expires_at IS NULL)
+        )
+    )
+    """,
+    f"""
     CREATE TABLE IF NOT EXISTS {CORE_SCHEMA}.resource_projection_outbox (
         outbox_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         resource_id text NOT NULL
@@ -482,6 +774,25 @@ _CREATE_STATEMENTS: Final[tuple[str, ...]] = (
     f"ON {CORE_SCHEMA}.connections("
     "target_resource_id, connection_type_resource_id, source_resource_id"
     ") WHERE state = 'active'",
+    f"CREATE UNIQUE INDEX IF NOT EXISTS semantic_card_generation_jobs_unique "
+    f"ON {CORE_SCHEMA}.semantic_card_generation_jobs("
+    "resource_id, resource_source_version, source_input_hash, "
+    "generator_profile_hash, activation_revision"
+    ")",
+    f"CREATE INDEX IF NOT EXISTS semantic_card_generation_jobs_pending_idx "
+    f"ON {CORE_SCHEMA}.semantic_card_generation_jobs("
+    "generator_profile_hash, available_at, lease_expires_at, generation_job_id"
+    ") WHERE completed_at IS NULL",
+    f"CREATE INDEX IF NOT EXISTS semantic_card_versions_source_idx "
+    f"ON {CORE_SCHEMA}.semantic_card_versions("
+    "resource_id, resource_source_version, card_version DESC"
+    ")",
+    f"CREATE UNIQUE INDEX IF NOT EXISTS semantic_card_projection_outbox_version_unique "
+    f"ON {CORE_SCHEMA}.semantic_card_projection_outbox(resource_id, card_version)",
+    f"CREATE INDEX IF NOT EXISTS semantic_card_projection_outbox_pending_idx "
+    f"ON {CORE_SCHEMA}.semantic_card_projection_outbox("
+    "available_at, lease_expires_at, outbox_id"
+    ") WHERE completed_at IS NULL",
     f"CREATE UNIQUE INDEX IF NOT EXISTS resource_projection_outbox_event_unique "
     f"ON {CORE_SCHEMA}.resource_projection_outbox(resource_id, source_version, event_type)",
     f"CREATE INDEX IF NOT EXISTS resource_projection_outbox_pending_idx "
@@ -496,6 +807,15 @@ _CREATE_STATEMENTS: Final[tuple[str, ...]] = (
     "available_at, lease_expires_at, outbox_id"
     ") WHERE completed_at IS NULL",
     *_system_connection_type_seed_statements(),
+)
+
+_SCHEMA_V6_MIGRATION_STATEMENTS: Final[tuple[str, ...]] = (
+    f"DROP INDEX IF EXISTS {CORE_SCHEMA}.semantic_card_generation_jobs_unique",
+    f"CREATE UNIQUE INDEX semantic_card_generation_jobs_unique "
+    f"ON {CORE_SCHEMA}.semantic_card_generation_jobs("
+    "resource_id, resource_source_version, source_input_hash, "
+    "generator_profile_hash, activation_revision"
+    ")",
 )
 
 _HIERARCHY_BACKFILL_OUTBOX = f"""
@@ -581,7 +901,7 @@ WHERE component = %(component)s
 
 
 class PostgresqlSchemaError(RuntimeError):
-    """Raised when PostgreSQL schema v4 is missing or has detectable drift."""
+    """Raised when PostgreSQL schema v6 is missing or has detectable drift."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -660,7 +980,7 @@ class PostgresqlSchemaManager:
         )
 
     async def migrate(self) -> PostgresqlSchemaInspection:
-        """Create or upgrade schema v4 atomically, including one-time graph replay."""
+        """Create or upgrade schema v6 atomically, including one-time graph replay."""
 
         async def apply(transaction: PostgresqlTransaction) -> None:
             for statement in _CREATE_STATEMENTS:
@@ -694,6 +1014,9 @@ class PostgresqlSchemaManager:
                 # Existing v1 parent fields are replayed exactly once. The Resource
                 # worker turns these authoritative values into system Connections.
                 await transaction.execute(_HIERARCHY_BACKFILL_OUTBOX)
+            if current_version < 6:
+                for statement in _SCHEMA_V6_MIGRATION_STATEMENTS:
+                    await transaction.execute(statement)
             if current_version < SCHEMA_VERSION:
                 await transaction.execute(
                     _UPDATE_SCHEMA_VERSION,
@@ -719,4 +1042,4 @@ class PostgresqlSchemaManager:
             details.append("missing_indexes=" + ",".join(inspection.missing_indexes))
         if inspection.missing_constraints:
             details.append("missing_constraints=" + ",".join(inspection.missing_constraints))
-        raise PostgresqlSchemaError("PostgreSQL schema v4 is not ready: " + " | ".join(details))
+        raise PostgresqlSchemaError("PostgreSQL schema v6 is not ready: " + " | ".join(details))

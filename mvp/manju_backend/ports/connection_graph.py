@@ -82,6 +82,7 @@ class DomainGraphContext:
     resource_id: ResourceId
     resource_type: ResourceType
     source_version: int
+    semantic_card_version: int | None = None
     summary: str | None = None
     owning_topic_resource_id: ResourceId | None = None
     provenance_refs: tuple[ProvenanceRef, ...] = field(default_factory=tuple)
@@ -92,8 +93,12 @@ class DomainGraphContext:
         if self.resource_type not in DOMAIN_RESOURCE_TYPES:
             raise ValueError("graph context requires a Domain resource_type")
         require_non_negative_int(self.source_version, "source_version")
+        if self.semantic_card_version is not None:
+            require_positive_int(self.semantic_card_version, "semantic_card_version")
         if self.summary is not None:
             require_non_empty_string(self.summary, "summary")
+            if self.semantic_card_version is None:
+                raise ValueError("a projected Summary requires semantic_card_version")
         if self.owning_topic_resource_id is not None:
             require_non_empty_string(
                 self.owning_topic_resource_id,

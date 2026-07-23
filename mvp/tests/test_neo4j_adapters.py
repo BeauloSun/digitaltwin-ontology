@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from manju_backend.ports import (
+    AuthorizedGraphContextRequest,
     ConnectionEndpoint,
     ConnectionKey,
     ConnectionRemoveStatus,
@@ -21,6 +22,8 @@ from manju_backend.ports import (
     ProjectionWriteStatus,
     ProvenanceRef,
     ResourceId,
+    ResourceIdentityProjection,
+    ResourceIdentityProjectionBatch,
     ResourceSearchRequest,
     ResourceSearchScopeRequest,
     ResourceStatus,
@@ -30,9 +33,12 @@ from manju_backend.ports import (
     SearchCardProjectionBatch,
     SearchMaterialClear,
     SearchMaterialClearBatch,
+    SemanticCardProjection,
+    SemanticCardProjectionBatch,
 )
 from manju_database.neo4j import (
     Neo4jConnectionCommands,
+    Neo4jConnectionGraph,
     Neo4jResourceProjectionWriter,
     Neo4jResourceSearch,
     Neo4jSchemaManager,
@@ -149,6 +155,49 @@ def test_hybrid_resource_search_discards_ranks_from_older_channel_versions() -> 
     assert hits[1].semantic_rank is None
 
 
+def test_hybrid_resource_search_fences_same_source_different_card_versions() -> None:
+    runtime = _StubRuntime()
+
+    def read(query: str, _parameters: dict[str, Any]) -> tuple[dict[str, Any], ...]:
+        if "db.index.fulltext.queryNodes" in query:
+            return (
+                _resource_record(
+                    "pump",
+                    "entity",
+                    source_version=2,
+                    semantic_card_version=4,
+                ),
+            )
+        return (
+            _resource_record(
+                "pump",
+                "entity",
+                source_version=2,
+                semantic_card_version=5,
+            ),
+        )
+
+    runtime.read_handler = read
+    search = Neo4jResourceSearch(runtime)  # type: ignore[arg-type]
+
+    hits = asyncio.run(
+        search.search(
+            ResourceSearchRequest(
+                text="pump",
+                embedding=(1.0, 0.0),
+                embedding_model="model-v1",
+                limit=1,
+            )
+        )
+    )
+
+    assert len(hits) == 1
+    assert hits[0].source_version == 2
+    assert hits[0].semantic_card_version == 5
+    assert hits[0].lexical_rank is None
+    assert hits[0].semantic_rank == 1
+
+
 def test_candidate_scoped_vector_search_is_exact_and_bounded() -> None:
     runtime = _StubRuntime()
     search = Neo4jResourceSearch(runtime, max_candidate_resource_ids=2)  # type: ignore[arg-type]
@@ -249,6 +298,7 @@ def test_global_fulltext_filters_before_the_bounded_result_selection() -> None:
     assert "candidate_limit" not in procedure_call
     assert "resource.resource_type IN $resource_types" in query
     assert "resource.status IN $statuses" in query
+    assert "resource.search_card_source_version = resource.source_version" in query
     assert parameters["candidate_limit"] == 20
 
 
@@ -328,6 +378,157 @@ def test_search_card_projection_reuses_embedding_only_for_unchanged_content() ->
     assert "REMOVE resource:Domain" in query
     assert parameters["items"][0]["is_domain"] is True
     assert parameters["items"][0]["owning_topic_resource_id"] == "topic-1"
+
+
+def test_resource_identity_projection_advances_identity_without_writing_search_material() -> None:
+    runtime = _StubRuntime()
+    runtime.write_handler = lambda _query, parameters: tuple(
+        {"resource_id": item["resource_id"], "status": "applied"} for item in parameters["items"]
+    )
+    writer = Neo4jResourceProjectionWriter(runtime)  # type: ignore[arg-type]
+
+    result = asyncio.run(
+        writer.upsert_resource_identities(
+            ResourceIdentityProjectionBatch(
+                items=(
+                    ResourceIdentityProjection(
+                        resource_id=ResourceId("entity-1"),
+                        resource_type=ResourceType("entity"),
+                        source_version=2,
+                    ),
+                )
+            )
+        )
+    )
+
+    assert result.outcomes[0].status is ProjectionWriteStatus.APPLIED
+    query, parameters = runtime.write_calls[0]
+    assert "MERGE (resource:Resource" in query
+    assert "resource.source_version = item.source_version" in query
+    assert "SearchableResource" not in query
+    assert "search_text" not in query
+    assert parameters["items"] == [
+        {
+            "resource_id": "entity-1",
+            "resource_type": "entity",
+            "source_version": 2,
+            "is_domain": True,
+        }
+    ]
+
+
+def test_semantic_card_projection_sets_summary_and_embedding_input_atomically() -> None:
+    runtime = _StubRuntime()
+    runtime.write_handler = lambda _query, parameters: tuple(
+        {"resource_id": item["resource_id"], "status": "applied"} for item in parameters["items"]
+    )
+    writer = Neo4jResourceProjectionWriter(runtime)  # type: ignore[arg-type]
+
+    result = asyncio.run(
+        writer.upsert_semantic_cards(
+            SemanticCardProjectionBatch(
+                items=(
+                    SemanticCardProjection(
+                        resource_id=ResourceId("entity-1"),
+                        resource_type=ResourceType("entity"),
+                        status=ResourceStatus("active"),
+                        source_version=3,
+                        card_version=7,
+                        schema_version=1,
+                        name="Cooling Pump",
+                        summary="Cooling-water circulation pump.",
+                        aliases=("P-101",),
+                        keywords=("cooling", "pump"),
+                        search_text=(
+                            "entity-1\nCooling Pump\nP-101\ncooling\npump\n"
+                            "Cooling-water circulation pump."
+                        ),
+                        embedding_text=(
+                            "Cooling Pump\nCooling-water circulation pump.\nP-101\ncooling\npump"
+                        ),
+                        source_input_hash="sha256:source",
+                        card_content_hash="sha256:card",
+                        embedding_content_hash="sha256:embedding",
+                        generator_profile_hash="sha256:profile",
+                        generator_version="semantic-card-v1",
+                        provider="openai-compatible",
+                        model="summary-v1",
+                        prompt_version="semantic-card-summary-v1",
+                        provenance_refs=(ProvenanceRef(ResourceId("entity-1"), 3),),
+                        owning_topic_resource_id=ResourceId("topic-1"),
+                    ),
+                )
+            )
+        )
+    )
+
+    assert result.outcomes[0].status is ProjectionWriteStatus.APPLIED
+    query, parameters = runtime.write_calls[0]
+    assert "resource.summary = item.summary" in query
+    assert "resource.embedding_text = item.embedding_text" in query
+    assert "resource.semantic_card_content_hash = item.card_content_hash" in query
+    assert "resource.search_card_content_hash = item.embedding_content_hash" in query
+    assert "resource.search_card_projection_generation = item.card_version" in query
+    assert "same_embedding_input" in query
+    assert (
+        "coalesce(resource.search_card_content_hash = item.embedding_content_hash, false)"
+        in query
+    )
+    assert "resource.embedding_claim_token" in query
+    assert "WHEN outcome = 'applied' AND NOT same_embedding_input" in query
+    unchanged_branch = (
+        "WHEN resource.semantic_card_version = item.card_version\n"
+        "            AND resource.semantic_card_content_hash = item.card_content_hash"
+    )
+    same_version_fence = (
+        "WHEN resource.semantic_card_version = item.card_version\n"
+        "         THEN 'stale_rejected'"
+    )
+    assert unchanged_branch in query
+    assert same_version_fence in query
+    assert query.index(unchanged_branch) < query.index(same_version_fence)
+    item = parameters["items"][0]
+    assert item["card_version"] == 7
+    assert item["summary"] == "Cooling-water circulation pump."
+    assert item["aliases"] == ["P-101"]
+    assert item["keywords"] == ["cooling", "pump"]
+    assert item["embedding_content_hash"] == "sha256:embedding"
+    assert decode_provenance_refs(item["provenance_refs"], owner="test") == (
+        ProvenanceRef(ResourceId("entity-1"), 3),
+    )
+
+
+def test_connection_graph_carries_semantic_card_version_with_summary() -> None:
+    runtime = _StubRuntime()
+    runtime.read_handler = lambda query, _parameters: (
+        (
+            {
+                "resource_id": "entity-1",
+                "resource_type": "entity",
+                "source_version": 3,
+                "semantic_card_version": 7,
+                "summary": "Cooling-water circulation pump.",
+                "owning_topic_resource_id": "topic-1",
+                "provenance_refs": [],
+            },
+        )
+        if "UNWIND $resource_ids AS resource_id" in query
+        else ()
+    )
+    graph = Neo4jConnectionGraph(runtime)  # type: ignore[arg-type]
+
+    context = asyncio.run(
+        graph.read_context(
+            AuthorizedGraphContextRequest(
+                authorized_domain_resource_ids=frozenset({ResourceId("entity-1")})
+            )
+        )
+    )
+
+    assert context.domains[0].semantic_card_version == 7
+    assert context.domains[0].summary == "Cooling-water circulation pump."
+    query, _parameters = runtime.read_calls[0]
+    assert "domain.semantic_card_version AS semantic_card_version" in query
 
 
 def test_clear_removes_only_searchable_projection_from_resource_identity() -> None:
@@ -641,11 +842,13 @@ def _resource_record(
     resource_type: str,
     *,
     source_version: int = 1,
+    semantic_card_version: int = 1,
 ) -> dict[str, Any]:
     return {
         "resource_id": resource_id,
         "resource_type": resource_type,
         "source_version": source_version,
+        "semantic_card_version": semantic_card_version,
     }
 
 

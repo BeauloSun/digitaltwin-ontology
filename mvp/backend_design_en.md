@@ -164,7 +164,7 @@ Large record sets and high-frequency samples do not all need to become Entities 
 
 Manju uses one Retrieval Gateway to compose multiple retrieval capabilities instead of attempting to solve every problem with one vector index:
 
-1. `Resource Search`: uses Neo4j vector and full-text indexes to find Entities, Projects, Topics, or Definitions, then hands matched Domains directly to graph expansion.
+1. `Resource Search`: first uses authoritative exact identity/name lookup, then Neo4j full-text retrieval, and only after a current lexical miss uses the Neo4j vector index to find Entities, Projects, Topics, or Definitions. Matched Domains then pass directly to graph expansion.
 2. `Document Chunk Search`: uses Qdrant to find specific document passages and evidence independently of the graph workload.
 3. `Structured Query`: reads Properties, Datasets, metrics, and aggregate results.
 4. `Connection Graph`: uses Neo4j to expand business context from an already discovered and authorized Domain.
@@ -181,7 +181,7 @@ Question
 
 The system may later return a Calculation request or an Action recommendation, but neither is part of the MVP query loop.
 
-Immediately after a Resource is created, the system should generate a mechanically produced, non-AI Search Card from its name, description, source, and explicit fields and project it into Neo4j Resource Search. Search only discovers candidates. The authoritative object and current permissions must still be checked before reading facts, executing an Action, running a Calculation, or resolving a View.
+After a Resource is created or revised, an independent worker generates a compact Semantic Card. The card contains its Summary and the canonical lexical and embedding texts as one versioned object. PostgreSQL retains the append-only audited versions, current head, and singleton active generator-profile fence before a separate outbox projects the current card into Neo4j Resource Search. Search only discovers candidates. The authoritative Resource and Semantic Card head, together with current permissions, must still be checked before reading facts, executing an Action, running a Calculation, or resolving a View.
 
 The MVP adopts the boundary “minimal management capability, complete AI loop.” AI must complete:
 
@@ -191,7 +191,7 @@ The MVP adopts the boundary “minimal management capability, complete AI loop.�
 4. **Evidence-grounded generation**: answer from retrieval results, explain the Properties, Documents, and Connections used, and select an appropriate authorized View for delivery.
 5. **Background knowledge enrichment**: asynchronously generate Summaries, Aliases, Topic/Schema/identity candidates, Project-context explanations, Connection Candidates, and View drafts to continually improve retrieval and graph context.
 
-A Resource still receives a non-AI Search Card first and is immediately searchable, readable, and displayable through a default View. AI enrichment is written as a Supporting Artifact to an index or made available to a View. Failure or pending completion must not compromise the underlying data. Every Candidate or draft that would change identity, Topic, Schema, Connection, or a View Definition must be confirmed by a user before a fixed write command makes it effective.
+A Resource identity and its Connections are projected independently, so they remain readable and usable while Semantic Card generation is pending. Exact authoritative lookup remains available; lexical and semantic discovery require a current projected card. Summary failure therefore cannot compromise the underlying data or block graph identity projection. Every Candidate or draft that would change identity, Topic, Schema, Connection, or a View Definition must be confirmed by a user before a fixed write command makes it effective.
 
 Every persisted AI or GraphRAG Supporting Artifact must record its input Resources, Documents, and Connections. It is visible only to a requester who is authorized to read every input, and source permissions must be checked again at retrieval time. If a source is deleted or its permissions change, the Artifact must be invalidated or rebuilt.
 
@@ -229,17 +229,17 @@ A Topic Storage Binding may refer to a table, partition, Collection, Bucket, or 
 
 | Store | MVP responsibility | Authority |
 | --- | --- | --- |
-| `PostgreSQL` | Resource Registry, shared Domain/Definition metadata, Topic Storage Bindings, Definition versions, Bindings/Dependencies, ACLs, audit records, structured Properties, current business Connections, and the transactional Connection projection outbox | Authoritative source for Resource identity, Definitions, control data, SQL Properties, and business Connection state |
-| `Neo4j` | Stable lightweight Resource/Domain graph identities, optional Search Cards, full-text/vector search projections, Domain Summaries, projected native Connection Relationships, and bounded graph traversal from matched Domains | Rebuildable Connection Graph projection; Search Cards, Summaries, and Embeddings are also rebuildable derived projections |
-| `Qdrant` | Dense/sparse and hybrid retrieval over the high-volume Document Chunk Index | Non-authoritative evidence-retrieval projection that can be rebuilt from authoritative Document content |
-| `MongoDB` | Document bodies for Entities in Document Topics | Authoritative source for Document content |
-| `MinIO/S3` | Object content for Entities in Object Topics, plus large code or binary artifacts referenced by Definitions | Authoritative source for Object/Artifact content; the MVP uses MinIO to provide an S3-compatible interface |
+| `PostgreSQL` | Resource Registry, shared Domain/Definition metadata, Topic Storage Bindings, Definition versions, Bindings/Dependencies, ACLs, audit records, structured Properties, current business Connections, append-only Semantic Card versions/current heads, and transactional projection outboxes | Authoritative source for Resource identity, Definitions, control data, SQL Properties, business Connection state, and audited Semantic Cards |
+| `Neo4j` | Stable lightweight Resource/Domain graph identities, projected Semantic Cards (including Summary), full-text/vector search projections, projected native Connection Relationships, and bounded graph traversal from matched Domains | Rebuildable Resource Search and Connection Graph projection; it is not the source of Connection or Semantic Card facts |
+| `Qdrant` | Dense/sparse and hybrid retrieval over the high-volume Document Chunk Index | Non-authoritative evidence-retrieval projection rebuilt from retained raw content and derived document representations |
+| `MongoDB` | Model-neutral JSON storage for rebuildable parsed-document and chunk representations | Not the authority for raw bytes and not a Summary store; the detailed parsing, chunk, and processing-metadata model remains intentionally deferred |
+| `MinIO/S3` | Original bytes for all non-SQL content, including documents, media, large code, and binary artifacts | Authoritative source for non-SQL raw content; the MVP uses MinIO behind a storage-neutral S3-compatible Port |
 
-Each fact must have exactly one authoritative source. PostgreSQL may manage structured Properties for a Document or Object Entity, but the document body in MongoDB or object in S3 must not simultaneously be declared authoritative by another copy.
+Each fact must have exactly one authoritative source. PostgreSQL may manage structured Properties for an Entity, while MinIO/S3 retains the original non-SQL payload and any retained derived audit artifacts. MongoDB, Neo4j, and Qdrant hold rebuildable projections. A Resource Summary is part of its PostgreSQL-authoritative Semantic Card rather than MongoDB document processing state. The exact boundary between parsed documents, chunks, and processing metadata will be fixed only after the document pipeline is designed.
 
 The PostgreSQL Resource Registry stores only fields shared by every Resource—`resource_id`, `resource_type`, name, status, version, and routing information—and does not copy complete business content. Shared Definition fields use relational columns, while variable structures use a versioned `JSONB spec`. Large code, models, or binary artifacts are stored in MinIO/S3, with their references and content hashes stored in the Definition.
 
-Neo4j uses one physical node per projected Resource. `Resource` is the stable base label, `Domain` marks a valid Connection endpoint, and the optional `SearchableResource` label exists only while a current Search Card is available. A Domain can therefore participate in Connections immediately, without waiting for full-text or Embedding projection. Applying a Search Card adds searchable fields and the searchable label to the same node; clearing it removes only rebuildable search, Summary, Embedding, lease, and retry material while retaining the Resource/Domain identity and Connections. A Definition may be `Resource:SearchableResource` but never `Domain`; its authoritative spec, Binding, and Dependency remain in PostgreSQL.
+Neo4j uses one physical node per projected Resource. `Resource` is the stable base label, `Domain` marks a valid Connection endpoint, and the optional `SearchableResource` label exists only while a current Semantic Card is available. A Domain can therefore participate in Connections immediately, without waiting for Summary or Embedding projection. Applying a Semantic Card atomically adds its Summary, fuzzy-search text, canonical embedding text, provenance, version/hash guards, and searchable label to the same node. Clearing it removes only rebuildable card, Embedding, lease, and retry material while retaining Resource/Domain identity and Connections. A Definition may be `Resource:SearchableResource` but never `Domain`; its authoritative spec, Binding, and Dependency remain in PostgreSQL.
 
 A business Connection has no independent public ID. PostgreSQL stores its structural key `(source_resource_id, connection_type_resource_id, target_resource_id)`, current `active/deleted` state, monotonically increasing authority revision, and provenance references. A fixed Connection command commits the state transition and one projection-outbox invalidation in the same PostgreSQL transaction. Re-creating a deleted key advances its revision instead of deleting its history row.
 
@@ -249,9 +249,9 @@ Qdrant stores one derived point per Document Chunk. The point uses an internal, 
 
 ### Why Neo4j and Qdrant Have Different Search Responsibilities
 
-Neo4j is selected for Resource Search because a Resource match is an addressing result rather than final evidence. A matched Domain normally needs its Summary, permission checks, and Connection expansion immediately afterward. Keeping Search Cards, full-text/vector indexes, and the Connection Graph in Neo4j removes an otherwise mandatory Resource-ID handoff to a second search database and allows semantic addressing and graph-context construction to share one projection and one database round trip.
+Neo4j is selected for Resource Search because a Resource match is an addressing result rather than final evidence. A matched Domain normally needs its projected Semantic Card, permission checks, and Connection expansion immediately afterward. Keeping Semantic Card projections, full-text/vector indexes, and the Connection Graph in Neo4j removes an otherwise mandatory Resource-ID handoff to a second search database and allows semantic addressing and graph-context construction to share one projection and one database round trip.
 
-Qdrant is selected for Document Chunk Search because chunks have much higher cardinality and a different lifecycle from Resources and Connections. Chunking, re-embedding, deletion, and index rebuilding must be able to scale independently of authoritative graph writes and graph traversal. Qdrant's dense/sparse hybrid retrieval and payload filtering are used to retrieve exact evidence passages without forcing high-volume chunk nodes and indexes to compete with the Connection Graph for the same operational budget.
+Qdrant is selected for Document Chunk Search because chunks have much higher cardinality and a different lifecycle from Resources and Connections. Chunking, re-embedding, deletion, and index rebuilding must be able to scale independently of authoritative Connection transitions and graph traversal. Qdrant's dense/sparse hybrid retrieval and payload filtering are used to retrieve exact evidence passages without forcing high-volume chunk nodes and indexes to compete with the Connection Graph for the same operational budget.
 
 The physical consolidation of Resource Search and graph traversal in Neo4j does not merge their application contracts. Backend depends on a `ResourceSearch` Port and a `ConnectionGraph` Port, while Qdrant implements a separate `DocumentChunkSearch` Port. Search projections never grant permission. Global, Project, Topic, and Entity scope is applied inside the lexical/vector query before ranking, and every returned candidate is re-read from PostgreSQL before use. The MVP scope is deliberately one hop: the root, its direct Connection neighbors, and—for Topic scope—the Topic's directly owned Entities.
 
@@ -261,22 +261,39 @@ The Python Retrieval Gateway composes database capabilities instead of allowing 
 
 ```text
 Natural-language question
-→ Retrieval Gateway derives intent, query vectors, and Project / Resource-type scope
-→ Neo4j hybrid Resource Search retrieves Resource candidates
+→ Retrieval Gateway derives intent and Project / Resource-type scope
+→ PostgreSQL exact lookup, then Neo4j lexical Resource Search, retrieves Resource candidates
+→ Only after a current lexical miss, generate a query vector and run Neo4j semantic Resource Search
 → Authorized Domain candidates read Summaries and expand Connections in Neo4j
 → Current authoritative specs and Bindings for Definition candidates are read from PostgreSQL
 → Qdrant retrieves authorized Document Chunk evidence, independently or scoped to matched Resources
 → Domains are grouped by owning Topic and Storage Binding
-→ Authoritative content is batch-read from PostgreSQL / MongoDB / MinIO
+→ Authoritative SQL or raw content and any required derived representation are batch-read from PostgreSQL / MinIO / MongoDB
 → Permissions are rechecked and an Evidence Pack is assembled
 → AI generates an answer or selects a View
 ```
 
+### Deferred post-MVP: progressive and speculative Resource Finder
+
+The MVP keeps one request/response path with strict `exact → lexical → semantic` fallback. A later
+latency-oriented mode may run exact and lexical concurrently and optionally start the complete
+Embedding API plus vector-search branch speculatively. Completion order must never change result
+precedence: exact remains authoritative, lexical is second, and semantic is used only when neither
+higher-priority stage supplies an accepted result. The Embedding provider remains an API boundary;
+whether it is backed by CPU, a local GPU, or a remote service is not an application concern.
+
+Displaying exact hits before lexical work finishes requires a progressive protocol rather than the
+current single JSON response—for example, an SSE search session that emits an exact snapshot and
+then a lexical or semantic update. Such a mode also requires request IDs, cancellation and
+backpressure, stale-update guards, and metrics for speculative work that completed but was not
+used. No parallel-search configuration is active in the MVP; this is a reserved implementation
+option.
+
 Neo4j Resource Search and Qdrant Document Chunk Search may run in parallel when permission scope is already known. A Resource match may also trigger a second Qdrant query scoped to the matched Resource IDs. Cross-database reads must be batched by Storage Binding; they must not issue one independent query per candidate.
 
-After a Resource changes, a PostgreSQL outbox drives a Python Worker that first reconciles any system Project/Topic hierarchy Connection and then refreshes the Neo4j Search Card. A separate semantic Worker leases Search Cards for Embedding generation. Every write is guarded by source version, projection generation, content hash, and—when applicable—a lease token. A Resource revision whose semantic content hash is unchanged reuses its current Embedding or in-flight lease instead of issuing another AI API call. Content changes and clears invalidate the old semantic projection. After authoritative Document content changes, a separate Worker will rebuild the affected Qdrant chunks and vectors.
+After a Resource changes, the Resource outbox updates only stable Neo4j identity and system Project/Topic hierarchy Relationships. A separate PostgreSQL generation queue leases Resource metadata for an external Summary call; the call occurs outside a transaction. PostgreSQL admits work only for its singleton active generator profile. A profile change is an explicit compare-and-swap activation that advances an activation revision and cancels older leases; publish locks and verifies that fence before accepting an external result. Publishing then performs a source hash/version CAS and atomically appends the complete Semantic Card, advances its head, completes the generation job, and inserts a dedicated projection event. The card projector hydrates the current PostgreSQL head and atomically writes Summary, lexical text, and embedding text into Neo4j. The embedding Worker then leases current cards and embeds `embedding_text`, never an independent Summary record.
 
-Ordinary business Connection transitions use their own PostgreSQL outbox and Connection projector. For one structural key, later projection work cannot pass an earlier incomplete event. The projector hydrates current PostgreSQL authority, so repeated or superseded events converge idempotently.
+Ordinary business Connection transitions use their own PostgreSQL outbox and Connection projector. For one key, later projection work cannot pass an earlier incomplete event. Every derived write is guarded by source version, card/authority version, content hash, and—when applicable—a lease token. A card revision whose `embedding_content_hash` is unchanged reuses its current Embedding or in-flight lease; a changed hash invalidates it. Lexical/vector candidates carry both Resource source version and Semantic Card version; the application batch-checks both the authoritative Resource and PostgreSQL head, and Domain Graph Summaries use the same head check. A future document-processing Worker will rebuild MongoDB representations and Qdrant chunks after authoritative raw content changes in MinIO; its parsing, chunking, and metadata contracts are not defined by the current storage Adapters.
 
 ## 8. Minimal MVP Data Flow and Validation
 

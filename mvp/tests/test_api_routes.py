@@ -51,6 +51,7 @@ from manju_backend.ports import (
     ResourceSnapshot,
     ResourceStatus,
     ResourceType,
+    SemanticCardHead,
     SqlStorageBinding,
     StorageKind,
     TopicSnapshot,
@@ -100,6 +101,13 @@ class _FakeBackend:
     async def search(self, request: object) -> tuple[object, ...]:
         self.calls.append(("search", request))
         return ()
+
+    async def get_semantic_card_heads(
+        self,
+        resource_ids: tuple[ResourceId, ...],
+    ) -> tuple[SemanticCardHead, ...]:
+        self.calls.append(("get_semantic_card_heads", resource_ids))
+        return tuple(SemanticCardHead(resource_id, 1) for resource_id in resource_ids)
 
     async def get_definitions(
         self, resource_ids: tuple[ResourceId, ...]
@@ -154,6 +162,9 @@ class _FakeBackend:
                     "project" if str(resource_id).startswith("project") else "entity"
                 ),
                 source_version=1,
+                semantic_card_version=(
+                    1 if str(resource_id).startswith("entity") else None
+                ),
                 summary=("Primary pump" if str(resource_id).startswith("entity") else None),
             )
             for resource_id in sorted(request.authorized_domain_resource_ids)
@@ -376,6 +387,9 @@ def test_openapi_contract_is_stable_and_frontend_handoff_ready() -> None:
     assert all(operation.get("summary") for operation in operations)
     assert all(operation.get("description") for operation in operations)
     assert all(operation.get("tags") for operation in operations)
+    assert set(
+        schema["components"]["schemas"]["ResourceFinderResponse"]["properties"]["mode"]["enum"]
+    ) == {"exact", "lexical", "semantic", "hybrid"}
 
     for operation in operations:
         for status, response in operation["responses"].items():
@@ -399,9 +413,9 @@ def test_resource_finder_route_exposes_exact_mode_without_semantic_claims() -> N
         assert response.status_code == 200
         assert response.json() == {
             "query": "entity-1",
-                "mode": "exact",
-                "semantic_available": False,
-                "degraded_reason": None,
+            "mode": "exact",
+            "semantic_available": False,
+            "degraded_reason": None,
             "items": [
                 {
                     "resource": {
@@ -414,8 +428,8 @@ def test_resource_finder_route_exposes_exact_mode_without_semantic_claims() -> N
                     },
                     "match_kind": "resource_id_exact",
                     "rank": 1,
-                        "lexical_rank": None,
-                        "semantic_rank": None,
+                    "lexical_rank": None,
+                    "semantic_rank": None,
                 }
             ],
         }
@@ -907,6 +921,7 @@ def _test_app() -> tuple[_FakeBackend, _CompositionFactory, Any]:
         resource_exact_lookup=backend,
         resource_search=backend,  # type: ignore[arg-type]
         connection_graph=backend,
+        semantic_card_head_catalog=backend,
     )
     factory = _CompositionFactory(services)
     return backend, factory, create_app(composition_factory=factory)

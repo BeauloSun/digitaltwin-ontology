@@ -19,6 +19,7 @@ from manju_database.neo4j.runtime import Neo4jRuntime
 
 _NEEDS_EMBEDDING = """
 resource.search_card_source_version = resource.source_version
+AND resource.embedding_text IS NOT NULL
 AND resource.search_card_content_hash IS NOT NULL
 AND resource.search_card_projection_generation IS NOT NULL
 AND (
@@ -71,7 +72,7 @@ SET resource.embedding_claim_token = $claim_token,
         END
 RETURN resource.resource_id AS resource_id,
        resource.source_version AS source_version,
-       resource.search_text AS search_text,
+       resource.embedding_text AS embedding_text,
        resource.search_card_content_hash AS content_hash,
        resource.search_card_projection_generation AS projection_generation,
        resource.embedding_attempt_count AS attempt_count
@@ -164,9 +165,7 @@ class Neo4jSemanticProjectionSource(SemanticProjectionSource):
             _FAIL,
             {
                 "claim_token": request.resolution.claim_token,
-                "resource_ids": [
-                    str(value) for value in request.resolution.resource_ids
-                ],
+                "resource_ids": [str(value) for value in request.resolution.resource_ids],
                 "retry_after_seconds": request.retry_after_seconds,
                 "reason": request.reason,
             },
@@ -178,7 +177,7 @@ def _task(record: Mapping[str, Any]) -> SemanticProjectionTask:
         return SemanticProjectionTask(
             resource_id=ResourceId(record["resource_id"]),
             source_version=record["source_version"],
-            search_text=record["search_text"],
+            embedding_text=record["embedding_text"],
             content_hash=record["content_hash"],
             projection_generation=record["projection_generation"],
             attempt_count=record["attempt_count"],

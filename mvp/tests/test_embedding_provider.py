@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from dataclasses import dataclass, field
 
 import httpx
@@ -26,10 +27,13 @@ def test_openai_compatible_adapter_preserves_input_order_and_configuration() -> 
         return httpx.Response(
             200,
             json={
+                "object": "list",
                 "data": [
-                    {"index": 1, "embedding": [0.0, 1.0]},
-                    {"index": 0, "embedding": [1.0, 0.0]},
-                ]
+                    {"object": "embedding", "index": 1, "embedding": [0.0, 1.0]},
+                    {"object": "embedding", "index": 0, "embedding": [1.0, 0.0]},
+                ],
+                "model": "embed-v1",
+                "usage": {"prompt_tokens": 2, "total_tokens": 2},
             },
         )
 
@@ -50,7 +54,33 @@ def test_openai_compatible_adapter_preserves_input_order_and_configuration() -> 
 
     assert result == EmbeddingResult("embed-v1", ((1.0, 0.0), (0.0, 1.0)))
     assert requests[0].headers["Authorization"] == "Bearer secret"
-    assert b'"dimensions":2' in requests[0].content
+    assert json.loads(requests[0].content) == {
+        "model": "embed-v1",
+        "input": ["first", "second"],
+        "dimensions": 2,
+    }
+
+
+def test_openai_compatible_adapter_maps_http_failure_to_stable_failure() -> None:
+    client = httpx.AsyncClient(
+        transport=httpx.MockTransport(
+            lambda _request: httpx.Response(503, json={"error": "provider unavailable"})
+        )
+    )
+    provider = OpenAICompatibleEmbeddingProvider(
+        OpenAIEmbeddingSettings(
+            endpoint="https://embedding.example/v1/embeddings",
+            model="embed-v1",
+            dimensions=2,
+        ),
+        client=client,
+    )
+
+    with pytest.raises(EmbeddingProviderUnavailable) as raised:
+        asyncio.run(provider.embed(EmbeddingRequest(("query",))))
+    asyncio.run(client.aclose())
+
+    assert raised.value.args == ("HTTPStatusError",)
 
 
 def test_openai_compatible_adapter_maps_invalid_provider_data_to_stable_failure() -> None:

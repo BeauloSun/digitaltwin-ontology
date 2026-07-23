@@ -17,7 +17,7 @@ from .types import (
 class SemanticProjectionTask:
     resource_id: ResourceId
     source_version: int
-    search_text: str
+    embedding_text: str
     content_hash: str
     projection_generation: int
     attempt_count: int
@@ -25,7 +25,7 @@ class SemanticProjectionTask:
     def __post_init__(self) -> None:
         require_non_empty_string(self.resource_id, "resource_id")
         require_non_negative_int(self.source_version, "source_version")
-        require_non_empty_string(self.search_text, "search_text")
+        require_non_empty_string(self.embedding_text, "embedding_text")
         require_non_empty_string(self.content_hash, "content_hash")
         require_non_negative_int(self.projection_generation, "projection_generation")
         require_positive_int(self.attempt_count, "attempt_count")

@@ -28,11 +28,14 @@ CALL db.index.fulltext.queryNodes(
 )
 YIELD node AS resource, score
 WHERE resource:SearchableResource
+  AND resource.search_card_source_version = resource.source_version
+  AND resource.semantic_card_version IS NOT NULL
   AND (size($resource_types) = 0 OR resource.resource_type IN $resource_types)
   AND (size($statuses) = 0 OR resource.status IN $statuses)
 RETURN resource.resource_id AS resource_id,
        resource.resource_type AS resource_type,
-       resource.source_version AS source_version
+       resource.source_version AS source_version,
+       resource.semantic_card_version AS semantic_card_version
 ORDER BY score DESC, resource.resource_id ASC
 LIMIT $candidate_limit
 """
@@ -48,7 +51,9 @@ _ID_SCOPED_LEXICAL_QUERY = """
 CYPHER 25
 UNWIND $candidate_resource_ids AS candidate_resource_id
 MATCH (resource:SearchableResource {resource_id: candidate_resource_id})
-WHERE (size($resource_types) = 0 OR resource.resource_type IN $resource_types)
+WHERE resource.search_card_source_version = resource.source_version
+  AND resource.semantic_card_version IS NOT NULL
+  AND (size($resource_types) = 0 OR resource.resource_type IN $resource_types)
   AND (size($statuses) = 0 OR resource.status IN $statuses)
 WITH resource, toLower(resource.search_text) AS search_text,
      $lexical_tokens AS tokens, toLower($text) AS phrase
@@ -66,7 +71,8 @@ WITH resource,
      token_matches + CASE WHEN search_text CONTAINS phrase THEN 1000 ELSE 0 END AS score
 RETURN resource.resource_id AS resource_id,
        resource.resource_type AS resource_type,
-       resource.source_version AS source_version
+       resource.source_version AS source_version,
+       resource.semantic_card_version AS semantic_card_version
 ORDER BY score DESC, resource.resource_id ASC
 LIMIT $candidate_limit
 """
@@ -95,6 +101,7 @@ WHERE (size($resource_types) = 0 OR resource.resource_type IN $resource_types)
       resource.resource_id = $exact_text
       OR (
           resource:SearchableResource
+          AND resource.search_card_source_version = resource.source_version
           AND (
               toLower(resource.search_text) =
                   toLower(resource.resource_id + '\n' + $exact_text)
@@ -128,6 +135,8 @@ CALL (root) {
 }
 WITH DISTINCT resource
 WHERE resource:SearchableResource
+  AND resource.search_card_source_version = resource.source_version
+  AND resource.semantic_card_version IS NOT NULL
   AND (size($resource_types) = 0 OR resource.resource_type IN $resource_types)
   AND (size($statuses) = 0 OR resource.status IN $statuses)
 WITH resource, toLower(resource.search_text) AS search_text,
@@ -146,7 +155,8 @@ WITH resource,
      token_matches + CASE WHEN search_text CONTAINS phrase THEN 1000 ELSE 0 END AS score
 RETURN resource.resource_id AS resource_id,
        resource.resource_type AS resource_type,
-       resource.source_version AS source_version
+       resource.source_version AS source_version,
+       resource.semantic_card_version AS semantic_card_version
 ORDER BY score DESC, resource.resource_id ASC
 LIMIT $candidate_limit
 """
@@ -161,9 +171,11 @@ MATCH (resource:SearchableResource)
     LIMIT $candidate_limit
   ) SCORE AS score
 WHERE resource.embedding_source_version = resource.source_version
+  AND resource.semantic_card_version IS NOT NULL
 RETURN resource.resource_id AS resource_id,
        resource.resource_type AS resource_type,
-       resource.source_version AS source_version
+       resource.source_version AS source_version,
+       resource.semantic_card_version AS semantic_card_version
 ORDER BY score DESC, resource.resource_id ASC
 LIMIT $candidate_limit
 """
@@ -179,13 +191,15 @@ UNWIND $candidate_resource_ids AS candidate_resource_id
 MATCH (resource:SearchableResource {resource_id: candidate_resource_id})
 WHERE resource.embedding IS NOT NULL
   AND resource.embedding_source_version = resource.source_version
+  AND resource.semantic_card_version IS NOT NULL
   AND resource.embedding_model = $embedding_model
   AND (size($resource_types) = 0 OR resource.resource_type IN $resource_types)
   AND (size($statuses) = 0 OR resource.status IN $statuses)
 WITH resource, vector.similarity.cosine(resource.embedding, $embedding) AS score
 RETURN resource.resource_id AS resource_id,
        resource.resource_type AS resource_type,
-       resource.source_version AS source_version
+       resource.source_version AS source_version,
+       resource.semantic_card_version AS semantic_card_version
 ORDER BY score DESC, resource.resource_id ASC
 LIMIT $candidate_limit
 """
@@ -211,13 +225,15 @@ WITH DISTINCT resource
 WHERE resource:SearchableResource
   AND resource.embedding IS NOT NULL
   AND resource.embedding_source_version = resource.source_version
+  AND resource.semantic_card_version IS NOT NULL
   AND resource.embedding_model = $embedding_model
   AND (size($resource_types) = 0 OR resource.resource_type IN $resource_types)
   AND (size($statuses) = 0 OR resource.status IN $statuses)
 WITH resource, vector.similarity.cosine(resource.embedding, $embedding) AS score
 RETURN resource.resource_id AS resource_id,
        resource.resource_type AS resource_type,
-       resource.source_version AS source_version
+       resource.source_version AS source_version,
+       resource.semantic_card_version AS semantic_card_version
 ORDER BY score DESC, resource.resource_id ASC
 LIMIT $candidate_limit
 """
@@ -247,6 +263,11 @@ class _RankedResource:
     resource_id: ResourceId
     resource_type: ResourceType
     source_version: int
+    semantic_card_version: int
+
+    @property
+    def projection_version(self) -> tuple[int, int]:
+        return (self.source_version, self.semantic_card_version)
 
 
 @dataclass(slots=True)
@@ -254,10 +275,11 @@ class _FusionCandidate:
     resource_id: ResourceId
     resource_type: ResourceType
     source_version: int
+    semantic_card_version: int
     lexical_rank: int | None = None
-    lexical_source_version: int | None = None
+    lexical_projection_version: tuple[int, int] | None = None
     semantic_rank: int | None = None
-    semantic_source_version: int | None = None
+    semantic_projection_version: tuple[int, int] | None = None
 
 
 class Neo4jResourceSearch:
@@ -451,32 +473,37 @@ class Neo4jResourceSearch:
             candidate = _merge_candidate(candidates, resource)
             if (
                 candidate.lexical_rank is None
-                or candidate.lexical_source_version is None
-                or resource.source_version > candidate.lexical_source_version
+                or candidate.lexical_projection_version is None
+                or resource.projection_version > candidate.lexical_projection_version
             ):
                 candidate.lexical_rank = rank
-                candidate.lexical_source_version = resource.source_version
+                candidate.lexical_projection_version = resource.projection_version
 
         for rank, resource in enumerate(semantic, start=1):
             candidate = _merge_candidate(candidates, resource)
             if (
                 candidate.semantic_rank is None
-                or candidate.semantic_source_version is None
-                or resource.source_version > candidate.semantic_source_version
+                or candidate.semantic_projection_version is None
+                or resource.projection_version > candidate.semantic_projection_version
             ):
                 candidate.semantic_rank = rank
-                candidate.semantic_source_version = resource.source_version
+                candidate.semantic_projection_version = resource.projection_version
 
         # Concurrent lexical and semantic reads may observe adjacent committed
-        # Search Card versions.  Only ranks produced by the newest observed version
-        # may participate in fusion; PostgreSQL validates that version afterward.
+        # Resource or Semantic Card versions. Only ranks produced by the newest
+        # observed pair may participate in fusion; PostgreSQL validates both
+        # authoritative versions afterward.
         for candidate in candidates.values():
-            if candidate.lexical_source_version != candidate.source_version:
+            projection_version = (
+                candidate.source_version,
+                candidate.semantic_card_version,
+            )
+            if candidate.lexical_projection_version != projection_version:
                 candidate.lexical_rank = None
-                candidate.lexical_source_version = None
-            if candidate.semantic_source_version != candidate.source_version:
+                candidate.lexical_projection_version = None
+            if candidate.semantic_projection_version != projection_version:
                 candidate.semantic_rank = None
-                candidate.semantic_source_version = None
+                candidate.semantic_projection_version = None
 
         def ordering(candidate: _FusionCandidate) -> tuple[float, int, int, int, str]:
             lexical_rank = candidate.lexical_rank
@@ -502,6 +529,7 @@ class Neo4jResourceSearch:
                 resource_type=candidate.resource_type,
                 rank=rank,
                 source_version=candidate.source_version,
+                semantic_card_version=candidate.semantic_card_version,
                 lexical_rank=candidate.lexical_rank,
                 semantic_rank=candidate.semantic_rank,
             )
@@ -552,6 +580,7 @@ def _ranked_resource(record: dict[str, Any]) -> _RankedResource:
         resource_id = record["resource_id"]
         resource_type = record["resource_type"]
         source_version = record["source_version"]
+        semantic_card_version = record["semantic_card_version"]
     except KeyError as error:
         raise RuntimeError("Neo4j Resource Search returned an incomplete record") from error
 
@@ -565,11 +594,20 @@ def _ranked_resource(record: dict[str, Any]) -> _RankedResource:
         or source_version < 0
     ):
         raise RuntimeError("Neo4j Resource Search returned an invalid source_version")
+    if (
+        isinstance(semantic_card_version, bool)
+        or not isinstance(semantic_card_version, int)
+        or semantic_card_version <= 0
+    ):
+        raise RuntimeError(
+            "Neo4j Resource Search returned an invalid semantic_card_version"
+        )
 
     return _RankedResource(
         resource_id=ResourceId(resource_id),
         resource_type=ResourceType(resource_type),
         source_version=source_version,
+        semantic_card_version=semantic_card_version,
     )
 
 
@@ -583,6 +621,7 @@ def _merge_candidate(
             resource_id=resource.resource_id,
             resource_type=resource.resource_type,
             source_version=resource.source_version,
+            semantic_card_version=resource.semantic_card_version,
         )
         candidates[resource.resource_id] = candidate
         return candidate
@@ -594,8 +633,13 @@ def _merge_candidate(
             f"Neo4j returned conflicting Resource types for {resource.resource_id!r}"
         )
 
-    # Lexical and semantic reads may observe adjacent committed projection versions.
-    # The fused candidate addresses the newer one; _fuse removes every channel rank
-    # produced by an older snapshot before calculating reciprocal-rank scores.
-    candidate.source_version = max(candidate.source_version, resource.source_version)
+    # Lexical and semantic reads may observe adjacent committed Resource or Card
+    # versions. The fused candidate addresses the newer pair; _fuse removes every
+    # channel rank produced by an older snapshot before calculating scores.
+    if resource.projection_version > (
+        candidate.source_version,
+        candidate.semantic_card_version,
+    ):
+        candidate.source_version = resource.source_version
+        candidate.semantic_card_version = resource.semantic_card_version
     return candidate

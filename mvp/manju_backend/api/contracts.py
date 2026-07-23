@@ -532,9 +532,7 @@ class DomainGraphResponse(ApiModel):
 
 class ResourceFinderHitResponse(ApiModel):
     resource: ResourceResponse
-    match_kind: Literal[
-        "resource_id_exact", "name_exact", "lexical", "semantic", "hybrid"
-    ]
+    match_kind: Literal["resource_id_exact", "name_exact", "lexical", "semantic", "hybrid"]
     rank: int
     lexical_rank: int | None = None
     semantic_rank: int | None = None
@@ -552,12 +550,15 @@ class ResourceFinderHitResponse(ApiModel):
 
 class ResourceFinderResponse(ApiModel):
     query: str
-    mode: Literal["exact", "hybrid", "lexical"]
+    mode: Literal["exact", "lexical", "semantic", "hybrid"]
     semantic_available: bool
-    degraded_reason: Literal[
-        "embedding_provider_not_configured",
-        "embedding_provider_unavailable",
-    ] | None = None
+    degraded_reason: (
+        Literal[
+            "embedding_provider_not_configured",
+            "embedding_provider_unavailable",
+        ]
+        | None
+    ) = None
     items: tuple[ResourceFinderHitResponse, ...]
 
     @classmethod
