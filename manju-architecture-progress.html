@@ -1317,18 +1317,18 @@ html&gt;body{padding:0}&lt;/style&gt;
   &lt;div class=&quot;viz-grid&quot; aria-label=&quot;Repository implementation facts&quot;&gt;
     &lt;div class=&quot;card viz-stat&quot;&gt;
       &lt;div class=&quot;text-muted&quot;&gt;前后端 API 对齐&lt;/div&gt;
-      &lt;div class=&quot;viz-stat-value&quot;&gt;20 / 21 / 23&lt;/div&gt;
-      &lt;div class=&quot;text-small&quot;&gt;UI 已接通 / 前端 client+proxy / 后端 routes&lt;/div&gt;
+      &lt;div class=&quot;viz-stat-value&quot;&gt;20 / 23&lt;/div&gt;
+      &lt;div class=&quot;text-small&quot;&gt;前端 v1 client 方法 / 后端 routes&lt;/div&gt;
     &lt;/div&gt;
     &lt;div class=&quot;card viz-stat&quot;&gt;
       &lt;div class=&quot;text-muted&quot;&gt;后端验证&lt;/div&gt;
-      &lt;div class=&quot;viz-stat-value&quot;&gt;453 passed&lt;/div&gt;
-      &lt;div class=&quot;text-small&quot;&gt;15 skipped；2026-07-23 本地完整 pytest&lt;/div&gt;
+      &lt;div class=&quot;viz-stat-value&quot;&gt;465 passed&lt;/div&gt;
+      &lt;div class=&quot;text-small&quot;&gt;15 skipped；2026-07-25 本地完整 pytest&lt;/div&gt;
     &lt;/div&gt;
     &lt;div class=&quot;card viz-stat&quot;&gt;
       &lt;div class=&quot;text-muted&quot;&gt;前端验证&lt;/div&gt;
-      &lt;div class=&quot;viz-stat-value&quot;&gt;30 + 2 passed&lt;/div&gt;
-      &lt;div class=&quot;text-small&quot;&gt;30 unit + 2 SSR；typecheck / production build 通过&lt;/div&gt;
+      &lt;div class=&quot;viz-stat-value&quot;&gt;41 passed&lt;/div&gt;
+      &lt;div class=&quot;text-small&quot;&gt;41 vitest 用例；typecheck / production build 通过&lt;/div&gt;
     &lt;/div&gt;
   &lt;/div&gt;
 
@@ -1370,7 +1370,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     &lt;span class=&quot;status-label&quot;&gt;&lt;span class=&quot;status-dot&quot; data-status=&quot;partial&quot;&gt;&lt;/span&gt;部分实现 &lt;span id=&quot;count-partial&quot;&gt;0&lt;/span&gt;&lt;/span&gt;
     &lt;span class=&quot;status-label&quot;&gt;&lt;span class=&quot;status-dot&quot; data-status=&quot;pending&quot;&gt;&lt;/span&gt;待实现 &lt;span id=&quot;count-pending&quot;&gt;0&lt;/span&gt;&lt;/span&gt;
     &lt;span class=&quot;status-label&quot;&gt;&lt;span class=&quot;status-dot&quot; data-status=&quot;deferred&quot;&gt;&lt;/span&gt;后置范围 &lt;span id=&quot;count-deferred&quot;&gt;0&lt;/span&gt;&lt;/span&gt;
-    &lt;span class=&quot;scope-note&quot;&gt;口径：以已提交实现 0633a81（2026-07-23）为第一证据；未提交工作树不计入实现状态。backend_design_cn.md / backend_api.md 仅作为设计与契约参考。&lt;/span&gt;
+    &lt;span class=&quot;scope-note&quot;&gt;口径：以已提交实现 f7fd642（2026-07-25）为第一证据；未提交工作树不计入实现状态。backend_design_cn.md / backend_api.md 仅作为设计与契约参考。&lt;/span&gt;
   &lt;/div&gt;
 
   &lt;section data-panel=&quot;architecture&quot;&gt;
@@ -1510,7 +1510,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     &lt;div class=&quot;frontend-stack&quot; aria-label=&quot;Frontend to backend request path&quot;&gt;
       &lt;div class=&quot;frontend-stage&quot; data-status=&quot;implemented&quot;&gt;
         &lt;span class=&quot;status-label&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;strong&gt;UI 与本地工作区&lt;/strong&gt;&lt;/span&gt;
-        &lt;span&gt;&lt;code&gt;ManjuApp&lt;/code&gt; / HomeCanvas / Tabs / Drawer / Domain Workspace&lt;/span&gt;
+        &lt;span&gt;&lt;code&gt;App&lt;/code&gt; / Twin / Sphere / Explorer / ResourcePanel / Studio / Tools&lt;/span&gt;
         &lt;span class=&quot;text-small text-muted&quot;&gt;Workspace 布局持久化到 localStorage；业务 Resource 不复制到浏览器或 D1。&lt;/span&gt;
       &lt;/div&gt;
       &lt;div class=&quot;frontend-stage&quot; data-status=&quot;implemented&quot;&gt;
@@ -1533,17 +1533,18 @@ html&gt;body{padding:0}&lt;/style&gt;
     &lt;div class=&quot;frontend-grid&quot;&gt;
       &lt;div class=&quot;roadmap-block&quot;&gt;
         &lt;h3 class=&quot;section-label&quot;&gt;已经工作的前端能力&lt;/h3&gt;
-        &lt;div class=&quot;frontend-feature&quot; data-status=&quot;implemented&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;span&gt;&lt;strong&gt;全局工作区：&lt;/strong&gt;响应式 sidebar / mobile nav、Home Canvas 平移缩放、Resource tabs、位置与固定状态持久化。&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;frontend-feature&quot; data-status=&quot;implemented&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;span&gt;&lt;strong&gt;三视图工作区：&lt;/strong&gt;Digital Twin（three.js 厂区）、Sphere（星系钻取）、Explorer（分层列表）共享同一选中态与 ?selected= 深链；深浅色主题持久化。&lt;/span&gt;&lt;/div&gt;
         &lt;div class=&quot;frontend-feature&quot; data-status=&quot;implemented&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;span&gt;&lt;strong&gt;Resource Finder：&lt;/strong&gt;全局或 Domain scope、类型筛选、exact / lexical / semantic 状态与 degraded reason 展示、键盘交互；hybrid 仅为兼容类型，当前严格链不会返回。&lt;/span&gt;&lt;/div&gt;
         &lt;div class=&quot;frontend-feature&quot; data-status=&quot;implemented&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;span&gt;&lt;strong&gt;创建闭环：&lt;/strong&gt;Project、Topic、TopicTemplate、Entity 与初始 Connection；表单读取模板并序列化 Property。&lt;/span&gt;&lt;/div&gt;
         &lt;div class=&quot;frontend-feature&quot; data-status=&quot;partial&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;span&gt;&lt;strong&gt;Graph 与 Connection：&lt;/strong&gt;Project 一跳图、ConnectionType catalog/create、Connection create/delete/replace 已接通；写后图刷新仍受异步投影延迟影响，当前没有可靠的 Connection projection receipt。&lt;/span&gt;&lt;/div&gt;
         &lt;div class=&quot;frontend-feature&quot; data-status=&quot;implemented&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;span&gt;&lt;strong&gt;Topic / Entity 阅读：&lt;/strong&gt;Topic 实体分页、Entity 属性与定义、View Binding + 精确 View Definition 读取。&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;frontend-feature&quot; data-status=&quot;implemented&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;span&gt;&lt;strong&gt;AI 用量与成本：&lt;/strong&gt;UsageMeter Port 记录每一次外部模型调用（语义卡片摘要、Ask、检索 embedding）的 token、时延与结果；/ai-usage 工具页按用例与模型展示请求数、推理时长与费用，支持 CNY / INR / GBP 显示切换。&lt;/span&gt;&lt;/div&gt;
       &lt;/div&gt;
       &lt;div class=&quot;roadmap-block&quot;&gt;
         &lt;h3 class=&quot;section-label&quot;&gt;前端待补的正式产品闭环&lt;/h3&gt;
-        &lt;div class=&quot;frontend-feature&quot; data-status=&quot;partial&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;span&gt;&lt;strong&gt;Entity 编辑：&lt;/strong&gt;&lt;code&gt;updateEntityProperties&lt;/code&gt; client 与 proxy 已有，但当前组件没有编辑表单入口。&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;frontend-feature&quot; data-status=&quot;implemented&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;span&gt;&lt;strong&gt;Entity 编辑：&lt;/strong&gt;Studio 的 PropertyEditor 已接通 &lt;code&gt;updateEntityProperties&lt;/code&gt;，按 TopicTemplate 渲染输入并以 source_version 乐观并发提交。&lt;/span&gt;&lt;/div&gt;
         &lt;div class=&quot;frontend-feature&quot; data-status=&quot;partial&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;span&gt;&lt;strong&gt;View 管理：&lt;/strong&gt;Entity 能读取并应用已有 Binding；创建 View、设置 Binding 的 UI/client/proxy 被有意留空。&lt;/span&gt;&lt;/div&gt;
-        &lt;div class=&quot;frontend-feature&quot; data-status=&quot;pending&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;span&gt;&lt;strong&gt;Ask Manju：&lt;/strong&gt;scope selector 和能力状态 UI 已有，Run retrieval 按钮禁用；等待后端 Evidence answer。&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;frontend-feature&quot; data-status=&quot;partial&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;span&gt;&lt;strong&gt;Ask Manju：&lt;/strong&gt;检索为真实的分级 Resource Finder + 连接图；生成由前端 dev server 调用 qwen3.6-plus 完成，模型密钥不进浏览器。后端 Retrieval Gateway 与 Evidence answer 仍未开放，未配置密钥时降级为 SIMULATED 模板。&lt;/span&gt;&lt;/div&gt;
         &lt;div class=&quot;frontend-feature&quot; data-status=&quot;pending&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;span&gt;&lt;strong&gt;权限体验：&lt;/strong&gt;当前明确显示 &lt;code&gt;no ACL&lt;/code&gt;；登录、角色、Resource Policy、Project Context 尚无 UI。&lt;/span&gt;&lt;/div&gt;
         &lt;div class=&quot;frontend-feature&quot; data-status=&quot;pending&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;span&gt;&lt;strong&gt;接入与内容：&lt;/strong&gt;Source/Connector、Document/Object、OCR/Excel、上传、同步任务和状态面板尚无正式 API 与 UI。&lt;/span&gt;&lt;/div&gt;
       &lt;/div&gt;
@@ -1553,14 +1554,14 @@ html&gt;body{padding:0}&lt;/style&gt;
       &lt;table class=&quot;table table-sm&quot;&gt;
         &lt;thead&gt;&lt;tr&gt;&lt;th&gt;前端页面 / 组件&lt;/th&gt;&lt;th&gt;已调用的 API&lt;/th&gt;&lt;th&gt;状态&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
         &lt;tbody&gt;
-          &lt;tr&gt;&lt;td&gt;启动与资源缓存&lt;/td&gt;&lt;td&gt;&lt;code&gt;health&lt;/code&gt; · &lt;code&gt;listResources&lt;/code&gt; · &lt;code&gt;getResource&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot; data-status=&quot;implemented&quot;&gt;&lt;/span&gt;贯通&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;启动与资源缓存&lt;/td&gt;&lt;td&gt;&lt;code&gt;health&lt;/code&gt; · &lt;code&gt;resources&lt;/code&gt; · &lt;code&gt;resource&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot; data-status=&quot;implemented&quot;&gt;&lt;/span&gt;贯通&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
           &lt;tr&gt;&lt;td&gt;Resource Finder&lt;/td&gt;&lt;td&gt;&lt;code&gt;searchResources&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot; data-status=&quot;implemented&quot;&gt;&lt;/span&gt;贯通&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;td&gt;CreateResourceDrawer&lt;/td&gt;&lt;td&gt;&lt;code&gt;createProject&lt;/code&gt; · &lt;code&gt;createTopic&lt;/code&gt; · &lt;code&gt;createTopicTemplate&lt;/code&gt; · &lt;code&gt;createEntity&lt;/code&gt; · &lt;code&gt;createConnection&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot; data-status=&quot;implemented&quot;&gt;&lt;/span&gt;贯通&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;td&gt;Project / Connection Workspace&lt;/td&gt;&lt;td&gt;&lt;code&gt;getDomainGraph&lt;/code&gt; · &lt;code&gt;createConnectionType&lt;/code&gt; · &lt;code&gt;create/delete/replaceConnection&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot; data-status=&quot;partial&quot;&gt;&lt;/span&gt;API 贯通；投影状态待补&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;td&gt;Topic Workspace&lt;/td&gt;&lt;td&gt;&lt;code&gt;getTopicDetail&lt;/code&gt; · &lt;code&gt;listTopicEntities&lt;/code&gt; · &lt;code&gt;getDefinition&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot; data-status=&quot;implemented&quot;&gt;&lt;/span&gt;贯通&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;td&gt;Entity / bound View&lt;/td&gt;&lt;td&gt;&lt;code&gt;getEntityDetail&lt;/code&gt; · &lt;code&gt;findViewBindings&lt;/code&gt; · &lt;code&gt;getDefinition&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot; data-status=&quot;implemented&quot;&gt;&lt;/span&gt;只读贯通&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;td&gt;Entity Property 编辑&lt;/td&gt;&lt;td&gt;&lt;code&gt;updateEntityProperties&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot; data-status=&quot;partial&quot;&gt;&lt;/span&gt;API ready，UI 待接&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;td&gt;Ask Manju&lt;/td&gt;&lt;td&gt;无后端调用&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot; data-status=&quot;pending&quot;&gt;&lt;/span&gt;按钮禁用&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;Add data 向导 / Studio&lt;/td&gt;&lt;td&gt;&lt;code&gt;createProject&lt;/code&gt; · &lt;code&gt;createTopic&lt;/code&gt; · &lt;code&gt;createTopicTemplate&lt;/code&gt; · &lt;code&gt;createEntity&lt;/code&gt; · &lt;code&gt;createConnection&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot; data-status=&quot;implemented&quot;&gt;&lt;/span&gt;贯通&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;工作区 store / Connect composer&lt;/td&gt;&lt;td&gt;&lt;code&gt;domainGraph&lt;/code&gt; · &lt;code&gt;createConnectionType&lt;/code&gt; · &lt;code&gt;createConnection&lt;/code&gt; · &lt;code&gt;removeConnection&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot; data-status=&quot;partial&quot;&gt;&lt;/span&gt;API 贯通；投影状态待补&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;工作区 store&lt;/td&gt;&lt;td&gt;&lt;code&gt;topic&lt;/code&gt; · &lt;code&gt;topicEntities&lt;/code&gt; · &lt;code&gt;definition&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot; data-status=&quot;implemented&quot;&gt;&lt;/span&gt;贯通&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;ResourcePanel / viewResolver&lt;/td&gt;&lt;td&gt;&lt;code&gt;entity&lt;/code&gt; · &lt;code&gt;viewBindings&lt;/code&gt; · &lt;code&gt;definition&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot; data-status=&quot;implemented&quot;&gt;&lt;/span&gt;只读贯通&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;Entity Property 编辑&lt;/td&gt;&lt;td&gt;&lt;code&gt;updateEntityProperties&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot; data-status=&quot;implemented&quot;&gt;&lt;/span&gt;贯通&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;Ask Manju&lt;/td&gt;&lt;td&gt;searchResources（检索阶段）&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot; data-status=&quot;partial&quot;&gt;&lt;/span&gt;检索贯通；生成在 dev server&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
         &lt;/tbody&gt;
       &lt;/table&gt;
     &lt;/div&gt;
@@ -1645,29 +1646,29 @@ html&gt;body{padding:0}&lt;/style&gt;
           &lt;tr&gt;&lt;th&gt;能力&lt;/th&gt;&lt;th&gt;前端 UI&lt;/th&gt;&lt;th&gt;Client 方法&lt;/th&gt;&lt;th&gt;Backend route&lt;/th&gt;&lt;th&gt;贯通状态&lt;/th&gt;&lt;/tr&gt;
         &lt;/thead&gt;
         &lt;tbody&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;健康检查&lt;/td&gt;&lt;td&gt;Backend 状态&lt;/td&gt;&lt;td&gt;&lt;code&gt;health&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /health&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;资源列表&lt;/td&gt;&lt;td&gt;启动缓存 / Catalog&lt;/td&gt;&lt;td&gt;&lt;code&gt;listResources&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /resources&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;资源精确读取&lt;/td&gt;&lt;td&gt;Tab / 缺失资源重载&lt;/td&gt;&lt;td&gt;&lt;code&gt;getResource&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /resources/{id}&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;资源搜索&lt;/td&gt;&lt;td&gt;Resource Finder&lt;/td&gt;&lt;td&gt;&lt;code&gt;searchResources&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /search/resources&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;TopicTemplate 创建&lt;/td&gt;&lt;td&gt;Create Drawer&lt;/td&gt;&lt;td&gt;&lt;code&gt;createTopicTemplate&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;POST /topic-templates&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;ConnectionType 创建&lt;/td&gt;&lt;td&gt;Connection Creator&lt;/td&gt;&lt;td&gt;&lt;code&gt;createConnectionType&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;POST /connection-types&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;ConnectionType 列表&lt;/td&gt;&lt;td&gt;Connection Creator&lt;/td&gt;&lt;td&gt;&lt;code&gt;listConnectionTypes&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /connection-types&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;ConnectionType 结构&lt;/td&gt;&lt;td&gt;Connection Creator&lt;/td&gt;&lt;td&gt;&lt;code&gt;listConnectionTypeStructures&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /connection-type-structures&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Connection 创建&lt;/td&gt;&lt;td&gt;Drawer / Composer&lt;/td&gt;&lt;td&gt;&lt;code&gt;createConnection&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;POST /connections&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Connection 删除&lt;/td&gt;&lt;td&gt;Connections Inspector&lt;/td&gt;&lt;td&gt;&lt;code&gt;deleteConnection&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;DELETE /connections&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Connection 替换&lt;/td&gt;&lt;td&gt;Connections Inspector&lt;/td&gt;&lt;td&gt;&lt;code&gt;replaceConnection&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;PUT /connections&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Project 创建&lt;/td&gt;&lt;td&gt;Create Drawer&lt;/td&gt;&lt;td&gt;&lt;code&gt;createProject&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;POST /projects&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Topic 创建&lt;/td&gt;&lt;td&gt;Create Drawer&lt;/td&gt;&lt;td&gt;&lt;code&gt;createTopic&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;POST /topics&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Topic 读取&lt;/td&gt;&lt;td&gt;Topic Workspace&lt;/td&gt;&lt;td&gt;&lt;code&gt;getTopicDetail&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /topics/{id}&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Topic Entity 分页&lt;/td&gt;&lt;td&gt;Topic Workspace&lt;/td&gt;&lt;td&gt;&lt;code&gt;listTopicEntities&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /topics/{id}/entities&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Domain Graph&lt;/td&gt;&lt;td&gt;Project / Connections&lt;/td&gt;&lt;td&gt;&lt;code&gt;getDomainGraph&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /domains/{id}/graph&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Entity 创建&lt;/td&gt;&lt;td&gt;Create Drawer&lt;/td&gt;&lt;td&gt;&lt;code&gt;createEntity&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;POST /entities&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Entity 读取&lt;/td&gt;&lt;td&gt;Entity Workspace&lt;/td&gt;&lt;td&gt;&lt;code&gt;getEntityDetail&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /entities/{id}&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;partial&quot;&gt;&lt;td&gt;Entity Property 更新&lt;/td&gt;&lt;td&gt;尚无编辑表单&lt;/td&gt;&lt;td&gt;&lt;code&gt;updateEntityProperties&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;PATCH /entities/{id}/properties&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;Client + Proxy + API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Definition 读取&lt;/td&gt;&lt;td&gt;Catalog / Drawer / Entity View&lt;/td&gt;&lt;td&gt;&lt;code&gt;getDefinition&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /definitions/{id}&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;View Binding 查询&lt;/td&gt;&lt;td&gt;Entity bound View&lt;/td&gt;&lt;td&gt;&lt;code&gt;findViewBindings&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /view-bindings&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;partial&quot;&gt;&lt;td&gt;View 创建&lt;/td&gt;&lt;td&gt;无 UI&lt;/td&gt;&lt;td&gt;无 client；proxy 未放行&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;POST /views&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;仅后端已实现&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr data-api-row data-status=&quot;partial&quot;&gt;&lt;td&gt;View Binding 设置&lt;/td&gt;&lt;td&gt;无 UI&lt;/td&gt;&lt;td&gt;无 client；proxy 未放行&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;PUT /view-bindings/{target}/{surface}&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;仅后端已实现&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;健康检查&lt;/td&gt;&lt;td&gt;HealthDot 能力探测&lt;/td&gt;&lt;td&gt;&lt;code&gt;health&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /health&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;资源列表&lt;/td&gt;&lt;td&gt;工作区 store 启动&lt;/td&gt;&lt;td&gt;&lt;code&gt;resources&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /resources&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;资源精确读取&lt;/td&gt;&lt;td&gt;ResourcePanel 补读&lt;/td&gt;&lt;td&gt;&lt;code&gt;resource&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /resources/{id}&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;资源搜索&lt;/td&gt;&lt;td&gt;顶栏搜索 / Ask 检索&lt;/td&gt;&lt;td&gt;&lt;code&gt;searchResources&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /search/resources&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;TopicTemplate 创建&lt;/td&gt;&lt;td&gt;Add data 向导&lt;/td&gt;&lt;td&gt;&lt;code&gt;createTopicTemplate&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;POST /topic-templates&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;ConnectionType 创建&lt;/td&gt;&lt;td&gt;ConnectionTypeCreator&lt;/td&gt;&lt;td&gt;&lt;code&gt;createConnectionType&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;POST /connection-types&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;ConnectionType 列表&lt;/td&gt;&lt;td&gt;ConnectionTypeCreator&lt;/td&gt;&lt;td&gt;&lt;code&gt;connectionTypes&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /connection-types&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;ConnectionType 结构&lt;/td&gt;&lt;td&gt;ConnectionTypeCreator&lt;/td&gt;&lt;td&gt;&lt;code&gt;connectionTypeStructures&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /connection-type-structures&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Connection 创建&lt;/td&gt;&lt;td&gt;Connect composer&lt;/td&gt;&lt;td&gt;&lt;code&gt;createConnection&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;POST /connections&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Connection 删除&lt;/td&gt;&lt;td&gt;ResourcePanel 连接行&lt;/td&gt;&lt;td&gt;&lt;code&gt;removeConnection&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;DELETE /connections&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;partial&quot;&gt;&lt;td&gt;Connection 替换&lt;/td&gt;&lt;td&gt;无 UI&lt;/td&gt;&lt;td&gt;无 client 方法&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;PUT /connections&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;仅后端已实现&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Project 创建&lt;/td&gt;&lt;td&gt;Add data 向导&lt;/td&gt;&lt;td&gt;&lt;code&gt;createProject&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;POST /projects&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Topic 创建&lt;/td&gt;&lt;td&gt;Add data 向导&lt;/td&gt;&lt;td&gt;&lt;code&gt;createTopic&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;POST /topics&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Topic 读取&lt;/td&gt;&lt;td&gt;工作区 store&lt;/td&gt;&lt;td&gt;&lt;code&gt;topic&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /topics/{id}&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Topic Entity 分页&lt;/td&gt;&lt;td&gt;工作区 store&lt;/td&gt;&lt;td&gt;&lt;code&gt;topicEntities&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /topics/{id}/entities&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Domain Graph&lt;/td&gt;&lt;td&gt;工作区 store 图扇出&lt;/td&gt;&lt;td&gt;&lt;code&gt;domainGraph&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /domains/{id}/graph&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Entity 创建&lt;/td&gt;&lt;td&gt;Add data 向导&lt;/td&gt;&lt;td&gt;&lt;code&gt;createEntity&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;POST /entities&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Entity 读取&lt;/td&gt;&lt;td&gt;ResourcePanel 详情&lt;/td&gt;&lt;td&gt;&lt;code&gt;entity&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /entities/{id}&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;partial&quot;&gt;&lt;td&gt;Entity Property 更新&lt;/td&gt;&lt;td&gt;Studio PropertyEditor&lt;/td&gt;&lt;td&gt;&lt;code&gt;updateEntityProperties&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;PATCH /entities/{id}/properties&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;Client + Proxy + API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;Definition 读取&lt;/td&gt;&lt;td&gt;工作区 store / viewResolver&lt;/td&gt;&lt;td&gt;&lt;code&gt;definition&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /definitions/{id}&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;implemented&quot;&gt;&lt;td&gt;View Binding 查询&lt;/td&gt;&lt;td&gt;viewResolver&lt;/td&gt;&lt;td&gt;&lt;code&gt;viewBindings&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;GET /view-bindings&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;UI → API&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;partial&quot;&gt;&lt;td&gt;View 创建&lt;/td&gt;&lt;td&gt;无 UI&lt;/td&gt;&lt;td&gt;无 client 方法&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;POST /views&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;仅后端已实现&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-api-row data-status=&quot;partial&quot;&gt;&lt;td&gt;View Binding 设置&lt;/td&gt;&lt;td&gt;无 UI&lt;/td&gt;&lt;td&gt;无 client 方法&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-method&quot;&gt;&lt;code&gt;PUT /view-bindings/{target}/{surface}&lt;/code&gt;&lt;/span&gt;&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;api-state&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;仅后端已实现&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;
         &lt;/tbody&gt;
       &lt;/table&gt;
     &lt;/div&gt;
@@ -1741,7 +1742,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       &lt;/div&gt;
       &lt;div class=&quot;gate-list&quot;&gt;
         &lt;h3 class=&quot;section-label&quot;&gt;推荐启动顺序&lt;/h3&gt;
-        &lt;div class=&quot;text-small text-muted&quot;&gt;&lt;code&gt;node mvp/start.mjs --real&lt;/code&gt; 仍并排启动 legacy demo/mock 与真实后端，不会启动当前 &lt;code&gt;mvp/manju_frontend&lt;/code&gt;。以下命令均从 &lt;code&gt;mvp/&lt;/code&gt; 目录运行，每个长期进程使用独立终端。先复制并填写 &lt;code&gt;manju_database/.env&lt;/code&gt;；&lt;code&gt;semantic_card_cli&lt;/code&gt; 还要求 &lt;code&gt;MANJU_SUMMARY_ENDPOINT&lt;/code&gt; 与 &lt;code&gt;MANJU_SUMMARY_MODEL&lt;/code&gt;。仅开发 CRUD/exact 时可暂不启动 Card、Embedding 与 MCP 进程。&lt;/div&gt;
+        &lt;div class=&quot;text-small text-muted&quot;&gt;&lt;code&gt;node mvp/start.mjs&lt;/code&gt; 一次启动全部：存储服务、迁移、API、四个 worker 与 &lt;code&gt;mvp/frontend&lt;/code&gt; 开发服务器（:5173，vite 代理 /api/v1 与 /health）。&lt;code&gt;--real&lt;/code&gt; 现为 no-op：mock backend 与 manju_frontend 已于 2026-07-24 退役。以下命令均从 &lt;code&gt;mvp/&lt;/code&gt; 目录运行，每个长期进程使用独立终端。先复制并填写 &lt;code&gt;manju_database/.env&lt;/code&gt;；&lt;code&gt;semantic_card_cli&lt;/code&gt; 还要求 &lt;code&gt;MANJU_SUMMARY_ENDPOINT&lt;/code&gt; 与 &lt;code&gt;MANJU_SUMMARY_MODEL&lt;/code&gt;。仅开发 CRUD/exact 时可暂不启动 Card、Embedding 与 MCP 进程。&lt;/div&gt;
         &lt;div class=&quot;command-list&quot;&gt;
           &lt;code&gt;docker compose --env-file manju_database/.env -f manju_database/compose.yaml up -d postgresql neo4j&lt;/code&gt;
           &lt;code&gt;uv run --env-file manju_database/.env python -m manju_database migrate --database postgresql --config manju_database/config.local.toml&lt;/code&gt;
@@ -1752,7 +1753,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           &lt;code&gt;uv run --env-file manju_database/.env python -m manju_backend.semantic_card_cli run&lt;/code&gt;
           &lt;code&gt;uv run --env-file manju_database/.env python -m manju_backend.semantic_projection_cli run&lt;/code&gt;
           &lt;code&gt;MANJU_API_BASE_URL=http://127.0.0.1:8000 uv run manju-mcp&lt;/code&gt;
-          &lt;code&gt;cd manju_frontend &amp;amp;&amp;amp; npm install &amp;amp;&amp;amp; npm run dev  # Node &amp;gt;= 22.13&lt;/code&gt;
+          &lt;code&gt;cd frontend &amp;amp;&amp;amp; npm install &amp;amp;&amp;amp; npm run dev  # 或 node ../start.mjs&lt;/code&gt;
         &lt;/div&gt;
       &lt;/div&gt;
     &lt;/div&gt;
@@ -1916,7 +1917,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       &lt;table class=&quot;table table-sm api-table&quot;&gt;
         &lt;thead&gt;&lt;tr&gt;&lt;th&gt;优先级&lt;/th&gt;&lt;th&gt;建议工作&lt;/th&gt;&lt;th&gt;实现边界&lt;/th&gt;&lt;th&gt;验收结果&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
         &lt;tbody&gt;
-          &lt;tr data-status=&quot;pending&quot;&gt;&lt;td&gt;&lt;strong&gt;Now · Frontend runway&lt;/strong&gt;&lt;/td&gt;&lt;td&gt;提供可复现的当前 &lt;code&gt;manju_frontend&lt;/code&gt; + FastAPI + workers 启动方式，并对齐现有 OpenAPI/TypeScript contract&lt;/td&gt;&lt;td&gt;修复 launcher、Search readiness 提示、Connection 写后“同步中”状态与错误 envelope；不等待 projection token 或 Card split&lt;/td&gt;&lt;td&gt;真实栈可完成 create/delete/replace；前端不再把旧图误报为“已刷新”&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr data-status=&quot;pending&quot;&gt;&lt;td&gt;&lt;strong&gt;Now · Frontend runway&lt;/strong&gt;&lt;/td&gt;&lt;td&gt;提供可复现的当前 &lt;code&gt;mvp/frontend&lt;/code&gt; + FastAPI + workers 启动方式，并对齐现有 OpenAPI/TypeScript contract&lt;/td&gt;&lt;td&gt;修复 launcher、Search readiness 提示、Connection 写后“同步中”状态与错误 envelope；不等待 projection token 或 Card split&lt;/td&gt;&lt;td&gt;真实栈可完成 create/delete/replace；前端不再把旧图误报为“已刷新”&lt;/td&gt;&lt;/tr&gt;
           &lt;tr data-status=&quot;pending&quot;&gt;&lt;td&gt;&lt;strong&gt;Now · API clarity&lt;/strong&gt;&lt;/td&gt;&lt;td&gt;统一框架级 404/405 与业务 409/422/503 error envelope，收紧 OpenAPI enum/union，并暴露 Search/Card readiness&lt;/td&gt;&lt;td&gt;仅加固前端契约，不改变当前存储职责或 Semantic Card 结构&lt;/td&gt;&lt;td&gt;前端能区分真实空结果、索引未就绪与依赖降级，生成类型不接受无效组合&lt;/td&gt;&lt;/tr&gt;
           &lt;tr data-status=&quot;deferred&quot;&gt;&lt;td&gt;&lt;strong&gt;Later · Projection observability&lt;/strong&gt;&lt;/td&gt;&lt;td&gt;如前端体验需要，再为 Connection mutation 增加 opaque projection token，并让 Graph/状态查询表达 pending/applied/retrying&lt;/td&gt;&lt;td&gt;不作为当前前端开工前置；当前先明确“已保存，图同步中”，并接受有界重读&lt;/td&gt;&lt;td&gt;后续可精确等待指定写入，不改变现有 PG write + Neo4j projection 路径&lt;/td&gt;&lt;/tr&gt;
           &lt;tr data-status=&quot;deferred&quot;&gt;&lt;td&gt;&lt;strong&gt;Later · Sync operations&lt;/strong&gt;&lt;/td&gt;&lt;td&gt;增加 backlog/oldest-age/failed 检查，以及按 token 或 Connection key inspect、retry、targeted reconcile&lt;/td&gt;&lt;td&gt;作为运维增强，不阻塞当前本地前端；不做全库 wipe/replay&lt;/td&gt;&lt;td&gt;后续让延迟可见并支持局部修复&lt;/td&gt;&lt;/tr&gt;
@@ -1943,7 +1944,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       &lt;/div&gt;
     &lt;/div&gt;
 
-    &lt;div class=&quot;text-small text-muted&quot;&gt;实现基线：已提交代码 0633a81（2026-07-23）。当前优先目标是让现有 REST API 与真实前端运行链稳定可用；后端权威划分、Card 生命周期拆分、生产安全、内容摄取与灾备作为后续议题，不阻塞本地前端开发。&lt;/div&gt;
+    &lt;div class=&quot;text-small text-muted&quot;&gt;实现基线：已提交代码 f7fd642（2026-07-25）。当前优先目标是让现有 REST API 与真实前端运行链稳定可用；后端权威划分、Card 生命周期拆分、生产安全、内容摄取与灾备作为后续议题，不阻塞本地前端开发。&lt;/div&gt;
   &lt;/section&gt;
 
   &lt;section data-panel=&quot;roadmap&quot; hidden&gt;
@@ -1984,7 +1985,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         &lt;div class=&quot;roadmap-item&quot; data-status=&quot;implemented&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;p&gt;Connection 与 Semantic Card 的 PostgreSQL authority、outbox、Neo4j projector 与版本 fencing。&lt;/p&gt;&lt;/div&gt;
         &lt;div class=&quot;roadmap-item&quot; data-status=&quot;implemented&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;p&gt;严格 Resource Finder 降级链、PostgreSQL freshness reread 与只读 MCP tools。&lt;/p&gt;&lt;/div&gt;
         &lt;div class=&quot;roadmap-item&quot; data-status=&quot;implemented&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;p&gt;MongoDB / S3 adapter foundation、compose 服务与真实数据库集成测试。&lt;/p&gt;&lt;/div&gt;
-        &lt;div class=&quot;roadmap-item&quot; data-status=&quot;implemented&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;p&gt;后端 453 passed / 15 skipped；前端 30 unit + 2 SSR、typecheck 与 production build 通过。&lt;/p&gt;&lt;/div&gt;
+        &lt;div class=&quot;roadmap-item&quot; data-status=&quot;implemented&quot;&gt;&lt;span class=&quot;status-dot&quot;&gt;&lt;/span&gt;&lt;p&gt;后端 465 passed / 15 skipped；前端 41 vitest 用例、typecheck 与 production build 通过。&lt;/p&gt;&lt;/div&gt;
       &lt;/div&gt;
 
       &lt;div class=&quot;roadmap-block&quot;&gt;
@@ -2004,7 +2005,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           &lt;tr&gt;&lt;td&gt;&lt;code&gt;mvp/manju_backend&lt;/code&gt; + &lt;code&gt;mvp/manju_database&lt;/code&gt;&lt;/td&gt;&lt;td&gt;状态判定的第一证据&lt;/td&gt;&lt;td&gt;正式实现&lt;/td&gt;&lt;/tr&gt;
           &lt;tr&gt;&lt;td&gt;&lt;code&gt;mvp/backend_api.md&lt;/code&gt;&lt;/td&gt;&lt;td&gt;REST 跨端点语义说明；具体字段、枚举、required 与 error schema 以 &lt;code&gt;/openapi.json&lt;/code&gt; 为准&lt;/td&gt;&lt;td&gt;23 routes 基本对齐；仍需补请求/响应示例、字段说明与少量 status/error 差异&lt;/td&gt;&lt;/tr&gt;
           &lt;tr&gt;&lt;td&gt;&lt;code&gt;mvp/backend_design_cn.md&lt;/code&gt; / &lt;code&gt;backend_design_en.md&lt;/code&gt;&lt;/td&gt;&lt;td&gt;完整架构方向与演进设计&lt;/td&gt;&lt;td&gt;设计池，不等同已实现&lt;/td&gt;&lt;/tr&gt;
-          &lt;tr&gt;&lt;td&gt;&lt;code&gt;mvp/manju_frontend&lt;/code&gt;&lt;/td&gt;&lt;td&gt;验证 API 与建模体验的测试界面&lt;/td&gt;&lt;td&gt;不计核心完成度&lt;/td&gt;&lt;/tr&gt;
+          &lt;tr&gt;&lt;td&gt;&lt;code&gt;mvp/frontend&lt;/code&gt;&lt;/td&gt;&lt;td&gt;React + Vite 语义工作区：Digital Twin / Sphere / Explorer 三视图与工具页&lt;/td&gt;&lt;td&gt;不计核心完成度&lt;/td&gt;&lt;/tr&gt;
           &lt;tr&gt;&lt;td&gt;&lt;code&gt;backend_v0&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Go SQL digestion / object-store 历史探索，可供未来 Connector 参考&lt;/td&gt;&lt;td&gt;历史参考，未接入当前 Composition&lt;/td&gt;&lt;/tr&gt;
         &lt;/tbody&gt;
       &lt;/table&gt;
@@ -2072,7 +2073,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         [&quot;仅配置示例；历史 Go 实现未接入&quot;, &quot;Configuration example only; historical Go implementation is not connected&quot;],
         [&quot;文档、对象、Artifact 内容&quot;, &quot;Document, object, and artifact content&quot;],
         [&quot;无 inbound Adapter&quot;, &quot;No inbound adapter&quot;],
-        [&quot;验证 API 与建模体验的测试界面&quot;, &quot;Test UI for validating APIs and modeling UX&quot;],
+        [&quot;React + Vite 语义工作区：Digital Twin / Sphere / Explorer 三视图与工具页&quot;, &quot;React + Vite semantic workspace: the Digital Twin / Sphere / Explorer views plus tool pages&quot;],
         [&quot;5 个真实数据库集成用例因环境未启用&quot;, &quot;5 real-database integration cases skipped because the environment is disabled&quot;],
         [&quot;Entity Property 更新&quot;, &quot;Entity Property update&quot;],
         [&quot;Entity Property 编辑&quot;, &quot;Entity Property editing&quot;],
@@ -2134,8 +2135,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         [&quot;Document/Object Topic 没有正式权威内容存储&quot;, &quot;Document/Object Topics lack production authoritative content storage&quot;],
         [&quot;Onboarding、同步、identity candidate&quot;, &quot;Onboarding, synchronization, and identity candidates&quot;],
         [&quot;Provider 可用但 Semantic Worker 未运行&quot;, &quot;Provider is available but the Semantic Worker is not running&quot;],
-        [&quot;client 与 proxy 已有，但当前组件没有编辑表单入口。&quot;, &quot;Client and proxy exist, but current components have no edit-form entrypoint.&quot;],
-        [&quot;固定 Entity 创建命令；历史 Go digestion 参考&quot;, &quot;Fixed Entity creation command; historical Go digestion reference&quot;],
+                [&quot;固定 Entity 创建命令；历史 Go digestion 参考&quot;, &quot;Fixed Entity creation command; historical Go digestion reference&quot;],
         [&quot;当前 Resource Semantic Search 的完整形态&quot;, &quot;Complete current Resource Semantic Search shape&quot;],
         [&quot;Retrieval/View/IAM/AI service 尚未补全&quot;, &quot;Retrieval/View/IAM/AI services remain incomplete&quot;],
         [&quot;复用 Application Services 与权限，不直连数据库&quot;, &quot;Reuse Application Services and authorization; never connect directly to databases&quot;],
@@ -2146,7 +2146,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         [&quot;Endpoint / model / dimensions 全部未设置&quot;, &quot;Endpoint / model / dimensions are all unset&quot;],
         [&quot;Ports、DTO、PostgreSQL catalog 均按能力分离&quot;, &quot;Ports, DTOs, and the PostgreSQL catalog are separated by capability&quot;],
         [&quot;Dependency / Reference 尚未进入当前 Schema&quot;, &quot;Dependency / Reference are not in the current Schema&quot;],
-        [&quot;UI 已接通 / 前端 client+proxy / 后端 routes&quot;, &quot;UI integrated / frontend client+proxy / backend routes&quot;],
+        [&quot;前端 v1 client 方法 / 后端 routes&quot;, &quot;Frontend v1 client methods / backend routes&quot;],
         [&quot;候选会回读 PostgreSQL；Actor / Policy 模型尚缺&quot;, &quot;Candidates are reread from PostgreSQL; the Actor / Policy model is missing&quot;],
         [&quot;租约、hash、generation、claim token 防陈旧覆盖&quot;, &quot;Lease, hash, generation, and claim token prevent stale overwrites&quot;],
         [&quot;无 Source Binding / staging / job route&quot;, &quot;No Source Binding / staging / job route&quot;],
@@ -2167,7 +2167,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         [&quot;Invoke/approve/run/result/lineage；外部 Effect 独立派发&quot;, &quot;Invoke/approve/run/result/lineage; external Effects are dispatched separately&quot;],
         [&quot;MCP / SSE 与 REST 共用 Application Services，不直连数据库。&quot;, &quot;MCP / SSE and REST share Application Services and never connect directly to databases.&quot;],
         [&quot;更完整的 Action / Calculation / Evidence / View 演进设计&quot;, &quot;More complete Action / Calculation / Evidence / View evolution design&quot;],
-        [&quot;Resource / Domain / Definition 统一模型与 16 个能力 Port。&quot;, &quot;Unified Resource / Domain / Definition model and 16 capability Ports.&quot;],
+        [&quot;Resource / Domain / Definition 统一模型与 24 个能力 Port。&quot;, &quot;Unified Resource / Domain / Definition model and 24 capability Ports.&quot;],
         [&quot;共享 TypeScript JSON contracts、AbortSignal、统一错误与分页。&quot;, &quot;Shared TypeScript JSON contracts, AbortSignal, unified errors, and pagination.&quot;],
         [&quot;只有 Resource projection outbox，不是完整 audit/fact CDC&quot;, &quot;Only a Resource projection outbox exists; it is not full audit/fact CDC&quot;],
         [&quot;消费带租约 Outbox；同步层级 Connection 与机械 Search Card 到 Neo4j&quot;, &quot;Consume leased Outbox events; sync hierarchy Connections and mechanical Search Cards to Neo4j&quot;],
@@ -2195,7 +2195,13 @@ html&gt;body{padding:0}&lt;/style&gt;
         [&quot;Python 3.13、PostgreSQL、Neo4j、两个 Schema v2、FastAPI；Embedding 不是硬前置。&quot;, &quot;Python 3.13, PostgreSQL, Neo4j, two Schema v2 definitions, and FastAPI; Embedding is optional.&quot;],
         [&quot;前端 write API 未接；Resolver、fallback、Hydrator、Resolved View Model 未实现&quot;, &quot;Frontend write APIs are not connected; Resolver, fallback, Hydrator, and Resolved View Model are not implemented&quot;],
         [&quot;Entity 能读取并应用已有 Binding；创建 View、设置 Binding 的 UI/client/proxy 被有意留空。&quot;, &quot;Entities can read and apply existing Bindings; UI/client/proxy for creating Views and setting Bindings are intentionally omitted.&quot;],
-        [&quot;scope selector 和能力状态 UI 已有，Run retrieval 按钮禁用；等待后端 Evidence answer。&quot;, &quot;Scope selector and capability-status UI exist; Run retrieval is disabled pending backend Evidence answers.&quot;],
+        [&quot;三视图工作区：&quot;, &quot;Three-view workspace: &quot;],
+        [&quot;Digital Twin（three.js 厂区）、Sphere（星系钻取）、Explorer（分层列表）共享同一选中态与 ?selected= 深链；深浅色主题持久化。&quot;, &quot;Digital Twin (a three.js plant), Sphere (galaxy drill-down), and Explorer (leveled lists) share one selection and the ?selected= deep link; the light/dark theme persists.&quot;],
+        [&quot;检索为真实的分级 Resource Finder + 连接图；生成由前端 dev server 调用 qwen3.6-plus 完成，模型密钥不进浏览器。后端 Retrieval Gateway 与 Evidence answer 仍未开放，未配置密钥时降级为 SIMULATED 模板。&quot;, &quot;Retrieval is the real staged Resource Finder plus the connection graph; generation runs in the frontend dev server against qwen3.6-plus, so the model key never reaches the browser. The backend Retrieval Gateway and Evidence answers remain unavailable, and without a key the composer degrades to a SIMULATED template.&quot;],
+        [&quot;AI 用量与成本：&quot;, &quot;AI usage and cost: &quot;],
+        [&quot;UsageMeter Port 记录每一次外部模型调用（语义卡片摘要、Ask、检索 embedding）的 token、时延与结果；/ai-usage 工具页按用例与模型展示请求数、推理时长与费用，支持 CNY / INR / GBP 显示切换。&quot;, &quot;The UsageMeter Port records tokens, latency, and outcome for every external model call (Semantic Card summaries, Ask, and search embeddings); the /ai-usage tool page reports requests, inference time, and spend per use case and model, with a CNY / INR / GBP display switch.&quot;],
+        [&quot;一次启动全部：存储服务、迁移、API、四个 worker 与 &quot;, &quot;starts everything at once: storage services, migrations, the API, the four workers, and &quot;],
+        [&quot;React + Vite 语义工作区：Digital Twin / Sphere / Explorer 三视图与工具页&quot;, &quot;React + Vite semantic workspace: the Digital Twin / Sphere / Explorer views plus tool pages&quot;],
         [&quot;响应式 sidebar / mobile nav、Home Canvas 平移缩放、Resource tabs、位置与固定状态持久化。&quot;, &quot;Responsive sidebar/mobile nav, Home Canvas pan/zoom, Resource tabs, and persisted positions and pin state.&quot;],
         [&quot;带租约 claim/complete/fail、最新事件合并、层级 Connection、机械 Search Card、幂等与陈旧拒绝&quot;, &quot;Leased claim/complete/fail, latest-event coalescing, hierarchy Connections, mechanical Search Cards, idempotency, and stale-write rejection&quot;],
         [&quot;必须指向 version=1 的可读 TOML；角色必须映射到同一个 PostgreSQL 与同一个 Neo4j connection。&quot;, &quot;Must point to readable version=1 TOML; roles must map to the same PostgreSQL and Neo4j connection.&quot;],
@@ -2227,7 +2233,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         [&quot;无权限裁剪或 storage health 状态。&quot;, &quot;No authorization trimming or storage-health status.&quot;],
         [&quot;当前不是独立于依赖的轻量 liveness probe。&quot;, &quot;This is not a lightweight liveness probe independent of dependencies.&quot;],
         [&quot;设计上作为 Document Topic 正文的权威源。&quot;, &quot;Designed as the authoritative body source for Document Topics.&quot;],
-        [&quot;Home Canvas 的 New project flow。&quot;, &quot;The Home Canvas New project flow.&quot;],
+        [&quot;Studio 的 NewProjectModal 创建 Project，可选父 Project。&quot;, &quot;Studio's NewProjectModal creates a Project, optionally under a parent.&quot;],
         [&quot;Connections Inspector 删除，随后刷新一跳图。&quot;, &quot;Connections Inspector deletes, then refreshes the one-hop graph.&quot;],
         [&quot;父 Project 存在且不能自指；Resource ID 唯一。&quot;, &quot;The parent Project must exist and cannot self-reference; Resource ID is unique.&quot;],
         [&quot;Client + Proxy + Backend 已实现，UI 未接&quot;, &quot;Client + Proxy + Backend implemented; UI not connected&quot;],
@@ -2340,7 +2346,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         [&quot;Connection create/remove/replace、bounded graph context、Search Card/Embedding/Summary projection、全文/向量搜索、Runtime 与 Schema 验证均已落地。&quot;, &quot;Connection create/remove/replace, bounded graph context, Search Card/Embedding/Summary projection, full-text/vector search, Runtime, and Schema verification are implemented.&quot;],
         [&quot;21 条路由覆盖 health、Resource、Search、Domain Graph、Definition、Project、Topic、Entity、Connection、View 与 View Binding；使用统一 Pydantic contracts 与错误响应。&quot;, &quot;21 routes cover health, Resource, Search, Domain Graph, Definition, Project, Topic, Entity, Connection, View, and View Binding using unified Pydantic contracts and error responses.&quot;],
         [&quot;仓库没有选定真实 endpoint/model/dimensions；启用前必须重建匹配维度的 Neo4j vector index 并运行 Semantic Worker。尚未覆盖 Document Chunk dense/sparse embedding，也没有 generation model。&quot;, &quot;The repository has no selected real endpoint/model/dimensions; before enabling it, rebuild the Neo4j vector index with matching dimensions and run Semantic Worker. Document Chunk dense/sparse embeddings and a generation model are not included.&quot;],
-        [&quot;Next/Vinext 工作区已覆盖 Home Canvas、Tabs、Resource Finder、Project/Topic/Entity 建模、Connection 全生命周期、Topic/Entity 读取、已有 View Binding 解析与同源 API proxy；18 个 UI 动作已贯通后端。&quot;, &quot;The Next/Vinext workspace covers Home Canvas, Tabs, Resource Finder, Project/Topic/Entity modeling, the full Connection lifecycle, Topic/Entity reads, existing View Binding resolution, and a same-origin API proxy; 18 UI actions are integrated with the backend.&quot;],
+        [&quot;React + Vite 工作区已覆盖 Digital Twin / Sphere / Explorer 三视图、Resource Finder、Project/Topic/Entity 建模、Connection 创建与删除、Entity Property 编辑、已有 View Binding 解析与 AI 用量工具页；20 个 client 方法已被组件实际调用。&quot;, &quot;The React + Vite workspace covers the Digital Twin / Sphere / Explorer views, Resource Finder, Project/Topic/Entity modeling, Connection create and delete, Entity Property editing, existing View Binding resolution, and the AI usage tool page; components call 20 distinct client methods.&quot;],
         [&quot;正式 schema 包含 resources、projects、topics、entities、definition_versions、topic_storage_bindings、view_bindings、resource_projection_outbox，并为每个 SQL Topic 创建受模板约束的物理表。&quot;, &quot;The production schema contains resources, projects, topics, entities, definition_versions, topic_storage_bindings, view_bindings, and resource_projection_outbox, and creates a template-constrained physical table for each SQL Topic.&quot;]
       ].forEach(([source, translation]) =&gt; englishByChinese.set(source, translation));
 
@@ -2373,9 +2379,9 @@ html&gt;body{padding:0}&lt;/style&gt;
         [&quot;远程部署阻断&quot;, &quot;Blocks remote deployment&quot;],
         [&quot;本地只读/建模切片完成&quot;, &quot;Local read/modeling slice complete&quot;],
         [&quot;SQL 垂直切片完成&quot;, &quot;SQL vertical slice complete&quot;],
-        [&quot;15 skipped；2026-07-23 本地完整 pytest&quot;, &quot;15 skipped; full local pytest on 2026-07-23&quot;],
-        [&quot;30 unit + 2 SSR；typecheck / production build 通过&quot;, &quot;30 unit + 2 SSR; typecheck / production build passed&quot;],
-        [&quot;UI 已接通 / 前端 client+proxy / 后端 routes&quot;, &quot;UI in use / frontend client+proxy / backend routes&quot;],
+        [&quot;15 skipped；2026-07-25 本地完整 pytest&quot;, &quot;15 skipped; full local pytest on 2026-07-25&quot;],
+        [&quot;41 vitest 用例；typecheck / production build 通过&quot;, &quot;30 unit + 2 SSR; typecheck / production build passed&quot;],
+        [&quot;前端 v1 client 方法 / 后端 routes&quot;, &quot;Frontend v1 client methods / backend routes&quot;],
         [&quot;· 21 个方法&quot;, &quot;· 21 methods&quot;],
         [&quot;· 21 条 allowlist&quot;, &quot;· 21 allowlisted routes&quot;],
         [&quot;· 23 条 routes&quot;, &quot;· 23 routes&quot;],
@@ -2511,7 +2517,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         [&quot;Connection 与 Semantic Card 的 PostgreSQL authority、outbox、Neo4j projector 与版本 fencing。&quot;, &quot;PostgreSQL authority/outbox, Neo4j projectors, and version fencing for Connection and Semantic Card.&quot;],
         [&quot;严格 Resource Finder 降级链、PostgreSQL freshness reread 与只读 MCP tools。&quot;, &quot;Strict Resource Finder fallback, PostgreSQL freshness reread, and read-only MCP tools.&quot;],
         [&quot;MongoDB / S3 adapter foundation、compose 服务与真实数据库集成测试。&quot;, &quot;MongoDB / S3 adapter foundations, compose services, and real-database integration tests.&quot;],
-        [&quot;后端 453 passed / 15 skipped；前端 30 unit + 2 SSR、typecheck 与 production build 通过。&quot;, &quot;Backend 453 passed / 15 skipped; frontend 30 unit + 2 SSR, typecheck, and production build passed.&quot;],
+        [&quot;后端 465 passed / 15 skipped；前端 41 vitest 用例、typecheck 与 production build 通过。&quot;, &quot;Backend 465 passed / 15 skipped; frontend 41 vitest cases, typecheck, and production build passed.&quot;],
         [&quot;正确性：&quot;, &quot;Correctness:&quot;],
         [&quot;Domain Graph 回读 PG Connection authority；区分 edge projection lag 与真实空图。&quot;, &quot;Reread PG Connection authority in Domain Graph; distinguish edge-projection lag from a truly empty graph.&quot;],
         [&quot;故障隔离：&quot;, &quot;Failure isolation:&quot;],
@@ -2639,7 +2645,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         [&quot;缺 projection token/progress reader 与 targeted reconcile；drain 可能把处于 backoff/lease 的 pending event 误判为空；写侧类型校验仍需 transaction fence。&quot;, &quot;Projection token/progress reader and targeted reconcile are missing; drain may mistake pending events under backoff/lease for an empty feed; write-side type validation still needs a transaction fence.&quot;],
         [&quot;PG 保存 generation jobs、append-only card versions、head/profile 与 outbox；外部 OpenAI-compatible Summary 产生结构化摘要，Card projector 写入 Neo4j 并做版本/hash fencing。&quot;, &quot;PG stores generation jobs, append-only Card versions, head/profile, and outbox; an external OpenAI-compatible Summary provider creates structured summaries, and the Card projector writes Neo4j with version/hash fencing.&quot;],
         [&quot;IAM/RAM、Actor/Policy、Project Context 权限传播和 trusted audit ledger 仍未实现，但不阻塞本地前端开发。&quot;, &quot;IAM/RAM, Actor/Policy, Project Context permission propagation, and a trusted audit ledger remain unimplemented, but do not block local frontend development.&quot;],
-        [&quot;口径：以已提交实现 0633a81（2026-07-23）为第一证据；未提交工作树不计入实现状态。backend_design_cn.md / backend_api.md 仅作为设计与契约参考。&quot;, &quot;Baseline: committed implementation 0633a81 (2026-07-23) is the primary evidence; uncommitted worktree changes are excluded. backend_design_cn.md and backend_api.md are design and contract references only.&quot;],
+        [&quot;口径：以已提交实现 f7fd642（2026-07-25）为第一证据；未提交工作树不计入实现状态。backend_design_cn.md / backend_api.md 仅作为设计与契约参考。&quot;, &quot;Baseline: committed implementation f7fd642 (2026-07-25) is the primary evidence; uncommitted worktree changes are excluded. backend_design_cn.md and backend_api.md are design and contract references only.&quot;],
         [&quot;全局或 Domain scope、类型筛选、exact / lexical / semantic 状态与 degraded reason 展示、键盘交互；hybrid 仅为兼容类型，当前严格链不会返回。&quot;, &quot;Global or Domain scope, type filters, exact / lexical / semantic state, degraded reasons, and keyboard interaction; hybrid remains a compatibility type and is not returned by the current strict chain.&quot;],
         [&quot;Project 一跳图、ConnectionType catalog/create、Connection create/delete/replace 已接通；写后图刷新仍受异步投影延迟影响，当前没有可靠的 Connection projection receipt。&quot;, &quot;Project one-hop graph, ConnectionType catalog/create, and Connection create/delete/replace are integrated; post-write graph refresh remains subject to asynchronous projection lag and has no reliable Connection projection receipt.&quot;],
         [&quot;API 贯通；投影状态待补&quot;, &quot;API integrated; projection state pending&quot;],
@@ -2691,7 +2697,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         [&quot;补 Connection transaction fence、永久/临时错误分类、Card 同版本冲突与人工 requeue&quot;, &quot;Add the Connection transaction fence, permanent/transient error classification, same-version Card conflict handling, and manual requeue&quot;],
         [&quot;按真实故障与并发需求实施，不引入跨库事务&quot;, &quot;Implement according to observed failure and concurrency needs without introducing cross-store transactions&quot;],
         [&quot;坏事件不会无限阻塞同 key，并发类型变化返回确定 conflict&quot;, &quot;Bad events do not block the same key forever, and concurrent type changes return deterministic conflicts&quot;],
-        [&quot;实现基线：已提交代码 0633a81（2026-07-23）。当前优先目标是让现有 REST API 与真实前端运行链稳定可用；后端权威划分、Card 生命周期拆分、生产安全、内容摄取与灾备作为后续议题，不阻塞本地前端开发。&quot;, &quot;Implementation baseline: committed code 0633a81 (2026-07-23). The current priority is a stable existing REST API and real frontend runtime path; backend authority allocation, Card lifecycle separation, production security, content ingestion, and disaster recovery are later topics and do not block local frontend development.&quot;],
+        [&quot;实现基线：已提交代码 f7fd642（2026-07-25）。当前优先目标是让现有 REST API 与真实前端运行链稳定可用；后端权威划分、Card 生命周期拆分、生产安全、内容摄取与灾备作为后续议题，不阻塞本地前端开发。&quot;, &quot;Implementation baseline: committed code f7fd642 (2026-07-25). The current priority is a stable existing REST API and real frontend runtime path; backend authority allocation, Card lifecycle separation, production security, content ingestion, and disaster recovery are later topics and do not block local frontend development.&quot;],
         [&quot;generator/projector 当前共用 composition/CLI；是否拆分留待需要独立故障域时决定；永久失败/DLQ 与同版本冲突语义仍待补；Card 输入扩展后置&quot;, &quot;The generator/projector currently share composition/CLI; separation is deferred until an independent failure domain is needed. Permanent-failure/DLQ and same-version conflict semantics remain, and Card input expansion is deferred&quot;],
         [&quot;当前前端交付与后续候选&quot;, &quot;Current frontend delivery and later candidates&quot;],
         [&quot;1 · 当前前端跑道：&quot;, &quot;1 · Current frontend runway:&quot;],
@@ -2715,7 +2721,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         [&quot;两个 Domain 与 ConnectionType 存在且端点类型允许；写入只要求 PG，图可稍后追上。&quot;, &quot;Both Domains and the ConnectionType must exist and allow the endpoint types; the write requires only PG and the graph catches up later.&quot;],
         [&quot;按 exact triple tombstone PostgreSQL connection authority 并写 outbox；projector 幂等删除 Neo4j Relationship。&quot;, &quot;Tombstone PostgreSQL connection authority by exact triple and write the outbox; the projector idempotently deletes the Neo4j Relationship.&quot;],
         [&quot;当前 key exact validation + replacement semantic validation → PostgreSQL 同事务 replace + outbox；Neo4j 异步追上。&quot;, &quot;Exact current-key validation plus replacement semantic validation → PostgreSQL replacement and outbox in one transaction; Neo4j catches up asynchronously.&quot;],
-        [&quot;Next/Vinext 工作区已覆盖 Home Canvas、Tabs、Resource Finder、Project/Topic/Entity 建模、Connection 全生命周期、Topic/Entity 读取、已有 View Binding 解析与同源 API proxy；20 个不同 client 方法已被组件调用。&quot;, &quot;The Next/Vinext workspace covers Home Canvas, Tabs, Resource Finder, Project/Topic/Entity modeling, the full Connection lifecycle, Topic/Entity reads, existing View Binding resolution, and a same-origin API proxy; components call 20 distinct client methods.&quot;],
+        [&quot;React + Vite 工作区已覆盖 Digital Twin / Sphere / Explorer 三视图、Resource Finder、Project/Topic/Entity 建模、Connection 创建与删除、Entity Property 编辑、已有 View Binding 解析与 AI 用量工具页；20 个 client 方法已被组件实际调用。&quot;, &quot;The React + Vite workspace covers the Digital Twin / Sphere / Explorer views, Resource Finder, Project/Topic/Entity modeling, Connection create and delete, Entity Property editing, existing View Binding resolution, and the AI usage tool page; components call 20 distinct client methods.&quot;],
         [&quot;23 条自定义路由覆盖 health、Resource、Search、Domain Graph、Definition、Project、Topic、Entity、Connection、View 与 View Binding；Pydantic contracts 禁止未知字段。&quot;, &quot;Twenty-three custom routes cover health, Resource, Search, Domain Graph, Definition, Project, Topic, Entity, Connection, View, and View Binding; Pydantic contracts reject unknown fields.&quot;],
         [&quot;Actor / Policy 尚未进入请求上下文；没有 rate/body-size limit；框架默认 404 与部分 DTO ValueError 尚未统一到 ErrorResponse。&quot;, &quot;Actor / Policy is not yet in request context; there are no rate or body-size limits; framework-default 404s and some DTO ValueErrors are not unified as ErrorResponse.&quot;],
         [&quot;已实现 Streamable HTTP MCP server 与 12 个 read-only tools；通过 loopback REST client 复用 FastAPI，不直接访问数据库，并带 Host/Origin allowlist。&quot;, &quot;A Streamable HTTP MCP server and 12 read-only tools are implemented; they reuse FastAPI through a loopback REST client, never access databases directly, and enforce Host/Origin allowlists.&quot;],
@@ -2800,7 +2806,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         health: {
           title: &quot;GET /health&quot;,
           status: &quot;前后端贯通&quot;,
-          frontend: &quot;ManjuApp 启动刷新时读取，用于显示 Backend connected/offline。&quot;,
+          frontend: &quot;HealthDot 的能力探测：先打 search/resources，不可达时回退 /health 判定 online/offline。&quot;,
           contract: &quot;no input → { status: &#x27;ok&#x27; }&quot;,
           backend: &quot;FastAPI handler 直接返回 HealthResponse；但它只在 ASGI lifespan 成功进入后可访问。&quot;,
           storage: &quot;process startup → PostgreSQL health/schema verify + Neo4j health/schema verify&quot;,
@@ -2810,7 +2816,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         list_resources: {
           title: &quot;GET /api/v1/resources&quot;,
           status: &quot;前后端贯通&quot;,
-          frontend: &quot;启动缓存、Project/Topic/Definition catalogs 与分页加载均使用 listResources。&quot;,
+          frontend: &quot;工作区 store 启动时按 cursor 分页拉取 project/topic/entity 全量注册表。&quot;,
           contract: &quot;query: resource_type[], status[], cursor?, limit=1..200 → items[] + next_cursor&quot;,
           backend: &quot;ApplicationServices.list_resources → ResourceRegistry Port → PostgresqlResourceRegistry。&quot;,
           storage: &quot;PostgreSQL manju.resources&quot;,
@@ -2820,7 +2826,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         get_resource: {
           title: &quot;GET /api/v1/resources/{resource_id}&quot;,
           status: &quot;前后端贯通&quot;,
-          frontend: &quot;Workspace 恢复本地 pin/tab 时按 ID 重载缺失 Resource。&quot;,
+          frontend: &quot;ResourcePanel 打开 store 中尚不存在的 Resource 时按 ID 单条补读。&quot;,
           contract: &quot;path: opaque URL-safe resource_id → ResourceResponse&quot;,
           backend: &quot;ApplicationServices.get_resource → ResourceRegistry.get_resources。&quot;,
           storage: &quot;PostgreSQL manju.resources&quot;,
@@ -2830,7 +2836,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         search_resources: {
           title: &quot;GET /api/v1/search/resources&quot;,
           status: &quot;严格 Resource Finder 已实现&quot;,
-          frontend: &quot;Resource Finder 输入、类型筛选、Domain scope、exact/lexical/semantic 与 degraded reason 均已展示。&quot;,
+          frontend: &quot;顶栏全局搜索、Connect composer 的对端选择、Ask 的检索阶段与能力探测都走此接口；展示 exact/lexical/semantic 命中阶段与 degraded reason。&quot;,
           contract: &quot;query: q, resource_type[], scope_resource_id?, limit=1..50 → mode + ranks + items&quot;,
           backend: &quot;PostgreSQL exact → 有效 miss 后 Neo4j lexical → 有效 miss 后才调用 embedding + Neo4j semantic；最后回读 PG Resource 与 Semantic Card head。&quot;,
           storage: &quot;PostgreSQL authority + Neo4j Semantic Card/fulltext/vector projection&quot;,
@@ -2840,7 +2846,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         create_topic_template: {
           title: &quot;POST /api/v1/topic-templates&quot;,
           status: &quot;前后端贯通&quot;,
-          frontend: &quot;CreateResourceDrawer 可在创建 Topic 时内联创建 SQL TopicTemplate。&quot;,
+          frontend: &quot;Add data 向导为新 Topic 从 CSV 表头推断 Property，创建 v1 SQL TopicTemplate。&quot;,
           contract: &quot;body: id/name/description + properties[key,label,kind,required] → DefinitionDetail&quot;,
           backend: &quot;ModelingService.create_topic_template → PostgresqlDefinitionCommands。&quot;,
           storage: &quot;PostgreSQL resources + definition_versions + projection_outbox&quot;,
@@ -2850,7 +2856,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         create_connection_type: {
           title: &quot;POST /api/v1/connection-types&quot;,
           status: &quot;前后端贯通&quot;,
-          frontend: &quot;Connections Workspace 可创建并立即写入本地 ConnectionType catalog。&quot;,
+          frontend: &quot;ConnectionTypeCreator 创建后立即可在 Connect composer 中选用。&quot;,
           contract: &quot;body: resource_id/name/description/status + structure_key → DefinitionDetail&quot;,
           backend: &quot;structure_key 从受控 catalog 解析 directionality/allowed endpoint types；ModelingService → PostgresqlDefinitionCommands。&quot;,
           storage: &quot;PostgreSQL resources + definition_versions + projection_outbox&quot;,
@@ -2860,7 +2866,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         get_definition: {
           title: &quot;GET /api/v1/definitions/{resource_id}&quot;,
           status: &quot;前后端贯通&quot;,
-          frontend: &quot;Topic schema、ConnectionType catalog 与 bound View 都按精确版本读取。&quot;,
+          frontend: &quot;工作区 store 读取 Topic 的 TopicTemplate；viewResolver 按 view_ref 精确版本读取已绑定 View。&quot;,
           contract: &quot;path: resource_id; query: version? → DefinitionDetail + typed spec&quot;,
           backend: &quot;ApplicationServices.get_definition → DefinitionCatalog current_ref / exact version。&quot;,
           storage: &quot;PostgreSQL resources + definition_versions&quot;,
@@ -2870,7 +2876,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         create_view: {
           title: &quot;POST /api/v1/views&quot;,
           status: &quot;仅后端已实现&quot;,
-          frontend: &quot;没有 manjuApi.createView；同源 proxy 明确不放行 POST /views；没有 UI。&quot;,
+          frontend: &quot;没有 client 方法，也没有 UI；当前只能由其他后端调用方访问。&quot;,
           contract: &quot;body: id/name + surface + layout + fields[property_key,label?] → DefinitionDetail&quot;,
           backend: &quot;ModelingService.create_view → PostgresqlDefinitionCommands.create_view。&quot;,
           storage: &quot;PostgreSQL resources + definition_versions + projection_outbox&quot;,
@@ -2880,7 +2886,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         create_project: {
           title: &quot;POST /api/v1/projects&quot;,
           status: &quot;前后端贯通&quot;,
-          frontend: &quot;Home Canvas 的 New project flow。&quot;,
+          frontend: &quot;Studio 的 NewProjectModal 创建 Project，可选父 Project。&quot;,
           contract: &quot;body: id/name/description + parent_project_resource_id? → DomainResponse&quot;,
           backend: &quot;ModelingService.create_project → PostgresqlDomainCommands.create_project。&quot;,
           storage: &quot;PostgreSQL resources + projects + projection_outbox&quot;,
@@ -2890,7 +2896,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         create_topic: {
           title: &quot;POST /api/v1/topics&quot;,
           status: &quot;前后端贯通&quot;,
-          frontend: &quot;Topics 页面与 Create Drawer；可选择或先创建 TopicTemplate。&quot;,
+          frontend: &quot;Add data 向导提交时创建 Topic 并绑定同批生成的 TopicTemplate。&quot;,
           contract: &quot;body: id/name + template_ref + parent_topic_resource_id? → TopicDetail&quot;,
           backend: &quot;验证精确 TopicTemplate → PostgresqlDomainCommands.create_sql_topic → 创建动态 SQL 表。&quot;,
           storage: &quot;PostgreSQL resources/topics/topic_storage_bindings + topic_data namespace + outbox&quot;,
@@ -2900,7 +2906,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         get_topic: {
           title: &quot;GET /api/v1/topics/{resource_id}&quot;,
           status: &quot;前后端贯通&quot;,
-          frontend: &quot;Topic Workspace 与 Entity 创建 flow 用于读取 template_ref 和 parent。&quot;,
+          frontend: &quot;工作区 store 为每个 Topic 读取 template_ref 与 parent；向导选择既有 Topic 时也读取一次。&quot;,
           contract: &quot;path: topic resource_id → TopicDetail&quot;,
           backend: &quot;ApplicationServices.get_topic_detail → DomainCatalog。&quot;,
           storage: &quot;PostgreSQL resources + topics&quot;,
@@ -2910,7 +2916,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         list_topic_entities: {
           title: &quot;GET /api/v1/topics/{topic_id}/entities&quot;,
           status: &quot;前后端贯通&quot;,
-          frontend: &quot;Topic Workspace 首屏 100 条并支持 cursor 加载更多。&quot;,
+          frontend: &quot;工作区 store 按 cursor 分页读取每个 Topic 的 Entity 与稀疏 Property。&quot;,
           contract: &quot;path: topic_id; query: cursor?, limit=1..200 → Entity + Property page&quot;,
           backend: &quot;ApplicationServices.list_topic_entities → PostgresqlStructuredEntityQuery.query_topic。&quot;,
           storage: &quot;PostgreSQL resources/entities + Topic 动态 SQL 表&quot;,
@@ -2920,7 +2926,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         create_entity: {
           title: &quot;POST /api/v1/entities&quot;,
           status: &quot;前后端贯通&quot;,
-          frontend: &quot;Topic Workspace / Drawer 根据 TopicTemplate 渲染 Property 输入并创建。&quot;,
+          frontend: &quot;Add data 向导按 CSV 每行创建 Entity，Property 由 TopicTemplate 校验。&quot;,
           contract: &quot;body: id/topic_id/name + property_values{} → DomainResponse&quot;,
           backend: &quot;读取 Topic + exact Template → required/type validation → PostgresqlDomainCommands.create_entity。&quot;,
           storage: &quot;PostgreSQL resources/entities + Topic 动态 SQL 表 + outbox&quot;,
@@ -2930,7 +2936,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         get_entity: {
           title: &quot;GET /api/v1/entities/{resource_id}&quot;,
           status: &quot;前后端贯通&quot;,
-          frontend: &quot;Entity Workspace 显示 metadata、template、Property definitions/values，并尝试读取 bound View。&quot;,
+          frontend: &quot;ResourcePanel 的 Entity 详情读取 metadata、TopicTemplate 与当前 Property 值。&quot;,
           contract: &quot;path: entity resource_id → EntityDetail&quot;,
           backend: &quot;ApplicationServices.get_entity_detail → DomainCatalog + StructuredEntityQuery。&quot;,
           storage: &quot;PostgreSQL resources/entities/topics/definition_versions + Topic table&quot;,
@@ -2939,8 +2945,8 @@ html&gt;body{padding:0}&lt;/style&gt;
         },
         update_entity: {
           title: &quot;PATCH /api/v1/entities/{resource_id}/properties&quot;,
-          status: &quot;Client + Proxy + Backend 已实现，UI 未接&quot;,
-          frontend: &quot;manjuApi.updateEntityProperties 存在，但当前 ResourceDetail/EntityWorkspace 没有编辑表单调用。&quot;,
+          status: &quot;前后端贯通&quot;,
+          frontend: &quot;Studio 的 PropertyEditor 以 source_version 乐观并发提交；冲突时提示重新读取。&quot;,
           contract: &quot;body: expected_source_version + set_values{} + unset_property_keys[] → DomainResponse&quot;,
           backend: &quot;ModelingService 校验 schema/required/unset → PostgresqlDomainCommands CAS update。&quot;,
           storage: &quot;Topic 动态 SQL 表 + resources.source_version + projection_outbox&quot;,
@@ -2950,7 +2956,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         get_domain_graph: {
           title: &quot;GET /api/v1/domains/{root_id}/graph&quot;,
           status: &quot;前后端贯通；最终一致性契约待补&quot;,
-          frontend: &quot;Project Workspace 与 Connections Inspector 展示一跳节点、Connection、pending_projection 与 truncated。&quot;,
+          frontend: &quot;工作区 store 对每个 project/topic/entity 扇出一跳读取并按三段键去重，组合出 Twin/Sphere 所需的工作区图。&quot;,
           contract: &quot;path: Domain id; query: limit=1..200 → root + nodes + connections&quot;,
           backend: &quot;Neo4j find_neighbors → PostgreSQL authoritative Domain reread → Neo4j read_context for confirmed keys。&quot;,
           storage: &quot;Neo4j 提供 Connection 图查询；PostgreSQL 保存 Resource 权威元数据；不逐边回读 Connection&quot;,
@@ -2960,7 +2966,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         create_connection: {
           title: &quot;POST /api/v1/connections&quot;,
           status: &quot;前后端贯通；projection receipt 缺失&quot;,
-          frontend: &quot;Create Drawer 与 Connection Composer；当前只能在 mutation 后直接刷新图。&quot;,
+          frontend: &quot;ResourcePanel 的 Connect composer；写入成功后本地乐观更新，等待 Neo4j 投影追平。&quot;,
           contract: &quot;body: source_resource_id + connection_type_resource_id + target_resource_id → status&quot;,
           backend: &quot;校验端点/ConnectionType exact spec → symmetric canonicalization → PostgreSQL connection + outbox authority；worker 异步投影 Neo4j。&quot;,
           storage: &quot;PostgreSQL connection authority + Neo4j rebuildable Relationship&quot;,
@@ -2970,7 +2976,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         delete_connection: {
           title: &quot;DELETE /api/v1/connections&quot;,
           status: &quot;前后端贯通&quot;,
-          frontend: &quot;Connections Inspector 删除，随后刷新一跳图。&quot;,
+          frontend: &quot;ResourcePanel 连接行的删除按钮，同样走本地乐观更新。&quot;,
           contract: &quot;body: exact source/type/target triple → removed | not_found&quot;,
           backend: &quot;按 exact triple tombstone PostgreSQL connection authority 并写 outbox；projector 幂等删除 Neo4j Relationship。&quot;,
           storage: &quot;PostgreSQL authority + Neo4j rebuildable projection&quot;,
@@ -2979,8 +2985,8 @@ html&gt;body{padding:0}&lt;/style&gt;
         },
         replace_connection: {
           title: &quot;PUT /api/v1/connections&quot;,
-          status: &quot;前后端贯通&quot;,
-          frontend: &quot;Connections Inspector 原子替换后直接刷新图；旧 projection_pending 重试兼容分支仍残留，但当前后端不会返回该状态。&quot;,
+          status: &quot;仅后端已实现&quot;,
+          frontend: &quot;当前没有 client 方法与 UI；create + delete 已覆盖前端需要的场景。&quot;,
           contract: &quot;body: current triple + replacement triple → replaced | unchanged | not_found&quot;,
           backend: &quot;当前 key exact validation + replacement semantic validation → PostgreSQL 同事务 replace + outbox；Neo4j 异步追上。&quot;,
           storage: &quot;PostgreSQL authority transaction + Neo4j rebuildable projection&quot;,
@@ -2990,7 +2996,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         find_view_bindings: {
           title: &quot;GET /api/v1/view-bindings&quot;,
           status: &quot;前后端贯通&quot;,
-          frontend: &quot;Entity detail 先查 Domain detail surface binding，再按 view_ref 精确读取 Definition。&quot;,
+          frontend: &quot;viewResolver 先查 detail surface binding，命中则按精确版本读取 View Definition，未命中则生成默认 View。&quot;,
           contract: &quot;query: target_resource_id[] + surface? → bindings[]&quot;,
           backend: &quot;ApplicationServices.find_view_bindings → PostgresqlViewBindings.find_view_bindings。&quot;,
           storage: &quot;PostgreSQL view_bindings&quot;,
@@ -3000,7 +3006,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         set_view_binding: {
           title: &quot;PUT /api/v1/view-bindings/{target}/{surface}&quot;,
           status: &quot;仅后端已实现&quot;,
-          frontend: &quot;没有 client、proxy allowlist 或 UI；只能由其他后端调用方访问。&quot;,
+          frontend: &quot;没有 client 方法或 UI；只能由其他后端调用方访问。&quot;,
           contract: &quot;path: target + detail|list; body: target_kind + view_ref + expected_binding_version? → binding&quot;,
           backend: &quot;ModelingService.set_view_binding → PostgresqlViewBindings optimistic version write。&quot;,
           storage: &quot;PostgreSQL view_bindings + resources/definition_versions FK&quot;,
@@ -3013,9 +3019,9 @@ html&gt;body{padding:0}&lt;/style&gt;
         frontend: {
           title: &quot;TypeScript Semantic Workspace&quot;,
           status: &quot;implemented&quot;,
-          current: &quot;Next/Vinext 工作区已覆盖 Home Canvas、Tabs、Resource Finder、Project/Topic/Entity 建模、Connection 全生命周期、Topic/Entity 读取、已有 View Binding 解析与同源 API proxy；20 个不同 client 方法已被组件调用。&quot;,
+          current: &quot;React + Vite 工作区已覆盖 Digital Twin / Sphere / Explorer 三视图、Resource Finder、Project/Topic/Entity 建模、Connection 创建与删除、Entity Property 编辑、已有 View Binding 解析与 AI 用量工具页；20 个 client 方法已被组件实际调用。&quot;,
           gap: &quot;Entity 编辑 client 尚未接 UI；View 创建/Binding 写入只有后端 API；Ask Manju、IAM、数据接入和产品级 View Renderer 待完成。&quot;,
-          evidence: [&quot;mvp/manju_frontend/lib/manju-api.ts&quot;, &quot;mvp/manju_frontend/components/ManjuApp.tsx&quot;, &quot;mvp/manju_frontend/tests/*&quot;]
+          evidence: [&quot;mvp/frontend/src/api/v1/client.ts&quot;, &quot;mvp/frontend/src/api/v1/graphStore.ts&quot;, &quot;mvp/frontend/src/tools/*&quot;]
         },
         rest_api: {
           title: &quot;FastAPI REST / OpenAPI&quot;,

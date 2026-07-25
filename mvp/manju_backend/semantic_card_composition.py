@@ -23,7 +23,10 @@ from manju_backend.semantic_card_worker import (
     SemanticCardProjectionWorker,
     SummaryLengthPolicy,
 )
-from manju_backend.summary_configuration import load_summary_runtime_settings
+from manju_backend.summary_configuration import (
+    load_summary_runtime_settings,
+    metered_summary_provider,
+)
 from manju_database.config import (
     DatabaseConfigError,
     Neo4jSettings,
@@ -263,7 +266,7 @@ async def open_semantic_card_workers(
     *,
     postgresql_runtime_factory: PostgresqlRuntimeFactory = PostgresqlRuntime,
     neo4j_runtime_factory: Neo4jRuntimeFactory = Neo4jRuntime,
-    summary_provider_factory: SummaryProviderFactory = OpenAICompatibleSummaryProvider,
+    summary_provider_factory: SummaryProviderFactory = metered_summary_provider,
 ) -> AsyncIterator[SemanticCardWorkers]:
     if not isinstance(settings, SemanticCardCompositionSettings):
         raise ValueError("settings must be SemanticCardCompositionSettings")

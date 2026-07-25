@@ -296,3 +296,30 @@ the "Mock Cement Factory" demo dataset through the public modeling API
 (idempotent; see `scripts/seed_demo.mjs`). `--real` remains accepted as a no-op:
 the mock backend and the reference `manju_frontend` were retired on 2026-07-24
 once `frontend/` moved onto `/api/v1` (see `integration_analysis.md`).
+
+## AI usage metering
+
+Every external model call can be recorded through the `UsageMeter` Port
+(`manju_backend/ports/usage_meter.py`). Set `MANJU_USAGE_LEDGER_PATH` to an
+absolute path and the composition roots attach `JsonlUsageMeter`, which appends
+one JSON line per provider attempt — use case, provider, model, token counts,
+wall-clock latency, and outcome. Prompts, source text, completions, embeddings,
+endpoints, and credentials are deliberately absent, so the ledger is safe to
+read without Resource authorization. `node start.mjs` defaults the variable to
+`mvp/.manju/ai-usage.jsonl` (gitignored); leaving it unset disables metering.
+
+Metering is a side observation and never a contract: a Summary or Embedding call
+succeeds or fails identically with or without a meter installed, and a meter that
+raises is swallowed. Every attempt is metered separately, including retries and
+rejected responses, because a provider that answered was billed for answering.
+
+Three call sites exist and all are metered — Semantic Card summaries, search
+embeddings, and the frontend dev server's Ask endpoint (`frontend/askServer.ts`,
+which writes the same record shape to the same file). `tests/test_usage_meter.py`
+fails if an OpenAI-compatible adapter ships without accepting a `UsageMeter`, or
+if a composition root stops attaching one, so the coverage claim is enforced
+rather than remembered.
+
+The frontend reads the ledger at `/ai-usage` (topbar **⚙ Tools**), which prices
+it against the Alibaba Cloud rate card in CNY, INR, or GBP. That endpoint is a
+Vite dev-server plugin (`frontend/usageServer.ts`), not an `/api/v1` route.

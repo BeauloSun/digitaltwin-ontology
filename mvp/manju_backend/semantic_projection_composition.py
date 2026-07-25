@@ -11,6 +11,7 @@ from pathlib import Path
 from manju_backend.adapters import OpenAICompatibleEmbeddingProvider, OpenAIEmbeddingSettings
 from manju_backend.embedding_configuration import (
     load_embedding_runtime_settings,
+    metered_embedding_provider,
     resolve_resource_search_vector_dimensions,
 )
 from manju_backend.semantic_projection_worker import SemanticProjectionWorker
@@ -98,7 +99,7 @@ async def open_semantic_projection_worker(
     settings: SemanticProjectionCompositionSettings,
     *,
     neo4j_runtime_factory: Neo4jRuntimeFactory = Neo4jRuntime,
-    embedding_provider_factory: EmbeddingProviderFactory = OpenAICompatibleEmbeddingProvider,
+    embedding_provider_factory: EmbeddingProviderFactory = metered_embedding_provider,
 ) -> AsyncIterator[SemanticProjectionWorker]:
     if not isinstance(settings, SemanticProjectionCompositionSettings):
         raise ValueError("settings must be SemanticProjectionCompositionSettings")

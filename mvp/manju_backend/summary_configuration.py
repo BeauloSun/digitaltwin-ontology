@@ -7,7 +7,11 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from manju_backend.adapters import OpenAISummarySettings
+from manju_backend.adapters import (
+    OpenAICompatibleSummaryProvider,
+    OpenAISummarySettings,
+    usage_meter_from_environment,
+)
 from manju_database.config import DatabaseConfigError
 
 _ENDPOINT = "MANJU_SUMMARY_ENDPOINT"
@@ -80,6 +84,17 @@ def load_summary_runtime_settings(
     return SummaryRuntimeSettings(provider=provider)
 
 
+def metered_summary_provider(
+    settings: OpenAISummarySettings,
+) -> OpenAICompatibleSummaryProvider:
+    """Build the configured provider with the AI usage ledger attached, if any."""
+
+    return OpenAICompatibleSummaryProvider(
+        settings,
+        usage_meter=usage_meter_from_environment(),
+    )
+
+
 def _required_string(environment: Mapping[str, str], name: str) -> str:
     value = _optional_string(environment, name)
     if value is None:
@@ -138,4 +153,8 @@ def _number(
     return value
 
 
-__all__ = ["SummaryRuntimeSettings", "load_summary_runtime_settings"]
+__all__ = [
+    "SummaryRuntimeSettings",
+    "load_summary_runtime_settings",
+    "metered_summary_provider",
+]

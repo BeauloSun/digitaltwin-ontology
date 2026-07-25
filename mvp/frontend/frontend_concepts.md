@@ -78,13 +78,27 @@ The POC's navigation idea, restated on the new hierarchy and re-implemented in t
 Pure leveled lists for speed and completeness — no graphics:
 
 - **Projects list** → **Project page** (description, member Topics, connection summary) → **Topic page** (sources, template, searchable/paginated entity table) → **Entity page** (properties with provenance, connections, source bindings).
-- Search at every level (server-side via mock API), breadcrumbs, keyboard-friendly. Every row deep-links (`?selected=<resource_id>`) and stays in sync with the other two views.
+- Search at every level (server-side via the staged Resource Finder), breadcrumbs, keyboard-friendly. Every row deep-links (`?selected=<resource_id>`) and stays in sync with the other two views.
+
+### 3.4 Tool pages (not views)
+
+The three views answer questions about the *workspace*. Questions about the
+*system* get their own routed pages behind the topbar **⚙ Tools** dropdown —
+deep-linkable, back-button-able, and outside the view-transition curtain, since
+they are not part of the twin/sphere/explorer selection spine.
+
+- **AI usage** (`/ai-usage`) — every model call the workspace makes, per use case
+  and model: requests, inference time (total / p50 / p95) and spend, priced from
+  the Alibaba Cloud rate card with a ¥ CNY / ₹ INR / £ GBP display switch. Reads
+  the shared AI ledger through the dev server; see `README.md`.
+
+Adding the next tool page is one entry in `TOOL_PANELS` plus its `<Route>`.
 
 ## 4. Ask Panel and Candidate Inbox
 
-**Ask panel** (docked, available in all views). Today: the query hits `POST /api/ask`, the mock runs plain retrieval over resource names/descriptions/properties and returns a templated answer plus **citations** (resource refs). Citations are clickable and navigate/select in the current view. The response envelope is shaped exactly like the future AI loop's (`answer`, `citations[]`, `view_hint`, streamable), so replacing the mock with the real Retrieval Gateway + LLM requires no frontend change.
+**Ask panel** (docked, available in all views). Retrieval is real: the staged Resource Finder (`GET /api/v1/search/resources`) plus the live connection graph and authoritative property values. Generation is real too, but server-side in the Vite dev server (`POST /api/ask` → `frontend/askServer.ts` → DashScope `qwen3.6-plus`), so the API key never reaches the browser. With no key configured the composer degrades to an on-device template and the UI badges the answer `SIMULATED` rather than pretending. The response envelope (`answer`, `citations[]`, `view_hint`, `engine`) is the real AI-loop contract, so moving generation to a backend `/api/v1/ask` is a one-line change in `src/api/v1/ask.ts`.
 
-**Candidate inbox**: a badge-counted panel listing mock-authored **Connection Candidates** ("Sensor Mast 07 *monitors* Kiln Line 2 — confidence 0.82"). Confirm → `POST /api/candidates/{id}/confirm` → the Connection appears in all views immediately. Reject → dismissed. This validates backend validation scenario 3 (user-confirmed enrichment) end to end at the UI level.
+**Candidate inbox** — *retired 2026-07-24.* The backend has no enrichment pipeline, and a badge counting mock-authored Connection Candidates was the kind of fiction this frontend deliberately avoids. Connection authoring now happens explicitly through the Connect composer, against the real modeling API.
 
 ## 5. Onboarding Wizard
 
@@ -146,22 +160,30 @@ One anchor business: **Mock Cement Factory** (reshaped from the POC cement fixtu
 mvp/
 ├── backend_concepts.md
 ├── frontend_concepts.md        # this document
-├── frontend/                   # React + TS + Vite app
-│   ├── download/               # raw downloaded packs (git-ignored)
-│   ├── public/models/          # optimized GLBs (generated)
-│   ├── scripts/                # asset prep
-│   ├── src/
-│   │   ├── api/                # typed client for the contract in §6
-│   │   ├── state/              # selection, project overlay, ask state
-│   │   ├── views/twin/         # scene, scene-config.json, bindings, overlays
-│   │   ├── views/sphere/       # galaxy / project sphere / constellation
-│   │   ├── views/explorer/     # leveled lists
-│   │   ├── panels/             # View Renderer, entity/topic/project panels, ask, inbox
-│   │   └── onboarding/         # wizard
-│   └── ATTRIBUTIONS.md
-└── mock_backend/               # Node + Express, replaceable
-    ├── server.js  ├── fixtures/  ├── openapi.yaml  └── BACKEND_INTEGRATION.md
+└── frontend/                   # React + TS + Vite app
+    ├── askServer.ts            # dev-server POST /api/ask (keeps the model key server-side)
+    ├── usageServer.ts          # dev-server /api/usage over the shared AI spend ledger
+    ├── download/               # raw downloaded packs (git-ignored)
+    ├── public/models/          # optimized GLBs (generated)
+    ├── scripts/                # asset prep
+    ├── src/
+    │   ├── api/                # façade + v1/ real client, graph store, view resolver
+    │   ├── state/              # selection, project overlay, ask state
+    │   ├── views/twin/         # scene, sceneConfig.ts, bindings, overlays
+    │   ├── views/sphere/       # galaxy / project sphere / constellation
+    │   ├── views/explorer/     # leveled lists
+    │   ├── panels/             # View Renderer, entity/topic/project panels, ask dock
+    │   ├── studio/             # Connect composer, ConnectionType creator, property editor
+    │   ├── tools/              # Tools menu + AI usage page, charts, rate cards
+    │   ├── onboarding/         # wizard
+    │   ├── startup/            # boot animation
+    │   ├── transition/         # view curtain
+    │   └── three/              # resize polyfill, dev frame-advance hook
+    └── ATTRIBUTIONS.md
 ```
+
+`mock_backend/` was retired on 2026-07-24 together with `manju_frontend/`; both
+are recoverable from git history.
 
 ## 9. Build Order
 

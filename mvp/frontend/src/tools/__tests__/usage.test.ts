@@ -3,8 +3,15 @@
    kind of arithmetic that is wrong silently, so they are covered directly. */
 
 import { describe, expect, it } from 'vitest';
-import { aggregate, normalizeRecord, providerNameFor, type UsageRecord } from '../usageLedger';
-import { costOf, formatCny, QWEN36_RATES, rateFor, SELF_HOSTED_RATES } from '../pricing';
+import {
+  aggregate, bucketRange, bucketStart, normalizeRecord, providerNameFor, timeline,
+  type UsageRecord
+} from '../usageLedger';
+import { niceTicks } from '../charts';
+import {
+  convertFromCny, costOf, currencyById, formatMoney, formatRate,
+  QWEN36_RATES, rateFor, SELF_HOSTED_RATES
+} from '../pricing';
 
 const row = (over: Partial<UsageRecord> = {}): UsageRecord => ({
   ts: '2026-07-25T00:00:00.000Z',
@@ -36,6 +43,27 @@ describe('ledger normalization', () => {
 
   it('rejects non-objects', () => {
     expect(normalizeRecord('nonsense')).toBeNull();
+  });
+
+  it('canonicalizes the two writers ISO spellings to one comparable instant', () => {
+    // Node writes `…Z`; Python's isoformat writes `…+00:00`. Lexical ordering
+    // over the raw strings would put the later call first.
+    const fromNode = normalizeRecord({ ts: '2026-07-25T00:27:54.903Z' })!;
+    const fromPython = normalizeRecord({ ts: '2026-07-25T00:27:54.903+00:00' })!;
+    expect(fromPython.ts).toBe(fromNode.ts);
+  });
+
+  it('does not let a corrupt timestamp poison the ordering', () => {
+    expect(normalizeRecord({ ts: 'yesterday-ish' })!.ts).toBe(new Date(0).toISOString());
+  });
+
+  it('keeps first_ts and last_ts by instant across mixed writers', () => {
+    const [bucket] = aggregate([
+      normalizeRecord({ ...row(), ts: '2026-07-25T00:27:54.903+00:00' })!,
+      normalizeRecord({ ...row(), ts: '2026-07-25T00:09:37.959Z' })!
+    ]);
+    expect(bucket.first_ts).toBe('2026-07-25T00:09:37.959Z');
+    expect(bucket.last_ts).toBe('2026-07-25T00:27:54.903Z');
   });
 });
 
@@ -88,6 +116,66 @@ describe('aggregation', () => {
   });
 });
 
+describe('time bucketing', () => {
+  it('groups by local hour and by local day', () => {
+    const at = new Date(2026, 6, 25, 14, 37, 12).toISOString();
+    expect(new Date(bucketStart(at, 'hour')).getHours()).toBe(14);
+    expect(new Date(bucketStart(at, 'hour')).getMinutes()).toBe(0);
+    expect(new Date(bucketStart(at, 'day')).getHours()).toBe(0);
+  });
+
+  it('survives a corrupt timestamp instead of producing Invalid Date', () => {
+    expect(new Date(bucketStart('not-a-date', 'day')).getTime()).toBe(0);
+  });
+
+  it('splits a bucket by use case, provider and model so each can be priced', () => {
+    const rows = timeline([
+      row({ ts: new Date(2026, 6, 25, 9, 5).toISOString() }),
+      row({ ts: new Date(2026, 6, 25, 9, 50).toISOString(), output_tokens: 200 }),
+      row({ ts: new Date(2026, 6, 25, 9, 55).toISOString(), use_case: 'semantic_card_summary', model: 'qwen-plus' })
+    ], 'hour');
+    expect(rows).toHaveLength(2);
+    const ask = rows.find((r) => r.use_case === 'ask');
+    expect(ask?.requests).toBe(2);
+    expect(ask?.output_tokens).toBe(300);
+  });
+
+  it('fills quiet buckets, so an idle day is a visible zero not a missing column', () => {
+    const from = new Date(2026, 6, 20, 12, 0);
+    const to = new Date(2026, 6, 24, 12, 0);
+    const buckets = bucketRange(from, to, 'day');
+    expect(buckets).toHaveLength(5);
+    expect(new Date(buckets[0]).getDate()).toBe(20);
+    expect(new Date(buckets[4]).getDate()).toBe(24);
+  });
+
+  it('caps an unbounded span instead of minting thousands of columns', () => {
+    const buckets = bucketRange(new Date(2020, 0, 1), new Date(2026, 0, 1), 'day');
+    expect(buckets.length).toBe(400);
+  });
+});
+
+describe('axis ticks', () => {
+  it('always reaches the peak, so no mark is drawn outside the plot', () => {
+    for (const peak of [0.00267, 1, 7, 12.5, 999, 0.4, 1234.5]) {
+      const ticks = niceTicks(peak);
+      expect(ticks[ticks.length - 1]).toBeGreaterThanOrEqual(peak);
+      expect(ticks[0]).toBe(0);
+    }
+  });
+
+  it('uses round steps a reader can do arithmetic with', () => {
+    expect(niceTicks(0.00267)).toEqual([0, 0.001, 0.002, 0.003]);
+    expect(niceTicks(80)).toEqual([0, 20, 40, 60, 80]);
+  });
+
+  it('degrades to a single zero tick rather than looping on bad input', () => {
+    expect(niceTicks(0)).toEqual([0]);
+    expect(niceTicks(Number.NaN)).toEqual([0]);
+    expect(niceTicks(Number.POSITIVE_INFINITY)).toEqual([0]);
+  });
+});
+
 describe('pricing', () => {
   it('charges 2 CNY per million input and 12 per million output', () => {
     const cost = costOf(
@@ -118,9 +206,50 @@ describe('pricing', () => {
   });
 
   it('never renders a nonzero charge as free', () => {
-    expect(formatCny(0)).toBe('¥0');
-    expect(formatCny(0.00002)).toBe('< ¥0.0001');
-    expect(formatCny(0.0004)).toBe('¥0.0004');
-    expect(formatCny(12.5)).toBe('¥12.50');
+    expect(formatMoney(0)).toBe('¥0');
+    expect(formatMoney(0.00002)).toBe('< ¥0.0001');
+    expect(formatMoney(0.0004)).toBe('¥0.0004');
+    expect(formatMoney(12.5)).toBe('¥12.50');
+  });
+});
+
+describe('display currency', () => {
+  const inr = currencyById('INR');
+  const gbp = currencyById('GBP');
+
+  it('converts from the CNY base at the fixed rates', () => {
+    expect(convertFromCny(1, currencyById('CNY'))).toBe(1);
+    expect(convertFromCny(1, inr)).toBe(14);
+    expect(convertFromCny(9, gbp)).toBeCloseTo(1);
+  });
+
+  it('falls back to CNY for an unknown or corrupted stored preference', () => {
+    expect(currencyById('DOGE').id).toBe('CNY');
+    expect(currencyById('').id).toBe('CNY');
+  });
+
+  it('renders each currency with its own symbol', () => {
+    expect(formatMoney(12.5, inr)).toBe('₹175.00');
+    expect(formatMoney(18, gbp)).toBe('£2.00');
+  });
+
+  it('switches to 4 decimals once converted below one unit', () => {
+    // The same ¥0.9 is £0.10 — under a unit, so the extra places earn their space.
+    expect(formatMoney(0.9, gbp)).toBe('£0.1000');
+    expect(formatMoney(0.9, inr)).toBe('₹12.60');
+  });
+
+  it('applies the sub-unit threshold after conversion, not before', () => {
+    // ¥0.0005 is above the CNY threshold but its GBP value is below it —
+    // rounding before converting would print a misleading £0.0001.
+    expect(formatMoney(0.0005, gbp)).toBe('< £0.0001');
+    expect(formatMoney(0.0005, inr)).toBe('₹0.0070');
+  });
+
+  it('keeps rate-card precision so a small rate does not round to zero', () => {
+    // ¥0.2 / M tokens is £0.022 / M — two decimals would show £0.02.
+    expect(formatRate(0.2, gbp)).toBe('£0.022');
+    expect(formatRate(2, currencyById('CNY'))).toBe('¥2');
+    expect(formatRate(12, inr)).toBe('₹168');
   });
 });

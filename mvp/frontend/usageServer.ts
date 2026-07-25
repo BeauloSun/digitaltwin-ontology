@@ -21,9 +21,7 @@ import { createInterface } from 'node:readline';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Connect, Plugin } from 'vite';
-import {
-  aggregate, normalizeRecord, type UsageRecord, type UsageReport
-} from './src/tools/usageLedger';
+import { normalizeRecord, type UsageRecord, type UsageReport } from './src/tools/usageLedger';
 
 export { providerNameFor } from './src/tools/usageLedger';
 
@@ -32,9 +30,11 @@ export const LEDGER_PATH =
   process.env.MANJU_USAGE_LEDGER_PATH || resolve(HERE, '..', '.manju', 'ai-usage.jsonl');
 
 const MAX_BODY_BYTES = 8_192;
-/* A ledger only ever grows by one line per provider call, but a runaway loop
-   should degrade the dashboard rather than the dev server. */
-const MAX_LINES = 200_000;
+/* Records are served un-aggregated so the page's time filter can scope
+   percentiles too (see UsageReport). That makes the cap a transfer-size
+   decision: ~20k lines is a few MB and far past any real dev-loop volume. A
+   ledger past it is reported as truncated rather than silently clipped. */
+const MAX_LINES = 20_000;
 
 async function readLedger(path: string): Promise<{ records: UsageRecord[]; truncated: boolean }> {
   if (!existsSync(path)) return { records: [], truncated: false };
@@ -107,11 +107,7 @@ export function usageEndpoint(): Plugin {
         try {
           if (req.method === 'GET') {
             const { records, truncated } = await readLedger(LEDGER_PATH);
-            const report: UsageReport = {
-              buckets: aggregate(records),
-              truncated,
-              ledger_path: LEDGER_PATH
-            };
+            const report: UsageReport = { records, truncated, ledger_path: LEDGER_PATH };
             send(200, report);
             return;
           }

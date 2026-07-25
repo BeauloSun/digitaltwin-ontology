@@ -1,24 +1,24 @@
 /* Topbar tools dropdown.
 
-   The menu is a registry, not a hardcoded list: adding a workspace tool means
-   appending one entry to TOOL_PANELS with a `render`, and it appears in the
-   dropdown and opens in the shared modal shell. Sections keep the list
-   scannable once there are more than a handful. */
+   The menu is a registry, not a hardcoded list: a new workspace tool is one
+   entry in TOOL_PANELS plus its <Route> in App.tsx, and it appears in the
+   dropdown with its section header. Panels are real routed pages rather than
+   modals, so they are deep-linkable, back-button-able, and free to be as tall
+   as their content needs. */
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AiUsageDashboard } from './AiUsageDashboard';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { AI_USAGE_ROUTE } from './AiUsagePage';
 
 export interface ToolPanel {
   id: string;
   icon: string;
   label: string;
-  /* One line in the dropdown; also the modal subtitle. */
+  /* One line in the dropdown. */
   hint: string;
   /* Grouping header in the dropdown. */
   section: string;
-  /* Widen the modal for table-heavy panels. */
-  wide?: boolean;
-  render: () => ReactNode;
+  route: string;
 }
 
 export const TOOL_PANELS: ToolPanel[] = [
@@ -28,39 +28,15 @@ export const TOOL_PANELS: ToolPanel[] = [
     label: 'AI usage',
     hint: 'Requests, inference time and spend per use case and model',
     section: 'Observability',
-    wide: true,
-    render: () => <AiUsageDashboard />
+    route: AI_USAGE_ROUTE
   }
 ];
 
-function ToolModal({ panel, onClose }: { panel: ToolPanel; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  return (
-    <div className="scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={'modal' + (panel.wide ? ' wide' : '')}>
-        <div className="mhead">
-          <span style={{ fontSize: 20 }}>{panel.icon}</span>
-          <div>
-            <div className="mtitle">{panel.label}</div>
-            <div className="msub">{panel.hint}</div>
-          </div>
-          <button className="tbtn icon" style={{ marginLeft: 'auto' }} onClick={onClose} title="Close (Esc)">✕</button>
-        </div>
-        <div className="mbody">{panel.render()}</div>
-      </div>
-    </div>
-  );
-}
-
 export function ToolsMenu() {
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState<ToolPanel | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   useEffect(() => {
     if (!open) return;
@@ -75,44 +51,42 @@ export function ToolsMenu() {
   }, [open]);
 
   const sections = [...new Set(TOOL_PANELS.map((p) => p.section))];
+  const active = TOOL_PANELS.some((p) => pathname.startsWith(p.route));
 
   return (
-    <>
-      <div className="toolsmenu" ref={box}>
-        <button
-          className={'tbtn' + (open ? ' on' : '')}
-          onClick={() => setOpen((v) => !v)}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          title="Workspace tools"
-        >
-          ⚙ Tools <span className={'caret' + (open ? ' up' : '')}>▾</span>
-        </button>
-        {open && (
-          <div className="toolsdrop" role="menu">
-            {sections.map((section) => (
-              <div key={section}>
-                <div className="tdsection">{section}</div>
-                {TOOL_PANELS.filter((p) => p.section === section).map((panel) => (
-                  <button
-                    key={panel.id}
-                    className="tdrow"
-                    role="menuitem"
-                    onClick={() => { setActive(panel); setOpen(false); }}
-                  >
-                    <span className="tdicon">{panel.icon}</span>
-                    <span style={{ minWidth: 0 }}>
-                      <span className="tdlabel">{panel.label}</span>
-                      <span className="tdhint">{panel.hint}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-      {active && <ToolModal panel={active} onClose={() => setActive(null)} />}
-    </>
+    <div className="toolsmenu" ref={box}>
+      <button
+        className={'tbtn' + (open || active ? ' on' : '')}
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title="Workspace tools"
+      >
+        ⚙ Tools <span className={'caret' + (open ? ' up' : '')}>▾</span>
+      </button>
+      {open && (
+        <div className="toolsdrop" role="menu">
+          {sections.map((section) => (
+            <div key={section}>
+              <div className="tdsection">{section}</div>
+              {TOOL_PANELS.filter((p) => p.section === section).map((panel) => (
+                <button
+                  key={panel.id}
+                  className={'tdrow' + (pathname.startsWith(panel.route) ? ' on' : '')}
+                  role="menuitem"
+                  onClick={() => { navigate(panel.route); setOpen(false); }}
+                >
+                  <span className="tdicon">{panel.icon}</span>
+                  <span style={{ minWidth: 0 }}>
+                    <span className="tdlabel">{panel.label}</span>
+                    <span className="tdhint">{panel.hint}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

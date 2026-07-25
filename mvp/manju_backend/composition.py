@@ -23,6 +23,7 @@ from manju_backend.adapters import (
 from manju_backend.application import ApplicationServices, ModelingService
 from manju_backend.embedding_configuration import (
     load_embedding_runtime_settings,
+    metered_embedding_provider,
     resolve_resource_search_vector_dimensions,
 )
 from manju_database.config import (
@@ -163,7 +164,7 @@ async def open_application_services(
     *,
     runtime_factory: PostgresqlRuntimeFactory = PostgresqlRuntime,
     neo4j_runtime_factory: Neo4jRuntimeFactory = Neo4jRuntime,
-    embedding_provider_factory: EmbeddingProviderFactory = OpenAICompatibleEmbeddingProvider,
+    embedding_provider_factory: EmbeddingProviderFactory = metered_embedding_provider,
 ) -> AsyncIterator[ApplicationServices]:
     """Open one shared pool, verify readiness, and yield fully wired services.
 

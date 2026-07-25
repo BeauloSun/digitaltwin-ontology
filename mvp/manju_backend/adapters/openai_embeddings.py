@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import math
+import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from types import TracebackType
@@ -18,6 +19,11 @@ from manju_backend.ports.embedding_provider import (
     EmbeddingRequest,
     EmbeddingResult,
 )
+from manju_backend.ports.usage_meter import UsageEvent, UsageMeter, UsageOutcome
+
+from .provider_usage import provider_name_for, usage_counts
+
+EMBEDDING_USE_CASE = "resource_embedding"
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,12 +67,15 @@ class OpenAICompatibleEmbeddingProvider(EmbeddingProvider):
         settings: OpenAIEmbeddingSettings,
         *,
         client: httpx.AsyncClient | None = None,
+        usage_meter: UsageMeter | None = None,
     ) -> None:
         if not isinstance(settings, OpenAIEmbeddingSettings):
             raise ValueError("settings must be OpenAIEmbeddingSettings")
         self.settings = settings
         self._owns_client = client is None
         self._client = client or httpx.AsyncClient(timeout=settings.timeout_seconds)
+        self._usage_meter = usage_meter
+        self._provider_name = provider_name_for(settings.endpoint)
 
     async def __aenter__(self) -> OpenAICompatibleEmbeddingProvider:
         return self
@@ -91,6 +100,8 @@ class OpenAICompatibleEmbeddingProvider(EmbeddingProvider):
         headers = {"Content-Type": "application/json"}
         if self.settings.api_key is not None:
             headers["Authorization"] = f"Bearer {self.settings.api_key}"
+        started = time.perf_counter()
+        payload: Any = None
         try:
             response = await self._client.post(
                 self.settings.endpoint,
@@ -109,14 +120,60 @@ class OpenAICompatibleEmbeddingProvider(EmbeddingProvider):
                 dimensions=self.settings.dimensions,
             )
         except (httpx.HTTPError, ValueError, TypeError, KeyError) as error:
+            self._record(
+                started,
+                items=len(request.texts),
+                outcome=UsageOutcome.ERROR,
+                # A class name only; provider bodies can carry deployment detail.
+                detail=type(error).__name__,
+                payload=payload,
+            )
             # Provider bodies can include deployment details.  The Port exposes a
             # stable failure without preserving transport diagnostics in user data.
             raise EmbeddingProviderUnavailable(type(error).__name__) from error
 
+        self._record(
+            started,
+            items=len(request.texts),
+            outcome=UsageOutcome.OK,
+            detail=None,
+            payload=payload,
+        )
         return EmbeddingResult(
             model_version=self.settings.model,
             embeddings=embeddings,
         )
+
+    def _record(
+        self,
+        started: float,
+        *,
+        items: int,
+        outcome: UsageOutcome,
+        detail: str | None,
+        payload: Any,
+    ) -> None:
+        if self._usage_meter is None:
+            return
+        counts = usage_counts(payload)
+        try:
+            self._usage_meter.record(
+                UsageEvent(
+                    use_case=EMBEDDING_USE_CASE,
+                    provider=self._provider_name,
+                    model=self.settings.model,
+                    outcome=outcome,
+                    latency_ms=(time.perf_counter() - started) * 1_000.0,
+                    input_tokens=counts.input_tokens,
+                    cached_input_tokens=counts.cached_input_tokens,
+                    output_tokens=counts.output_tokens,
+                    items=items,
+                    detail=detail,
+                )
+            )
+        except Exception:
+            # A meter must never turn a served batch into a failed one.
+            return
 
 
 class BoundedEmbeddingCache(EmbeddingProvider):

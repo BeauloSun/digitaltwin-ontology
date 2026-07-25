@@ -115,12 +115,57 @@ export function costOf(
   return { input, cachedInput, output, total: input + cachedInput + output };
 }
 
+/* ─── display currency ───────────────────────────────────────────────────
+   CNY is the unit of account: the provider bills in it, the rate card is
+   published in it, and every stored amount stays in it. The other currencies
+   are a display conversion at a FIXED rate — deliberately not live FX, so a
+   number quoted today still reconciles with the same number tomorrow. Anyone
+   comparing against a real invoice should read the CNY column. */
+
+export type CurrencyId = 'CNY' | 'INR' | 'GBP';
+
+export interface Currency {
+  id: CurrencyId;
+  /* Segmented-control label. */
+  label: string;
+  symbol: string;
+  /* Units of this currency per 1 CNY. */
+  perCny: number;
+  /* How the fixed rate was specified, for the footnote. */
+  rateNote: string;
+}
+
+export const CURRENCIES: Currency[] = [
+  { id: 'CNY', label: '¥ CNY', symbol: '¥', perCny: 1, rateNote: 'base currency' },
+  { id: 'INR', label: '₹ INR', symbol: '₹', perCny: 14, rateNote: '¥1 = ₹14' },
+  { id: 'GBP', label: '£ GBP', symbol: '£', perCny: 1 / 9, rateNote: '¥9 = £1' }
+];
+
+export const CNY = CURRENCIES[0];
+
+export const currencyById = (id: string): Currency =>
+  CURRENCIES.find((currency) => currency.id === id) ?? CNY;
+
+export const convertFromCny = (cny: number, currency: Currency): number => cny * currency.perCny;
+
 /* Sub-fen amounts are the norm here (one summary costs ~¥0.0004), so round to
-   4 decimals and never to a bare "¥0.00" that reads as free. */
-export function formatCny(value: number): string {
-  if (value === 0) return '¥0';
-  if (value < 0.0001) return '< ¥0.0001';
-  return `¥${value.toFixed(value < 1 ? 4 : 2)}`;
+   4 decimals and never to a bare "¥0.00" that reads as free. The threshold
+   applies after conversion, so a GBP amount nine times smaller does not
+   silently collapse to zero. */
+export function formatMoney(cny: number, currency: Currency = CNY): string {
+  const value = convertFromCny(cny, currency);
+  if (value === 0) return `${currency.symbol}0`;
+  if (value < 0.0001) return `< ${currency.symbol}0.0001`;
+  return `${currency.symbol}${value.toFixed(value < 1 ? 4 : 2)}`;
+}
+
+/* Rate-card lines are quoted per million tokens, so they keep more precision
+   than a spend total: ¥0.2/M becomes £0.022/M, not £0.02/M. */
+export function formatRate(cnyPerMillion: number, currency: Currency): string {
+  const value = convertFromCny(cnyPerMillion, currency);
+  if (value === 0) return `${currency.symbol}0`;
+  const digits = value >= 1 ? 2 : 3;
+  return `${currency.symbol}${Number(value.toFixed(digits))}`;
 }
 
 export function formatTokens(value: number): string {

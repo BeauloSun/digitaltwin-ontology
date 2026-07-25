@@ -7,6 +7,7 @@ import ipaddress
 import json
 import math
 import random
+import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -25,8 +26,12 @@ from manju_backend.ports.summary_provider import (
     SummaryRequest,
     SummaryResult,
 )
+from manju_backend.ports.usage_meter import UsageEvent, UsageMeter, UsageOutcome
+
+from .provider_usage import provider_name_for, usage_counts
 
 SUMMARY_PROMPT_VERSION = "semantic-card-summary-v1"
+SUMMARY_USE_CASE = "semantic_card_summary"
 _MAX_RESPONSE_BYTES = 64 * 1024
 _RETRYABLE_STATUS_CODES = frozenset({408, 409, 429})
 _SYSTEM_PROMPT = """\
@@ -82,6 +87,7 @@ class OpenAICompatibleSummaryProvider(SummaryProvider):
         client: httpx.AsyncClient | None = None,
         sleeper: Sleeper = asyncio.sleep,
         random_source: RandomSource = random.random,
+        usage_meter: UsageMeter | None = None,
     ) -> None:
         if not isinstance(settings, OpenAISummarySettings):
             raise ValueError("settings must be OpenAISummarySettings")
@@ -93,6 +99,8 @@ class OpenAICompatibleSummaryProvider(SummaryProvider):
         )
         self._sleeper = sleeper
         self._random_source = random_source
+        self._usage_meter = usage_meter
+        self._provider_name = provider_name_for(settings.endpoint)
 
     async def __aenter__(self) -> OpenAICompatibleSummaryProvider:
         return self
@@ -121,6 +129,9 @@ class OpenAICompatibleSummaryProvider(SummaryProvider):
         body = _request_body(request, self.settings)
 
         for attempt in range(self.settings.max_attempts):
+            # Every attempt is metered separately: a provider that answered and
+            # was then rejected by the response contract still billed for it.
+            started = time.perf_counter()
             try:
                 # httpx's scalar timeout applies to individual connect/read/write
                 # phases.  The generation lease, however, budgets one complete
@@ -134,11 +145,13 @@ class OpenAICompatibleSummaryProvider(SummaryProvider):
                         follow_redirects=False,
                     )
             except (TimeoutError, httpx.TimeoutException):
+                self._record_failure(started, detail="timeout")
                 if attempt + 1 >= self.settings.max_attempts:
                     raise SummaryProviderUnavailable(SummaryProviderFailureReason.TIMEOUT) from None
                 await self._sleep_before_retry(attempt)
                 continue
             except httpx.TransportError:
+                self._record_failure(started, detail="connection_error")
                 if attempt + 1 >= self.settings.max_attempts:
                     raise SummaryProviderUnavailable(
                         SummaryProviderFailureReason.CONNECTION_ERROR
@@ -152,6 +165,7 @@ class OpenAICompatibleSummaryProvider(SummaryProvider):
                     if response.status_code == 429
                     else SummaryProviderFailureReason.UPSTREAM_ERROR
                 )
+                self._record_failure(started, detail=f"http_{response.status_code}")
                 retry_after = _retry_after_seconds(
                     response.headers.get("Retry-After"),
                     maximum=self.settings.retry_max_seconds,
@@ -170,11 +184,74 @@ class OpenAICompatibleSummaryProvider(SummaryProvider):
                     if response.status_code in {401, 403}
                     else SummaryProviderFailureReason.REQUEST_REJECTED
                 )
+                self._record_failure(started, detail=f"http_{response.status_code}")
                 raise SummaryProviderRejected(reason)
 
-            return _parse_summary_response(response, request, self.settings.model)
+            try:
+                result = _parse_summary_response(response, request, self.settings.model)
+            except (SummaryProviderRejected, SummaryProviderUnavailable) as error:
+                self._record_response(started, response, detail=error.reason.value)
+                raise
+            self._record_response(started, response, detail=None)
+            return result
 
         raise AssertionError("Summary retry loop exhausted without returning")
+
+    def _record_response(
+        self,
+        started: float,
+        response: httpx.Response,
+        *,
+        detail: str | None,
+    ) -> None:
+        """Meter a completed HTTP exchange, billed tokens included."""
+
+        try:
+            payload = response.json()
+        except (UnicodeDecodeError, ValueError):
+            payload = None
+        counts = usage_counts(payload)
+        self._record(
+            started,
+            outcome=UsageOutcome.OK if detail is None else UsageOutcome.ERROR,
+            detail=detail,
+            input_tokens=counts.input_tokens,
+            cached_input_tokens=counts.cached_input_tokens,
+            output_tokens=counts.output_tokens,
+        )
+
+    def _record_failure(self, started: float, *, detail: str) -> None:
+        self._record(started, outcome=UsageOutcome.ERROR, detail=detail)
+
+    def _record(
+        self,
+        started: float,
+        *,
+        outcome: UsageOutcome,
+        detail: str | None,
+        input_tokens: int = 0,
+        cached_input_tokens: int = 0,
+        output_tokens: int = 0,
+    ) -> None:
+        if self._usage_meter is None:
+            return
+        try:
+            self._usage_meter.record(
+                UsageEvent(
+                    use_case=SUMMARY_USE_CASE,
+                    provider=self._provider_name,
+                    model=self.settings.model,
+                    outcome=outcome,
+                    latency_ms=(time.perf_counter() - started) * 1_000.0,
+                    input_tokens=input_tokens,
+                    cached_input_tokens=cached_input_tokens,
+                    output_tokens=output_tokens,
+                    detail=detail,
+                )
+            )
+        except Exception:
+            # A meter must never turn a served Summary into a failed one.
+            return
 
     async def _sleep_before_retry(
         self,

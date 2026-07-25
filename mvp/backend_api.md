@@ -46,6 +46,10 @@ The following conceptual MVP capabilities are intentionally **not** exposed by t
 - HTTP management endpoints for Semantic Cards, automatic Connection candidates, or user
   confirmation workflows. Semantic Card generation currently runs only as a background worker.
 - Action and Calculation.
+- AI usage/cost reporting. External model calls are recorded through the `UsageMeter` Port to an
+  append-only ledger (`MANJU_USAGE_LEDGER_PATH`), but no `/api/v1` route reads it. The frontend's
+  AI usage page is served by a Vite dev-server plugin at `/api/usage`, which is **not** part of
+  this API and must not be relied on outside local development.
 
 Frontend code may build the implemented Semantic Workspace now. It should keep Ask Manju and the
 other deferred capabilities behind explicit unavailable/mock states until their backend contracts

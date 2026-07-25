@@ -6,7 +6,11 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from manju_backend.adapters import OpenAIEmbeddingSettings
+from manju_backend.adapters import (
+    OpenAICompatibleEmbeddingProvider,
+    OpenAIEmbeddingSettings,
+    usage_meter_from_environment,
+)
 from manju_database.config import DatabaseConfigError
 
 _ENDPOINT = "MANJU_EMBEDDING_ENDPOINT"
@@ -91,6 +95,22 @@ def resolve_resource_search_vector_dimensions(
             "MANJU_EMBEDDING_DIMENSIONS"
         )
     return dimensions
+
+
+def metered_embedding_provider(
+    settings: OpenAIEmbeddingSettings,
+) -> OpenAICompatibleEmbeddingProvider:
+    """Build the configured provider with the AI usage ledger attached, if any.
+
+    This is the default factory for every composition root, so the API process
+    and the projection worker meter the same way without either of them owning
+    the decision.
+    """
+
+    return OpenAICompatibleEmbeddingProvider(
+        settings,
+        usage_meter=usage_meter_from_environment(),
+    )
 
 
 def _optional_string(environment: Mapping[str, str], name: str) -> str | None:

@@ -10,7 +10,8 @@ import { SphereView } from './views/sphere/SphereView';
 import { ResourcePanel } from './panels/ResourcePanel';
 import { AskDock } from './panels/AskDock';
 import { Wizard } from './onboarding/Wizard';
-import { ToolsMenu } from './tools/ToolsMenu';
+import { ToolsMenu, TOOL_PANELS } from './tools/ToolsMenu';
+import { AI_USAGE_ROUTE, AiUsagePage } from './tools/AiUsagePage';
 import { StartupOverlay } from './startup/StartupOverlay';
 import { probeCapabilities } from './api/v1/capabilities';
 
@@ -120,6 +121,7 @@ export default function App() {
   const { selectedId, select, projectScope, setProjectScope, wizardOpen, setWizardOpen, theme, setTheme, refreshTick } = useManju();
   const curtain = useViewCurtain();
   const { data: org } = useAsync(() => api.org(), []);
+  const onToolsPage = TOOL_PANELS.some((panel) => curtain.pathname.startsWith(panel.route));
 
   /* theme → <html data-theme> so every CSS token flips */
   useEffect(() => {
@@ -184,8 +186,11 @@ export default function App() {
             <Route path="/explorer" element={<ExplorerHome />} />
             <Route path="/explorer/project/:id" element={<ProjectPage />} />
             <Route path="/explorer/topic/:id" element={<TopicPage />} />
+            <Route path={AI_USAGE_ROUTE} element={<AiUsagePage />} />
           </Routes>
-          <AskDock />
+          {/* Ask is a question about the workspace; it has nothing to say on a
+              tools page, and the dock would float over its footer. */}
+          {!onToolsPage && <AskDock />}
         </div>
         {selectedId && <ResourcePanel resourceId={selectedId} onClose={() => select(null)} />}
       </div>

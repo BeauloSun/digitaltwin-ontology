@@ -224,6 +224,11 @@ from .types import (
     ResourceStatus,
     ResourceType,
 )
+from .usage_meter import (
+    UsageEvent,
+    UsageMeter,
+    UsageOutcome,
+)
 from .view_bindings import (
     RemoveViewBinding,
     SetViewBinding,
@@ -417,6 +422,9 @@ __all__ = [
     "TopicTemplateSpec",
     "TOPIC_HIERARCHY_CONNECTION_TYPE_RESOURCE_ID",
     "UpdateEntityProperties",
+    "UsageEvent",
+    "UsageMeter",
+    "UsageOutcome",
     "ViewBindingCatalog",
     "ViewBindingCommands",
     "ViewBindingKey",
