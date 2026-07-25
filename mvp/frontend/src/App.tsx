@@ -9,13 +9,62 @@ import { TwinView } from './views/twin/TwinView';
 import { SphereView } from './views/sphere/SphereView';
 import { ResourcePanel } from './panels/ResourcePanel';
 import { AskDock } from './panels/AskDock';
-import { InboxDrawer } from './panels/InboxDrawer';
 import { Wizard } from './onboarding/Wizard';
+import { ToolsMenu } from './tools/ToolsMenu';
 import { StartupOverlay } from './startup/StartupOverlay';
+import { probeCapabilities } from './api/v1/capabilities';
 
 function Logo() {
   /* company logo (asset/company_logo.png → squared by scripts/prepare-assets.mjs) */
   return <img src="/company_logo.png" alt="Company logo" width="26" height="26" style={{ display: 'block' }} />;
+}
+
+/* Live backend capability readout: /health reachability plus which search
+   stages the connected backend can actually serve right now. */
+function HealthDot() {
+  const refreshTick = useManju((s) => s.refreshTick);
+  const { data: caps } = useAsync(() => probeCapabilities(true), [refreshTick]);
+  if (!caps) return null;
+  const label = !caps.online ? 'offline' : caps.semanticAvailable ? 'semantic' : 'lexical';
+  const title = !caps.online
+    ? 'Backend /health is unreachable'
+    : [
+        'Backend online.',
+        caps.semanticAvailable
+          ? 'Search: exact → lexical → semantic (vector fallback live).'
+          : `Search: exact → lexical only${caps.degradedReason ? ` (${caps.degradedReason.replace(/_/g, ' ')})` : ''}.`,
+        caps.cardsSeen ? 'Semantic Cards: projected summaries visible.' : 'Semantic Cards: generation pending.',
+        'Ask engine: simulated (Retrieval Gateway not in this milestone).'
+      ].join(' ');
+  return (
+    <span className="healthdot" title={title}>
+      <span className={'hd ' + (caps.online ? 'ok' : 'down')} />
+      {label}
+    </span>
+  );
+}
+
+/* Staged Resource Finder telemetry: which stage answered (exact → lexical →
+   semantic) and whether the semantic fallback is available or degraded. */
+function SearchStageBadge({ mode, semanticAvailable, degradedReason }: {
+  mode?: string; semanticAvailable?: boolean; degradedReason?: string | null;
+}) {
+  if (!mode) return null;
+  const stages = ['exact', 'lexical', 'semantic'] as const;
+  const reached = stages.indexOf(mode as typeof stages[number]);
+  return (
+    <div className="gsstage" title={degradedReason
+      ? `Semantic fallback degraded: ${degradedReason.replace(/_/g, ' ')}`
+      : `Answered by the ${mode} stage of the staged Resource Finder`}>
+      {stages.map((s, i) => (
+        <span key={s} className={'stg' + (i === reached ? ' on' : i < reached ? ' passed' : '')}>{s}</span>
+      ))}
+      <span
+        className={'semdot ' + (degradedReason ? 'bad' : semanticAvailable ? 'ok' : 'off')}
+        title={degradedReason ? degradedReason.replace(/_/g, ' ') : semanticAvailable ? 'semantic vectors available' : 'semantic not attempted'}
+      />
+    </div>
+  );
 }
 
 function GlobalSearch() {
@@ -43,6 +92,13 @@ function GlobalSearch() {
       />
       {open && q.trim().length >= 2 && (
         <div className="gsresults">
+          {'mode' in (data ?? {}) && (
+            <SearchStageBadge
+              mode={(data as { mode?: string }).mode}
+              semanticAvailable={(data as { semantic_available?: boolean }).semantic_available}
+              degradedReason={(data as { degraded_reason?: string | null }).degraded_reason}
+            />
+          )}
           {(data?.items || []).map((h) => (
             <div key={h.resource_id} className="gsrow" onClick={() => { open_(h); setOpen(false); setQ(''); }}>
               <span className={'typebadge ' + h.resource_type}>{h.resource_type}</span>
@@ -50,6 +106,7 @@ function GlobalSearch() {
                 <div className="nm">{h.name}</div>
                 <div className="sn">{h.snippet}</div>
               </div>
+              {h.match_kind === 'semantic' && <span className="matchkind" title="Found by vector similarity, not text match">≈</span>}
             </div>
           ))}
           {data && data.items.length === 0 && <div className="gsempty">No resources match “{q}”.</div>}
@@ -60,7 +117,7 @@ function GlobalSearch() {
 }
 
 export default function App() {
-  const { selectedId, select, projectScope, setProjectScope, inboxOpen, setInboxOpen, wizardOpen, setWizardOpen, theme, setTheme, refreshTick } = useManju();
+  const { selectedId, select, projectScope, setProjectScope, wizardOpen, setWizardOpen, theme, setTheme, refreshTick } = useManju();
   const curtain = useViewCurtain();
   const { data: org } = useAsync(() => api.org(), []);
 
@@ -69,7 +126,6 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
   const { data: projects } = useAsync(() => api.projects(), [refreshTick]);
-  const { data: pending } = useAsync(() => api.candidates('pending'), [refreshTick]);
 
   /* mirror selection → URL (?selected=<resource_id>); the boot read happens in the store */
   useEffect(() => {
@@ -79,8 +135,6 @@ export default function App() {
     else sp.delete('selected');
     window.history.replaceState(null, '', window.location.pathname + (sp.toString() ? '?' + sp : ''));
   }, [selectedId]);
-
-  const pendingCount = pending?.items.length || 0;
 
   return (
     <div className="app">
@@ -109,6 +163,7 @@ export default function App() {
           </select>
         </div>
         <div className="spacer" />
+        <HealthDot />
         <GlobalSearch />
         <button
           className="tbtn icon" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
@@ -116,10 +171,7 @@ export default function App() {
         >
           {theme === 'dark' ? '☀️' : '🌙'}
         </button>
-        <button className="tbtn" onClick={() => setInboxOpen(true)} title="AI connection candidates awaiting review">
-          ✦ Candidates
-          {pendingCount > 0 && <span className="badge">{pendingCount}</span>}
-        </button>
+        <ToolsMenu />
         <button className="tbtn primary" onClick={() => setWizardOpen(true)}>+ Add data</button>
       </div>
 
@@ -138,7 +190,6 @@ export default function App() {
         {selectedId && <ResourcePanel resourceId={selectedId} onClose={() => select(null)} />}
       </div>
 
-      {inboxOpen && <InboxDrawer onClose={() => setInboxOpen(false)} />}
       {wizardOpen && <Wizard onClose={() => setWizardOpen(false)} />}
       {curtain.job && <Curtain job={curtain.job} navigate={curtain.navigate} onDone={curtain.clear} />}
       <StartupOverlay />

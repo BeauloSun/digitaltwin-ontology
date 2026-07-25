@@ -95,7 +95,13 @@ Pure leveled lists for speed and completeness — no graphics:
 3. **Assign Topic** — attach the dataset as a **source of an existing Topic** or create a new Topic (name + template kind); mirrors the backend rule that content without a Topic is only staging.
 4. **Commit** — `POST /api/datasets`; the mock persists to its JSON store; the new source (and Topic, if created) appears in the explorer, sphere, and twin panels immediately and survives restarts.
 
-## 6. Mock Backend and Contract (`mvp/mock_backend/`)
+## 6. Mock Backend and Contract (historical — retired 2026-07-24)
+
+> The mock served its purpose: the frontend now consumes the real backend's
+> `/api/v1` (see `../backend_api.md` and `../integration_analysis.md`). The
+> fixtures live on as `../scripts/cement_factory_fixture.mjs`, replayed through
+> the modeling API by `../scripts/seed_demo.mjs`. This section is kept for the
+> contract's design rationale.
 
 Chosen for simplicity (it will be thrown away): **Node.js + Express**, same toolchain as the frontend, no extra runtime. State = JSON fixture files loaded into memory, persisted back on write. Runs with `npm run mock` on `http://localhost:4000`; frontend reads `VITE_API_BASE_URL`.
 

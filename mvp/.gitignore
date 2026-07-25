@@ -4,3 +4,5 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .coverage
+# Local runtime state: the AI spend ledger the usage dashboard reads.
+.manju/

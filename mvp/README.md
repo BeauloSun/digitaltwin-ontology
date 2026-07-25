@@ -286,6 +286,13 @@ do not call the embedding API; query embeddings are generated only after both
 stages miss. To force lexical-only search, remove the endpoint, model, and
 dimension variables from the backend process environment.
 
-`node start.mjs --real` loads the ignored `manju_database/.env`, starts the
-storage services, initializes the MinIO bucket, runs both storage checks and the
-PostgreSQL/Neo4j migrations, then starts the API and projection workers.
+`node start.mjs` loads the ignored `mvp/.env` (secrets, e.g. `DASHSCOPE_API_KEY`
+for Semantic Card summaries) and `manju_database/.env` (stack config), starts the
+storage services, initializes the MinIO bucket and the local embedding model,
+runs both storage checks and the PostgreSQL/Neo4j migrations, then starts the
+API, the projection workers, and the frontend on `:5173` (vite proxies `/api/v1`
+and `/health` to the API — same origin, no CORS). `--seed` additionally replays
+the "Mock Cement Factory" demo dataset through the public modeling API
+(idempotent; see `scripts/seed_demo.mjs`). `--real` remains accepted as a no-op:
+the mock backend and the reference `manju_frontend` were retired on 2026-07-24
+once `frontend/` moved onto `/api/v1` (see `integration_analysis.md`).

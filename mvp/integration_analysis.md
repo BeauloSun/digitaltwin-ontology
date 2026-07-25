@@ -1,9 +1,17 @@
 # Manju MVP Integration Analysis — Frontend ↔ `manju_backend`
 
-> Status: draft for team discussion (v0.1)
-> Last updated: 2026-07-19
+> Status: **EXECUTED (v1.0, 2026-07-24)** — `mvp/frontend` now consumes `/api/v1` for
+> everything; `mvp/mock_backend` and `mvp/manju_frontend` are deleted. The chosen
+> variant was **frontend-only**: the §6 backend gaps (workspace graph, degree
+> ranking, property-text search, view resolution) are closed client-side in
+> `frontend/src/api/v1/graphStore.ts` + `viewResolver.ts`, and §6 remains the
+> backend team's backlog for when data outgrows the client fan-out. The seed
+> landed as `scripts/seed_demo.mjs` (`node start.mjs --seed`). Ask ships as an
+> honestly-badged SIMULATED engine; Candidates were removed from the product;
+> the wizard writes through the real modeling API. Historical analysis below is
+> kept as written (v0.1, 2026-07-19).
 > Scope: connecting `mvp/frontend` to the real backend (`manju_backend` + `manju_database`), replacing `mvp/mock_backend` where — and only where — the real backend has an authoritative answer.
-> Conceptual baseline: [`backend_concepts.md`](./backend_design_en.md) · Current API contract: [`backend_api.md`](./backend_api.md) · Frontend contract today: [`mock_backend/openapi.yaml`](./mock_backend/openapi.yaml)
+> Conceptual baseline: [`backend_concepts.md`](./backend_design_en.md) · Current API contract: [`backend_api.md`](./backend_api.md)
 
 Everything in §2 was verified by actually running both stacks side by side (Windows 11, 2026-07-18/19); nothing below is speculative about what exists today.
 

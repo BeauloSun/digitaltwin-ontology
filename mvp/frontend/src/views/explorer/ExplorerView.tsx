@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api/client';
 import { fmt, useAsync, useDebounced } from '../../hooks';
 import { useManju } from '../../state/store';
+import { NewProjectModal } from '../../studio/NewProjectModal';
 import { signalViewReady } from '../../transition/ViewTransition';
 import type { Source } from '../../api/types';
 
@@ -49,6 +50,7 @@ export function ExplorerHome() {
   const navigate = useNavigate();
   const select = useManju((s) => s.select);
   const refreshTick = useManju((s) => s.refreshTick);
+  const [newProject, setNewProject] = useState(false);
   const { data: projects } = useAsync(() => api.projects(), [refreshTick]);
   const { data: topics } = useAsync(() => api.topics(), [refreshTick]);
 
@@ -84,7 +86,13 @@ export function ExplorerHome() {
               </div>
             </div>
           ))}
+          <div className="rescard ghost" onClick={() => setNewProject(true)} title="Create a Project through the real modeling API">
+            <div className="ghostplus">＋</div>
+            <div className="rchead" style={{ justifyContent: 'center' }}>New project</div>
+            <div className="rcdesc" style={{ textAlign: 'center' }}>A business context — entities join it through Connections.</div>
+          </div>
         </div>
+        {newProject && <NewProjectModal onClose={() => setNewProject(false)} />}
 
         <div className="seclabel">All topics · {topics?.items.length ?? '…'}</div>
         <div className="cardgrid">
@@ -98,7 +106,6 @@ export function ExplorerHome() {
               <div className="rcdesc">{t.description}</div>
               <div className="rcmeta">
                 <span>{fmt(t.entity_count)} entities</span>
-                <span>{t.sources.length} sources</span>
                 <span className={'kindtag ' + t.template.kind}>{t.template.kind}</span>
               </div>
             </div>
@@ -212,7 +219,7 @@ export function TopicPage() {
           </div>
         </div>
 
-        <div className="seclabel">Source datasets · {t.sources.length}</div>
+        <div className="seclabel">Governing template</div>
         <div className="srcgrid">
           {t.sources.map((s) => <SourceCard key={s.source_id} s={s} />)}
         </div>

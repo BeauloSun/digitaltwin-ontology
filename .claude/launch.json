@@ -9,15 +9,16 @@
       "autoPort": true
     },
     {
-      "name": "mock",
-      "runtimeExecutable": "node",
-      "runtimeArgs": ["mvp/mock_backend/server.js"],
-      "port": 4000
-    },
-    {
       "name": "frontend",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "mvp/frontend", "run", "dev"],
+      "port": 5173,
+      "autoPort": true
+    },
+    {
+      "name": "manju-stack",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["mvp/start.mjs"],
       "port": 5173,
       "autoPort": true
     }

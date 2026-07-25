@@ -4,18 +4,25 @@ import { useAsync } from '../hooks';
 import { useManju } from '../state/store';
 import type { DatasetSubmission, StorageKind } from '../api/types';
 
-/* Dataset onboarding — UI-complete against the contract; the mock persists
-   metadata so new sources appear across the app. Single dataset or batch,
-   three storage kinds (SQL / Document / Object). */
+/* Dataset onboarding through the REAL modeling API: a new topic becomes a
+   version-one SQL TopicTemplate + Topic, and sampled CSV rows become real
+   Entities. Document/Object storage kinds are honestly gated — the backend's
+   MongoDB/S3 topics are a deferred track (backend_api.md §2). */
 
-const KINDS: { kind: StorageKind; icon: string; name: string; sys: string; desc: string }[] = [
-  { kind: 'sql', icon: '🗄️', name: 'SQL dataset', sys: 'Snowflake-style warehouse', desc: 'Tables with a fixed schema — define columns or infer them from a CSV.' },
-  { kind: 'document', icon: '📄', name: 'Document dataset', sys: 'MongoDB-style document store', desc: 'JSON / semi-structured documents; schema optional.' },
-  { kind: 'object', icon: '🪣', name: 'Object dataset', sys: 'S3-style object storage', desc: 'Any files — scans, PDFs, images, binaries — stored as objects with metadata.' }
+const KINDS: { kind: StorageKind; icon: string; name: string; sys: string; desc: string; deferred?: boolean }[] = [
+  { kind: 'sql', icon: '🗄️', name: 'SQL dataset', sys: 'PostgreSQL property store', desc: 'Tables with a fixed schema — define columns or infer them from a CSV. Rows become real Entities.' },
+  { kind: 'document', icon: '📄', name: 'Document dataset', sys: 'MongoDB-style document store', desc: 'JSON / semi-structured documents.', deferred: true },
+  { kind: 'object', icon: '🪣', name: 'Object dataset', sys: 'S3-style object storage', desc: 'Any files — scans, PDFs, images, binaries.', deferred: true }
 ];
 
 interface FileMeta { name: string; size: number; type: string }
-interface BatchRow { file: FileMeta; kind: StorageKind; name: string; topicChoice: string }
+interface BatchRow {
+  file: FileMeta;
+  kind: StorageKind;
+  name: string;
+  topicChoice: string;
+  inferred?: { schema: [string, string][]; record_count: number; sample: string[][] };
+}
 
 const guessKind = (fileName: string): StorageKind => {
   const ext = fileName.split('.').pop()?.toLowerCase() || '';
@@ -27,6 +34,10 @@ const guessType = (v: string): string => (/^\d{4}-\d{2}-\d{2}/.test(v) ? 'date' 
 const cleanName = (fileName: string) =>
   fileName.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
+/* Rows become real Entities on commit, so the sample keeps every parsed row
+   (bounded — onboarding thousands of rows is the future ingestion track). */
+const MAX_ONBOARD_ROWS = 300;
+
 async function inferFromCsv(file: File): Promise<{ schema: [string, string][]; record_count: number; sample: string[][] }> {
   const text = await file.text();
   const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '');
@@ -36,7 +47,7 @@ async function inferFromCsv(file: File): Promise<{ schema: [string, string][]; r
   const header = cells(lines[0]);
   const second = lines[1] ? cells(lines[1]) : [];
   const schema = header.map((h, i) => [h || `col_${i + 1}`, guessType(second[i] ?? '')] as [string, string]);
-  return { schema, record_count: lines.length - 1, sample: lines.slice(1, 4).map(cells) };
+  return { schema, record_count: lines.length - 1, sample: lines.slice(1, 1 + MAX_ONBOARD_ROWS).map(cells) };
 }
 
 function TopicPicker({ value, onChange, topics }: {
@@ -76,8 +87,9 @@ export function Wizard({ onClose }: { onClose: () => void }) {
   const [rows, setRows] = useState<BatchRow[]>([]);
 
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ topic_name: string; source_name: string }[] | null>(null);
+  const [result, setResult] = useState<{ topic_name: string; source_name: string; entity_count: number }[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [batchNote, setBatchNote] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const batchInput = useRef<HTMLInputElement>(null);
   const [dragHot, setDragHot] = useState(false);
@@ -94,9 +106,29 @@ export function Wizard({ onClose }: { onClose: () => void }) {
     if (!list?.length) return;
     const metas = Array.from(list).map((f) => ({ name: f.name, size: f.size, type: f.type || 'application/octet-stream' }));
     if (forBatch) {
-      setMode('batch');
-      setRows((prev) => [...prev, ...metas.map((m) => ({ file: m, kind: guessKind(m.name), name: cleanName(m.name), topicChoice: '' }))]);
-      setStep(1);
+      /* Only CSV/TSV batch rows can be onboarded for real (rows → Entities);
+         other kinds wait for the Document/Object ingestion track. */
+      const parsed: BatchRow[] = [];
+      const skipped: string[] = [];
+      for (const f of Array.from(list)) {
+        if (/\.(csv|tsv)$/i.test(f.name)) {
+          parsed.push({
+            file: { name: f.name, size: f.size, type: f.type || 'text/csv' },
+            kind: 'sql', name: cleanName(f.name), topicChoice: '',
+            inferred: await inferFromCsv(f)
+          });
+        } else {
+          skipped.push(f.name);
+        }
+      }
+      setBatchNote(skipped.length
+        ? `Skipped ${skipped.join(', ')} — only CSV/TSV onboarding is connected in this milestone (Document/Object ingestion is a later backend track).`
+        : null);
+      if (parsed.length) {
+        setMode('batch');
+        setRows((prev) => [...prev, ...parsed]);
+        setStep(1);
+      }
       return;
     }
     setFiles((prev) => [...prev, ...metas]);
@@ -136,12 +168,16 @@ export function Wizard({ onClose }: { onClose: () => void }) {
         items = rows.map((r) => ({
           kind: r.kind, name: r.name.trim(),
           files: [r.file],
-          record_count: undefined,
+          schema: r.inferred?.schema,
+          sample: r.inferred?.sample,
+          record_count: r.inferred?.record_count,
           ...buildTopicPart(r.topicChoice, r.kind)
         }));
       }
       const res = await api.submitDatasets(items);
-      setResult(res.created.map((c) => ({ topic_name: c.topic_name, source_name: c.source.name })));
+      setResult(res.created.map((c) => ({
+        topic_name: c.topic_name, source_name: c.source.name, entity_count: c.entity_count
+      })));
       setStep(2);
       bumpRefresh();
     } catch (e) {
@@ -157,7 +193,7 @@ export function Wizard({ onClose }: { onClose: () => void }) {
         <div className="mhead">
           <div>
             <div className="mtitle">Add data</div>
-            <div className="msub">Onboard datasets as sources of a Topic — singly or in batch. UI-complete; the mock stores metadata.</div>
+            <div className="msub">Onboard datasets into the semantic twin — a new Topic gets a real SQL template, and sampled rows become real Entities.</div>
           </div>
           <div className="steps">
             {[0, 1, 2].map((s) => <span key={s} className={'stepdot' + (s <= step ? ' on' : '')} />)}
@@ -171,15 +207,18 @@ export function Wizard({ onClose }: { onClose: () => void }) {
               <div className="seclabel" style={{ marginTop: 0 }}>1 · What kind of dataset?</div>
               <div className="kindgrid">
                 {KINDS.map((k) => (
-                  <button key={k.kind} className={'kindcard' + (kind === k.kind && mode === 'single' ? ' on' : '')}
-                    onClick={() => { setKind(k.kind); setMode('single'); }}>
+                  <button key={k.kind} className={'kindcard' + (kind === k.kind && mode === 'single' ? ' on' : '') + (k.deferred ? ' deferred' : '')}
+                    disabled={k.deferred}
+                    title={k.deferred ? 'Deferred: this storage kind is a later backend track (backend_api.md §2) — no mock output.' : undefined}
+                    onClick={() => { if (!k.deferred) { setKind(k.kind); setMode('single'); } }}>
                     <div className="kicon">{k.icon}</div>
-                    <div className="kname">{k.name}</div>
+                    <div className="kname">{k.name}{k.deferred && <span className="soontag">not connected</span>}</div>
                     <div className="ksys">{k.sys}</div>
                     <div className="kdesc">{k.desc}</div>
                   </button>
                 ))}
               </div>
+              {batchNote && <div className="dim-note" style={{ marginTop: 8 }}>{batchNote}</div>}
               <div className="seclabel">or onboard many at once</div>
               <div
                 className={'droptarget' + (dragHot ? ' hot' : '')}
@@ -290,9 +329,8 @@ export function Wizard({ onClose }: { onClose: () => void }) {
                       <tr key={i} style={{ cursor: 'default' }}>
                         <td className="mono" style={{ fontSize: 11.5 }}>{r.file.name}</td>
                         <td>
-                          <select value={r.kind} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, kind: e.target.value as StorageKind } : x))}>
-                            <option value="sql">sql</option><option value="document">document</option><option value="object">object</option>
-                          </select>
+                          <span className="kindtag sql">sql</span>
+                          <span style={{ marginLeft: 6, fontSize: 11, color: 'var(--muted)' }}>{r.inferred?.record_count ?? 0} rows</span>
                         </td>
                         <td><input value={r.name} onChange={(e) => setRows(rows.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} /></td>
                         <td>
@@ -328,11 +366,14 @@ export function Wizard({ onClose }: { onClose: () => void }) {
               </div>
               <div className="chiprow" style={{ justifyContent: 'center' }}>
                 {result.map((r, i) => (
-                  <span key={i} className="chip static">{r.source_name} → <b>{r.topic_name}</b></span>
+                  <span key={i} className="chip static">
+                    {r.source_name} → <b>{r.topic_name}</b>{r.entity_count > 0 && <> · {r.entity_count} entities</>}
+                  </span>
                 ))}
               </div>
               <div className="dim-note" style={{ marginTop: 16 }}>
-                The new sources are already visible on their Topic pages and panels. In production this step hands off to real ingestion.
+                Written through the real modeling API — templates, topics and entities are authoritative in PostgreSQL,
+                and the graph views refresh as the Neo4j projection catches up.
               </div>
             </div>
           )}

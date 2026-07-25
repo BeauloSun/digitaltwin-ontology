@@ -1,18 +1,22 @@
 #!/usr/bin/env node
-/* Manju MVP one-shot launcher.
+/* Manju MVP one-shot launcher — the real stack IS the demo.
 
    Usage (from anywhere):
-     node mvp/start.mjs            frontend (:5173) + mock backend (:4000) — the working demo
-     node mvp/start.mjs --real     the above PLUS the real backend stack:
-                                   Docker PostgreSQL + MongoDB + MinIO + Neo4j,
-                                   schema migrations and storage checks,
-                                   FastAPI on :8000 and the projection workers
+     node mvp/start.mjs            everything: Docker PostgreSQL + MongoDB + MinIO +
+                                   Neo4j + Ollama embeddings, storage checks, schema
+                                   migrations, FastAPI on :8000, the four projection
+                                   workers, and the frontend on :5173 (vite proxies
+                                   /api/v1 and /health to the API — same origin, no CORS)
+     node mvp/start.mjs --seed     the above, then seed the "Mock Cement Factory" demo
+                                   dataset through the public modeling API (idempotent)
      node mvp/start.mjs --down     stop the Docker database containers (data volumes are kept)
 
-   Requirements: Node 18+ and npm. For --real: Docker (running) and uv (https://docs.astral.sh/uv/).
-   The real API serves a DIFFERENT contract (/api/v1) than the frontend consumes (/api/*, see
-   mock_backend/openapi.yaml) — the frontend keeps talking to the mock until an adapter or client
-   migration lands. --real exists so backend and frontend development can run side by side.
+   (--real is accepted as a no-op for muscle memory; the split no longer exists —
+   mvp/mock_backend was retired once the frontend moved onto /api/v1.)
+
+   Requirements: Node 18+, npm, Docker (running) and uv (https://docs.astral.sh/uv/).
+   Secrets: put DASHSCOPE_API_KEY in mvp/.env to enable Semantic Card summaries
+   (mapped onto MANJU_SUMMARY_API_KEY below); embeddings run locally via Ollama.
 
    Windows note: psycopg async cannot run on the Proactor event loop that Windows Python
    defaults to. Every embedded Python entry below therefore forces a Selector event loop —
@@ -28,7 +32,6 @@ import { fileURLToPath } from 'node:url';
 
 const MVP_DIR = dirname(fileURLToPath(import.meta.url));
 const FRONTEND_DIR = join(MVP_DIR, 'frontend');
-const MOCK_DIR = join(MVP_DIR, 'mock_backend');
 const DB_DIR = join(MVP_DIR, 'manju_database');
 const COMPOSE_FILE = join(DB_DIR, 'compose.yaml');
 const DB_CONFIG = join(DB_DIR, 'config.local.toml');
@@ -121,11 +124,27 @@ function parseQuotedEnvironmentValue(raw, quote) {
   return null;
 }
 
-// Parent-process values take precedence, while the ignored local file makes the
+// Parent-process values take precedence, while the ignored local files make the
 // documented one-shot launcher use the same credentials as manual uv/Compose commands.
+// mvp/.env holds user secrets (e.g. DASHSCOPE_API_KEY); manju_database/.env holds
+// the stack configuration.
+loadLocalEnvironment(join(MVP_DIR, '.env'));
 loadLocalEnvironment(DB_ENV);
 
-const MOCK_PORT = 4000;   // fixed: frontend/vite.config.ts proxies /api -> :4000
+// The Semantic Card summary provider takes an OpenAI-compatible bearer key via
+// MANJU_SUMMARY_API_KEY. Map the user's DASHSCOPE_API_KEY onto it so the key
+// lives in exactly one file.
+if (!process.env.MANJU_SUMMARY_API_KEY && process.env.DASHSCOPE_API_KEY) {
+  process.env.MANJU_SUMMARY_API_KEY = process.env.DASHSCOPE_API_KEY;
+}
+
+// One AI spend ledger for the whole workspace: the API, every worker, and the
+// frontend dev server append to it, and the topbar AI usage dashboard reads it.
+// Absolute so each child process resolves the same file regardless of its cwd.
+if (!process.env.MANJU_USAGE_LEDGER_PATH) {
+  process.env.MANJU_USAGE_LEDGER_PATH = join(MVP_DIR, '.manju', 'ai-usage.jsonl');
+}
+
 const FRONTEND_PORT = 5173;
 const API_PORT = Number(process.env.MANJU_API_PORT || 8000);
 
@@ -151,7 +170,7 @@ const VECTOR_DIMENSIONS =
   '3';
 
 const COLORS = {
-  mock: 36,
+  seed: 36,
   frontend: 35,
   api: 32,
   worker: 33,
@@ -403,20 +422,7 @@ const apiPy = (port) =>
 
 // ---------------------------------------------------------------- start phases
 
-async function startMockAndFrontend() {
-  const mockBody = await probe(MOCK_PORT, '/api/org');
-  if (mockBody !== null) {
-    log('mock', `already running on :${MOCK_PORT} — reusing`);
-  } else if (!(await portFree(MOCK_PORT))) {
-    throw new Error(`port ${MOCK_PORT} is occupied by something that is not the Manju mock; ` +
-      'free it first (the vite proxy hardcodes :4000)');
-  } else {
-    await ensureNodeModules(MOCK_DIR, 'mock backend');
-    supervise('mock', process.execPath, ['server.js'], { cwd: MOCK_DIR });
-    await waitFor('mock backend', MOCK_PORT, '/api/org', () => true, 15000);
-    log('mock', `ready on http://localhost:${MOCK_PORT}`);
-  }
-
+async function startFrontend() {
   const frontBody = await probe(FRONTEND_PORT, '/');
   if (frontBody !== null && /manju/i.test(frontBody)) {
     log('frontend', `already running on :${FRONTEND_PORT} — reusing`);
@@ -466,6 +472,12 @@ async function startRealBackend() {
     ['compose', '-f', COMPOSE_FILE, 'run', '--rm', 'minio-bucket-init'],
     { cwd: DB_DIR, env: composeEnv(ports) },
   );
+  await run(
+    'docker',
+    'docker',
+    ['compose', '-f', COMPOSE_FILE, 'run', '--rm', 'embedding-model-init'],
+    { cwd: DB_DIR, env: composeEnv(ports) },
+  );
 
   const env = backendEnv(ports);
   const uvRun = ['run', '--project', MVP_DIR, 'python', '-c'];
@@ -509,6 +521,14 @@ async function startRealBackend() {
   return ports;
 }
 
+async function seedDemo() {
+  log('seed', 'replaying the demo dataset through the modeling API…');
+  await run('seed', process.execPath, [join(MVP_DIR, 'scripts', 'seed_demo.mjs')], {
+    cwd: MVP_DIR,
+    env: { ...process.env, MANJU_API_URL: `http://127.0.0.1:${API_PORT}` },
+  });
+}
+
 async function down() {
   const ports = await resolveDatabasePorts();
   await run('docker', 'docker', ['compose', '-f', COMPOSE_FILE, 'down'],
@@ -522,9 +542,9 @@ async function down() {
 async function main() {
   const args = new Set(process.argv.slice(2));
   if (args.has('--help') || args.has('-h')) {
-    console.log('node start.mjs [--real | --down]\n' +
-      '  (no flag)  frontend :5173 + mock backend :4000\n' +
-      '  --real     start Docker storage, migrations/checks, real API :8000 + projection workers\n' +
+    console.log('node start.mjs [--seed | --down]\n' +
+      '  (no flag)  Docker storage, migrations/checks, API :8000, projection workers, frontend :5173\n' +
+      '  --seed     the above, then seed the demo dataset through the modeling API (idempotent)\n' +
       '  --down     stop the Docker database containers');
     return;
   }
@@ -533,21 +553,18 @@ async function main() {
     return;
   }
 
-  const real = args.has('--real');
-  const frontendPort = await startMockAndFrontend();
-  const ports = real ? await startRealBackend() : null;
+  const frontendPort = await startFrontend();
+  const ports = await startRealBackend();
+  if (args.has('--seed')) await seedDemo();
 
   console.log('\n──────────────────────────────────────────────');
   console.log(`  Frontend       http://localhost:${frontendPort}`);
-  console.log(`  Mock API       http://localhost:${MOCK_PORT}/api/org`);
-  if (ports) {
-    console.log(`  Real API       http://127.0.0.1:${API_PORT}/docs`);
-    console.log(`  Neo4j browser  http://localhost:${ports.http}  (user: ${NEO4J_USER})`);
-    console.log(`  PostgreSQL     127.0.0.1:${ports.pg}  (db: ${PG_DATABASE}, user: ${PG_USER})`);
-    console.log(`  MongoDB        127.0.0.1:${ports.mongodb}  (db: ${MONGODB_DATABASE})`);
-    console.log(`  MinIO API      http://127.0.0.1:${ports.minioApi}  (bucket: ${S3_BUCKET})`);
-    console.log(`  MinIO console  http://127.0.0.1:${ports.minioConsole}`);
-  }
+  console.log(`  API            http://127.0.0.1:${API_PORT}/docs`);
+  console.log(`  Neo4j browser  http://localhost:${ports.http}  (user: ${NEO4J_USER})`);
+  console.log(`  PostgreSQL     127.0.0.1:${ports.pg}  (db: ${PG_DATABASE}, user: ${PG_USER})`);
+  console.log(`  MongoDB        127.0.0.1:${ports.mongodb}  (db: ${MONGODB_DATABASE})`);
+  console.log(`  MinIO API      http://127.0.0.1:${ports.minioApi}  (bucket: ${S3_BUCKET})`);
+  console.log(`  MinIO console  http://127.0.0.1:${ports.minioConsole}`);
   console.log('──────────────────────────────────────────────');
   if (children.length === 0) {
     console.log('Everything was already running — nothing to supervise, exiting.');

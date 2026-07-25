@@ -27,12 +27,10 @@ interface ManjuState {
 
   askOpen: boolean;
   setAskOpen: (v: boolean) => void;
-  inboxOpen: boolean;
-  setInboxOpen: (v: boolean) => void;
   wizardOpen: boolean;
   setWizardOpen: (v: boolean) => void;
 
-  /* bumped after mutations (candidate confirm, dataset commit) so views refetch */
+  /* bumped after mutations (connection writes, dataset commit) so views refetch */
   refreshTick: number;
   bumpRefresh: () => void;
 }
@@ -64,8 +62,6 @@ export const useManju = create<ManjuState>((set) => ({
   setAutoRotate: (v) => set({ autoRotate: v }),
   askOpen: false,
   setAskOpen: (v) => set({ askOpen: v }),
-  inboxOpen: false,
-  setInboxOpen: (v) => set({ inboxOpen: v }),
   wizardOpen: false,
   setWizardOpen: (v) => set({ wizardOpen: v }),
   refreshTick: 0,

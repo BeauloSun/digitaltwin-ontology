@@ -314,6 +314,16 @@ export function TwinView() {
           {boundCount} bound objects · {ZONES.filter((z) => z.resource).length} topic zones
           {overlay ? ` · overlay: ${activeProject?.name} (${overlay.memberCount} members, ${overlay.edges.length} live connections)` : ''}
         </div>
+        {overlay && overlay.edges.length > 0 && (
+          <div className="hudcard typelegend" title="Governed ConnectionTypes present in this overlay — colors match the pulsing edges">
+            {[...new Set(overlay.edges.map((e) => e.type))].sort().map((type) => (
+              <span key={type} className="tlrow">
+                <span className="swatch" style={{ background: EDGE_COLORS[type] || '#64748b' }} />
+                {type.replace(/_/g, ' ')}
+              </span>
+            ))}
+          </div>
+        )}
         <button className="tbtn" onClick={() => controls.current?.setLookAt(...CAMERA_HOME.position, ...CAMERA_HOME.target, true)}>
           ⌂ Reset view
         </button>

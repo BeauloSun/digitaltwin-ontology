@@ -1,18 +1,21 @@
 # Manju Frontend (MVP)
 
 Digital twin, sphere and text exploration over the **Project → Topic → Entity** model,
-plus ask-with-citations, a candidate inbox, and a dataset onboarding wizard.
+plus ask-with-citations (simulated engine, honestly badged), a Model Studio
+(create projects/topics/entities, connect/disconnect, governed connection types)
+and a dataset onboarding wizard that writes through the real modeling API.
 Design baseline: [`frontend_concepts.md`](./frontend_concepts.md) ·
-Contract: [`../mock_backend/openapi.yaml`](../mock_backend/openapi.yaml).
+Contract: the running backend's `/openapi.json` (see [`../backend_api.md`](../backend_api.md));
+internal view-model shapes live in `src/api/types.ts`, the `/api/v1` client + adapters in `src/api/v1/`.
 
 ## Run
 
 ```bash
-# 1. mock backend (terminal A)
-cd mvp/mock_backend && npm install && npm start          # :4000
+# everything (Docker storage, migrations, API :8000, workers, frontend :5173):
+node mvp/start.mjs --seed        # --seed loads the demo dataset on first run
 
-# 2. frontend (terminal B) — models are committed, no asset step needed
-cd mvp/frontend && npm install && npm run dev            # :5173, proxies /api → :4000
+# frontend alone (expects the API on 127.0.0.1:8000):
+cd mvp/frontend && npm install && npm run dev   # :5173, proxies /api/v1 + /health → :8000
 ```
 
 Raw assets (`download/`, pruned to what's used + licenses) and the optimized output
@@ -20,8 +23,19 @@ Raw assets (`download/`, pruned to what's used + licenses) and the optimized out
 `npm run assets:prepare` only after changing files in `download/` or `asset/`
 (then bump `MODEL_VERSION` in `src/views/twin/objects.tsx`).
 
-To use a real backend instead of the mock: set `VITE_API_BASE_URL` (see
-[`../mock_backend/BACKEND_INTEGRATION.md`](../mock_backend/BACKEND_INTEGRATION.md)).
+For a non-proxy deployment set `VITE_API_BASE_URL` (the backend would then need
+CORS, which the loopback MVP deliberately does not enable).
+
+### Data layer
+
+All reads/writes go to the real backend (`/api/v1`). Workspace-level graphs,
+degree ("salience") ranking, membership marking and topic aggregation are
+composed client-side by `src/api/v1/graphStore.ts` from bounded one-hop
+domain-graph reads — fine at demo scale; `../integration_analysis.md` §6 keeps
+the server-side workspace-graph read as the backend team's backlog for real
+scale. Deferred backend capabilities stay honestly gated: Ask answers are
+labeled SIMULATED, per-property provenance chips and Document/Object onboarding
+wait for the ingestion track.
 
 ## Views
 
@@ -57,11 +71,13 @@ To use a real backend instead of the mock: set `VITE_API_BASE_URL` (see
 
 ```text
 src/
-├── api/          # typed client + contract types
+├── api/          # façade (client.ts) + adapters + internal shapes; v1/ holds the
+│                 # real /api/v1 client, graph store, view resolver, capabilities
 ├── state/        # zustand store (selection, project scope, top-N, panels)
 ├── views/        # twin/ sphere/ explorer/
-├── panels/       # ResourcePanel (View renderer), AskDock, InboxDrawer
-├── onboarding/   # dataset wizard (sql | document | object, single + batch)
+├── panels/       # ResourcePanel (View renderer), AskDock
+├── studio/       # ConnectComposer, ConnectionTypeCreator, PropertyEditor, NewProjectModal
+├── onboarding/   # dataset wizard (CSV → real template + topic + entities)
 ├── startup/      # boot animation (every fresh load; click skips; ?intro=hold pins it)
 └── three/        # ManualResizeObserver polyfill, dev frame-advance hook
 ```
@@ -71,8 +87,8 @@ src/
 - `three/manualResize.ts`: some embedded webviews never fire ResizeObserver; the
   polyfill measures immediately and re-checks on an interval — passed to `<Canvas resize>`.
 - `three/devAdvance.ts` (dev builds only): `window.__advance(n)` steps r3f frames when
-  requestAnimationFrame is suspended; TwinView/SphereView also expose `__twinControls`
-  / `__sphereThree`. Paired with the mock's `POST /api/debug/frame` for visual checks.
+  requestAnimationFrame is suspended (embedded webviews); TwinView/SphereView also
+  expose `__twinControls` / `__sphereThree`.
 - Model URLs carry a `?v` cache-buster (`MODEL_VERSION` in `src/views/twin/objects.tsx`);
   bump it after re-running the asset pipeline.
 - `download/` (raw assets) and `public/models/` (optimized output) are committed;

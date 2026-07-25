@@ -23,20 +23,29 @@ services:
     volumes:
       - ollama_data:/root/.ollama
     healthcheck:
+      # Server readiness only. Model presence is embedding-model-init's job
+      # (tools profile, run explicitly by the launcher) — checking the model
+      # here would deadlock `up --wait` on a fresh volume, because the init
+      # that pulls the model only runs after the wait succeeds.
       test:
         - CMD-SHELL
         - >-
           OLLAMA_HOST=http://127.0.0.1:11434
-          ollama show "$$MANJU_EMBEDDING_MODEL" >/dev/null 2>&1
+          ollama list >/dev/null 2>&1
       interval: 10s
       timeout: 5s
-      retries: 60
+      retries: 30
       start_period: 10s
     stop_grace_period: 30s
 
   embedding-model-init:
     image: "${MANJU_OLLAMA_IMAGE:-ollama/ollama:0.32.1}"
-    restart: on-failure
+    # One-shot init, exactly like minio-bucket-init: kept out of `up --wait`
+    # via the tools profile (a successfully-exited container would otherwise
+    # fail the wait once the model is already cached) and run explicitly by
+    # the launcher.
+    profiles: ["tools"]
+    restart: "no"
     depends_on:
       embeddings:
         condition: service_started
