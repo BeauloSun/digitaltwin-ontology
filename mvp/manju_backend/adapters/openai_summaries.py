@@ -285,7 +285,7 @@ def _request_body(
         ensure_ascii=False,
         separators=(",", ":"),
     )
-    return {
+    body: dict[str, Any] = {
         "model": settings.model,
         "messages": [
             {"role": "system", "content": _SYSTEM_PROMPT},
@@ -306,6 +306,14 @@ def _request_body(
         },
         "max_completion_tokens": settings.max_output_tokens,
     }
+    # DashScope enables Qwen hybrid thinking by default; reasoning then consumes
+    # the entire max_completion_tokens budget and the completion arrives with
+    # empty content and finish_reason "length" (see llm_api_call_example/).
+    # Other OpenAI-compatible providers reject unknown parameters, so the switch
+    # is scoped to DashScope endpoints only.
+    if provider_name_for(settings.endpoint) == "dashscope":
+        body["enable_thinking"] = False
+    return body
 
 
 def _parse_summary_response(

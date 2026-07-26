@@ -133,6 +133,34 @@ def test_openai_summary_adapter_sends_strict_structured_request() -> None:
         "target_length": 100,
         "length_unit": "characters",
     }
+    assert "enable_thinking" not in body
+
+
+def test_openai_summary_adapter_disables_thinking_for_dashscope() -> None:
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return _success()
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    provider = OpenAICompatibleSummaryProvider(
+        _settings(
+            endpoint="https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+        ),
+        client=client,
+    )
+    request = SummaryRequest(
+        source_text="Pump 7 serves the cooling loop.",
+        target_length=100,
+        length_unit=SummaryLengthUnit.WORDS,
+    )
+
+    asyncio.run(provider.summarize(request))
+    asyncio.run(client.aclose())
+
+    body = json.loads(requests[0].content)
+    assert body["enable_thinking"] is False
 
 
 @pytest.mark.parametrize(

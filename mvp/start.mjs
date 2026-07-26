@@ -11,6 +11,19 @@
                                    dataset through the public modeling API (idempotent)
      node mvp/start.mjs --down     stop the Docker database containers (data volumes are kept)
 
+LLM Credential setup:
+      1. mvp/.env — the one secret:
+      DASHSCOPE_API_KEY=<their own DashScope key>
+      
+      2. mvp/manju_database/.env — non-secret LLM/search config (exact content of yours):
+
+      MANJU_EMBEDDING_ENDPOINT=http://127.0.0.1:11434/v1/embeddings
+      MANJU_EMBEDDING_MODEL=qwen3-embedding:0.6b
+      MANJU_EMBEDDING_DIMENSIONS=1024
+      MANJU_RESOURCE_SEARCH_VECTOR_DIMENSIONS=1024
+      MANJU_SUMMARY_ENDPOINT=https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
+      MANJU_SUMMARY_MODEL=qwen3.6-plus
+
    (--real is accepted as a no-op for muscle memory; the split no longer exists —
    mvp/mock_backend was retired once the frontend moved onto /api/v1.)
 
