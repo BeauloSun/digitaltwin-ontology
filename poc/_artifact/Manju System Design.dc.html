@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><script src="manju-data.js"></script><style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{background:#070809;color:#c9d2da;font-family:'IBM Plex Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+:root{--bg:#070809;--bg2:#0b0d10;--panel:#0e1116;--panel2:#12161c;--line:rgba(150,170,190,.12);--line2:rgba(150,170,190,.22);--txt:#cdd6de;--txt2:#7e8c98;--txt3:#54606c;--cyan:#3fe3d6;--cyan2:#7af0e6;--cyandk:#0e3b39;--blue:#5aa6ff;--violet:#a78bfa;--green:#3fd99b;--amber:#e7b24d;--rose:#f0796b}
+.mono{font-family:'IBM Plex Mono',monospace}
+.app{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:54px;flex:0 0 54px;display:flex;align-items:center;gap:18px;padding:0 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0c0f13,#090b0e);z-index:40}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:22px;height:22px;position:relative}
+.brandname{font-weight:600;letter-spacing:.18em;font-size:14px}
+.brandsub{font-size:10.5px;letter-spacing:.16em;color:var(--txt3);text-transform:uppercase;margin-top:1px}
+.areanav{display:flex;gap:2px;background:#0a0d11;border:1px solid var(--line);border-radius:8px;padding:3px}
+.areabtn{font:600 12.5px 'IBM Plex Sans';color:var(--txt2);background:transparent;border:0;padding:7px 16px;border-radius:6px;cursor:pointer;letter-spacing:.01em;display:flex;align-items:center;gap:7px;transition:.15s}
+.areabtn:hover{color:var(--txt)}
+.areabtn.on{background:#171c23;color:var(--cyan2);box-shadow:inset 0 0 0 1px var(--line2)}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.8}
+.spacer{flex:1}
+.envtag{font:500 10.5px 'IBM Plex Mono';color:var(--txt3);letter-spacing:.08em;padding:5px 10px;border:1px solid var(--line);border-radius:6px}
+.tbtn{font:500 11.5px 'IBM Plex Sans';color:var(--txt2);background:#0e1217;border:1px solid var(--line);border-radius:7px;padding:7px 12px;cursor:pointer;display:flex;align-items:center;gap:7px;transition:.15s}
+.tbtn:hover{color:var(--txt);border-color:var(--line2);background:#12161c}
+.tbtn.warn:hover{color:var(--rose);border-color:rgba(240,121,107,.4)}
+.areawrap{flex:1;position:relative;overflow:hidden}
+.subnav{height:46px;flex:0 0 46px;display:flex;align-items:center;gap:4px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.subtab{font:500 12.5px 'IBM Plex Sans';color:var(--txt2);background:transparent;border:0;padding:7px 13px;border-radius:6px;cursor:pointer;display:flex;align-items:center;gap:8px;position:relative;transition:.15s}
+.subtab:hover{color:var(--txt)}
+.subtab.on{color:var(--txt)}
+.subtab.on:after{content:'';position:absolute;left:13px;right:13px;bottom:-12px;height:2px;background:var(--cyan);border-radius:2px;box-shadow:0 0 8px var(--cyan)}
+.subtab .ix{font:600 10px 'IBM Plex Mono';color:var(--txt3)}
+.subtab.on .ix{color:var(--cyan)}
+.sysarea{position:absolute;inset:0;display:flex;flex-direction:column}
+.panebody{flex:1;position:relative;overflow:hidden}
+/* architecture */
+.archtop{height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line);background:rgba(10,13,17,.7);position:relative;z-index:20}
+.seg{display:flex;background:#0a0d11;border:1px solid var(--line);border-radius:7px;padding:2px}
+.segbtn{font:500 11.5px 'IBM Plex Sans';color:var(--txt2);background:transparent;border:0;padding:6px 11px;border-radius:5px;cursor:pointer;transition:.12s;white-space:nowrap}
+.segbtn:hover{color:var(--txt)}
+.segbtn.on{background:#1a2028;color:var(--cyan2)}
+.toggle{display:flex;align-items:center;gap:8px;cursor:pointer;font:500 11.5px 'IBM Plex Sans';color:var(--txt2);user-select:none}
+.switch{width:34px;height:19px;border-radius:11px;background:#1a2028;border:1px solid var(--line2);position:relative;transition:.18s;flex:0 0 auto}
+.switch:after{content:'';position:absolute;top:1.5px;left:1.5px;width:14px;height:14px;border-radius:50%;background:var(--txt2);transition:.18s}
+.toggle.on .switch{background:var(--cyandk);border-color:var(--cyan)}
+.toggle.on .switch:after{left:16px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.toggle.on{color:var(--txt)}
+.lbl{font:600 10px 'IBM Plex Mono';letter-spacing:.14em;text-transform:uppercase;color:var(--txt3)}
+.canvas{position:absolute;inset:0;overflow:hidden;cursor:grab;background:radial-gradient(circle at 30% 20%,rgba(63,227,214,.04),transparent 60%),var(--bg)}
+.canvas.grab{cursor:grabbing}
+.gridbg{position:absolute;inset:-2000px;background-image:linear-gradient(rgba(150,170,190,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(150,170,190,.05) 1px,transparent 1px);background-size:40px 40px;pointer-events:none}
+.world{position:absolute;top:0;left:0;transform-origin:0 0;will-change:transform}
+.zonebox{position:absolute;border:1px dashed var(--line2);border-radius:12px;pointer-events:none}
+.zonelabel{position:absolute;font:600 10px 'IBM Plex Mono';letter-spacing:.16em;text-transform:uppercase;color:var(--txt3);background:var(--bg);padding:2px 8px;transform:translateY(-50%)}
+.aedges{position:absolute;top:0;left:0;overflow:visible;pointer-events:none}
+.aedge{fill:none;stroke:rgba(150,170,190,.28);stroke-width:1.5}
+.aedge.prov{stroke:rgba(231,178,77,.4);stroke-dasharray:5 5}
+.aedge.orch{stroke:rgba(167,139,250,.4);stroke-dasharray:2 5}
+.aedge.stream{stroke:rgba(240,121,107,.45)}
+.aedge.dim{opacity:.18}
+.aedge.hot{stroke:var(--cyan);stroke-width:2;filter:drop-shadow(0 0 4px var(--cyan))}
+.anode{position:absolute;top:0;left:0;width:188px;background:linear-gradient(180deg,#11151b,#0d1014);border:1px solid var(--line2);border-radius:9px;padding:11px 12px;cursor:grab;user-select:none;will-change:transform;transition:box-shadow .2s,border-color .2s,opacity .25s}
+.anode:hover{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 6px 20px rgba(0,0,0,.5)}
+.anode.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 22px -2px var(--accent)}
+.anode.dim{opacity:.28;filter:saturate(.5)}
+.anode.flash{animation:flash 1.8s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 2px var(--accent),0 0 30px var(--accent);border-color:var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+.anode .ndot{width:7px;height:7px;border-radius:2px;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.anode .ntop{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+.anode .ngrp{font:600 8.5px 'IBM Plex Mono';letter-spacing:.12em;text-transform:uppercase;color:var(--accent);opacity:.85}
+.anode .nname{font:600 12.5px 'IBM Plex Sans';color:var(--txt);line-height:1.2}
+.anode .nsub{font:400 10.5px 'IBM Plex Sans';color:var(--txt2);margin-top:3px;line-height:1.25}
+.anode .ntech{font:500 9px 'IBM Plex Mono';color:var(--txt3);margin-top:6px;letter-spacing:.04em}
+.g-frontend{--accent:#5aa6ff}.g-control{--accent:#5aa6ff}.g-ingest{--accent:#3fe3d6}.g-process{--accent:#a78bfa}.g-storage{--accent:#3fd99b}.g-graph{--accent:#3fe3d6}.g-stream{--accent:#f0796b}.g-provision{--accent:#e7b24d}.g-security{--accent:#e7b24d}.g-external{--accent:#7e8c98}
+.hint{position:absolute;bottom:14px;left:16px;font:500 10.5px 'IBM Plex Mono';color:var(--txt3);letter-spacing:.04em;pointer-events:none;display:flex;gap:14px}
+.hint b{color:var(--txt2);font-weight:600}
+.zoomctl{position:absolute;bottom:14px;right:16px;display:flex;flex-direction:column;gap:6px}
+.zbtn{width:30px;height:30px;border-radius:7px;background:#0e1217;border:1px solid var(--line);color:var(--txt2);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.zbtn:hover{color:var(--txt);border-color:var(--line2)}
+/* detail panel */
+.detail{position:absolute;top:0;right:0;bottom:0;width:330px;background:linear-gradient(180deg,#0d1014,#0a0c0f);border-left:1px solid var(--line2);z-index:30;display:flex;flex-direction:column;box-shadow:-20px 0 40px -20px rgba(0,0,0,.8)}
+.dhead{padding:16px 16px 14px;border-bottom:1px solid var(--line)}
+.dclose{position:absolute;top:14px;right:14px;width:26px;height:26px;border-radius:6px;border:1px solid var(--line);background:#0e1217;color:var(--txt2);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}
+.dclose:hover{color:var(--txt)}
+.dbody{flex:1;overflow-y:auto;padding:16px}
+.field{margin-bottom:16px}
+.field .k{font:600 9.5px 'IBM Plex Mono';letter-spacing:.13em;text-transform:uppercase;color:var(--txt3);margin-bottom:6px}
+.field .v{font:400 12.5px 'IBM Plex Sans';color:var(--txt);line-height:1.5}
+.dinput{width:100%;background:#0a0d11;border:1px solid var(--line2);border-radius:6px;color:var(--txt);font:500 13px 'IBM Plex Sans';padding:8px 10px}
+.dinput:focus{outline:none;border-color:var(--cyan)}
+.pill{display:inline-flex;align-items:center;gap:6px;font:600 9.5px 'IBM Plex Mono';letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:5px;background:var(--accent-bg,#12161c);color:var(--accent,#7e8c98);border:1px solid currentColor}
+.runnerup{font:400 12px 'IBM Plex Sans';color:var(--txt2);padding:9px 11px;background:#0a0d11;border:1px solid var(--line);border-radius:7px;line-height:1.4}
+.delbtn{width:100%;font:500 11.5px 'IBM Plex Sans';color:var(--rose);background:rgba(240,121,107,.06);border:1px solid rgba(240,121,107,.25);border-radius:7px;padding:9px;cursor:pointer;margin-top:4px}
+.delbtn:hover{background:rgba(240,121,107,.12)}
+/* tech board */
+.boardwrap{position:absolute;inset:0;overflow-y:auto;padding:22px 26px 60px}
+.boardhead{max-width:1320px;margin:0 auto 22px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+.btitle{font:600 20px 'IBM Plex Sans';color:var(--txt);letter-spacing:-.01em}
+.bsub{font:400 13px 'IBM Plex Sans';color:var(--txt2);margin-top:5px;max-width:620px;line-height:1.5}
+.bgrid{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px}
+.dcard{background:linear-gradient(180deg,#0f1318,#0c0f13);border:1px solid var(--line);border-radius:11px;padding:15px 16px;position:relative;transition:border-color .2s}
+.dcard:hover{border-color:var(--line2)}
+.dcard.locked{opacity:.85}
+.dcard.changed{border-color:var(--cyan);box-shadow:0 0 0 1px rgba(63,227,214,.3)}
+.dctop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.dlayer{font:600 9.5px 'IBM Plex Mono';letter-spacing:.14em;text-transform:uppercase;color:var(--txt3)}
+.dctitle{font:600 14px 'IBM Plex Sans';color:var(--txt);margin-top:3px}
+.optrow{display:flex;flex-direction:column;gap:7px}
+.opt{display:flex;gap:11px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:#0a0d11;transition:.14s;align-items:flex-start}
+.opt:hover{border-color:var(--line2);background:#0d1116}
+.opt.sel{border-color:var(--accent,var(--cyan));background:linear-gradient(180deg,rgba(63,227,214,.06),transparent)}
+.opt.auto{border-style:dashed}
+.optradio{width:15px;height:15px;border-radius:50%;border:1.5px solid var(--line2);flex:0 0 auto;margin-top:1px;position:relative;transition:.14s}
+.opt.sel .optradio{border-color:var(--cyan)}
+.opt.sel .optradio:after{content:'';position:absolute;inset:3px;border-radius:50%;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
+.optmain{flex:1;min-width:0}
+.optname{font:600 12.5px 'IBM Plex Sans';color:var(--txt);display:flex;align-items:center;gap:8px}
+.optname .def{font:600 8.5px 'IBM Plex Mono';letter-spacing:.1em;color:var(--green);border:1px solid rgba(63,217,155,.3);border-radius:4px;padding:1px 5px}
+.optname .au{font:600 8.5px 'IBM Plex Mono';letter-spacing:.08em;color:var(--amber);border:1px solid rgba(231,178,77,.3);border-radius:4px;padding:1px 5px}
+.optrat{font:400 11px 'IBM Plex Sans';color:var(--txt2);margin-top:3px;line-height:1.4}
+.opttrade{font:400 10.5px 'IBM Plex Sans';color:var(--txt3);margin-top:4px;line-height:1.35}
+.opttrade b{color:var(--amber);font-weight:600}
+.lockrow{display:flex;align-items:center;gap:10px;padding:11px;background:#0a0d11;border:1px solid var(--line);border-radius:8px}
+.lockico{color:var(--txt3)}
+/* impact panel */
+.impact{position:fixed;top:108px;right:26px;width:340px;background:linear-gradient(180deg,#10151b,#0c1014);border:1px solid var(--cyan);border-radius:12px;z-index:60;box-shadow:0 20px 60px -10px rgba(0,0,0,.7),0 0 0 1px rgba(63,227,214,.2);overflow:hidden;opacity:1;animation:slidein .25s ease-out}
+@keyframes slidein{from{transform:translateX(16px)}to{transform:none}}
+.imphead{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:9px;background:rgba(63,227,214,.05)}
+.impttl{font:600 12px 'IBM Plex Sans';color:var(--cyan2);flex:1}
+.impx{width:22px;height:22px;border-radius:5px;border:1px solid var(--line);background:transparent;color:var(--txt2);cursor:pointer;font-size:13px}
+.impbody{padding:13px 15px;max-height:50vh;overflow-y:auto}
+.impfrom{font:500 11.5px 'IBM Plex Mono';color:var(--txt2);margin-bottom:12px;line-height:1.5}
+.impfrom .a{color:var(--rose)}.impfrom .b{color:var(--cyan2)}
+.impsec{font:600 9px 'IBM Plex Mono';letter-spacing:.14em;text-transform:uppercase;color:var(--txt3);margin:13px 0 7px}
+.chg{display:flex;gap:9px;font:500 11.5px 'IBM Plex Mono';line-height:1.4;padding:5px 0;align-items:baseline}
+.chg .s{font-weight:700;flex:0 0 12px}
+.chg.add .s{color:var(--green)}.chg.add{color:#bfe6d4}
+.chg.rem .s{color:var(--rose)}.chg.rem{color:#e8b8b1}
+.chg.mod .s{color:var(--cyan)}.chg.mod{color:#bfe9e4}
+.chg.dep{color:#e7d3a8}.chg.dep .s{color:var(--amber)}
+.chg.conf{color:#e8b8b1}.chg.conf .s{color:var(--rose)}
+.notetag{display:inline-block;font:500 10px 'IBM Plex Mono';color:var(--violet);background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.25);border-radius:5px;padding:3px 8px;margin:3px 5px 0 0}
+/* flows */
+.flowwrap{position:absolute;inset:0;display:flex;flex-direction:column}
+.flowtop{padding:18px 26px 0;display:flex;gap:8px;flex-wrap:wrap}
+.pillbtn{text-align:left;background:#0c0f13;border:1px solid var(--line);border-radius:9px;padding:11px 14px;cursor:pointer;flex:1;min-width:200px;transition:.15s}
+.pillbtn:hover{border-color:var(--line2)}
+.pillbtn.on{border-color:var(--cyan);background:linear-gradient(180deg,rgba(63,227,214,.06),transparent)}
+.pillix{font:600 10px 'IBM Plex Mono';color:var(--txt3);letter-spacing:.1em}
+.pillbtn.on .pillix{color:var(--cyan)}
+.pillnm{font:600 13px 'IBM Plex Sans';color:var(--txt);margin-top:4px}
+.flowstage{flex:1;position:relative;margin:22px 26px;border:1px solid var(--line);border-radius:14px;background:radial-gradient(circle at 50% 0%,rgba(63,227,214,.04),transparent 55%),var(--bg2);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.flowline{display:flex;align-items:stretch;gap:0;padding:30px;width:100%;max-width:1200px;overflow-x:auto}
+.fstep{flex:1;min-width:150px;display:flex;flex-direction:column;align-items:center;position:relative}
+.fbox{width:100%;background:linear-gradient(180deg,#11151b,#0d1014);border:1px solid var(--line2);border-radius:10px;padding:14px 13px;text-align:center;transition:.35s;position:relative;z-index:2}
+.fstep.done .fbox{border-color:var(--line2)}
+.fstep.active .fbox{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan),0 0 28px -4px var(--cyan);transform:translateY(-2px)}
+.fstep.pending .fbox{opacity:.4}
+.fbn{width:24px;height:24px;border-radius:50%;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font:600 11px 'IBM Plex Mono';color:var(--txt3);margin:0 auto 9px}
+.fstep.active .fbn{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.fstep.done .fbn{border-color:var(--green);color:var(--green)}
+.fname{font:600 12.5px 'IBM Plex Sans';color:var(--txt)}
+.fdesc{font:400 10.5px 'IBM Plex Sans';color:var(--txt2);margin-top:5px;line-height:1.35}
+.ftech{font:500 9px 'IBM Plex Mono';color:var(--txt3);margin-top:7px;letter-spacing:.04em}
+.fconn{position:absolute;top:42px;right:-50%;width:100%;height:2px;background:var(--line2);z-index:1}
+.fstep.done .fconn,.fstep.active .fconn{background:linear-gradient(90deg,var(--cyan),var(--line2))}
+.flowctl{display:flex;align-items:center;justify-content:center;gap:14px;padding:0 26px 22px}
+.playbtn{font:600 12px 'IBM Plex Sans';color:var(--bg);background:var(--cyan);border:0;border-radius:8px;padding:10px 20px;cursor:pointer;display:flex;align-items:center;gap:8px}
+.playbtn:hover{background:var(--cyan2)}
+.stepbtn{font:500 12px 'IBM Plex Sans';color:var(--txt2);background:#0e1217;border:1px solid var(--line);border-radius:8px;padding:10px 16px;cursor:pointer}
+.stepbtn:hover{color:var(--txt);border-color:var(--line2)}
+.flowcap{font:500 11.5px 'IBM Plex Mono';color:var(--txt3);letter-spacing:.04em}
+/* router */
+.routwrap{position:absolute;inset:0;overflow-y:auto;padding:24px 26px 60px}
+.routgrid{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:380px 1fr;gap:24px;align-items:start}
+.routcard{background:linear-gradient(180deg,#0f1318,#0c0f13);border:1px solid var(--line);border-radius:12px;padding:18px}
+.rinput{margin-bottom:16px}
+.rinput .k{font:600 10px 'IBM Plex Mono';letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);margin-bottom:8px}
+.rchips{display:flex;gap:6px;flex-wrap:wrap}
+.rchip{font:500 11.5px 'IBM Plex Sans';color:var(--txt2);background:#0a0d11;border:1px solid var(--line);border-radius:7px;padding:7px 11px;cursor:pointer;transition:.14s}
+.rchip:hover{border-color:var(--line2);color:var(--txt)}
+.rchip.on{border-color:var(--cyan);color:var(--cyan2);background:rgba(63,227,214,.07)}
+.routout{background:linear-gradient(160deg,#0f1419,#0b0e12);border:1px solid var(--line2);border-radius:12px;padding:22px;position:sticky;top:0}
+.routverdict{font:600 22px 'IBM Plex Sans';letter-spacing:-.01em;margin:6px 0 4px}
+.routverdict.place{color:var(--cyan2)}.routverdict.store{color:var(--green)}
+.routreason{font:400 12.5px 'IBM Plex Sans';color:var(--txt2);line-height:1.55;margin-top:10px}
+.routtarget{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.bigval{font:600 17px 'IBM Plex Mono';color:var(--txt)}
+/* notes */
+.noteswrap{position:absolute;inset:0;overflow-y:auto;padding:24px 26px 60px}
+.notesgrid{max-width:1200px;margin:0 auto;column-count:2;column-gap:16px}
+.notecard{background:linear-gradient(180deg,#0f1318,#0c0f13);border:1px solid var(--line);border-radius:12px;padding:18px 19px;margin-bottom:16px;break-inside:avoid}
+.notecard.hot{border-color:var(--cyan);box-shadow:0 0 0 1px rgba(63,227,214,.25)}
+.notehd{display:flex;align-items:center;gap:9px;margin-bottom:11px}
+.notettl{font:600 14px 'IBM Plex Sans';color:var(--txt)}
+.noteedit{font:400 12.5px 'IBM Plex Sans';color:var(--txt);line-height:1.6;outline:none;border-radius:6px;padding:3px;margin:-3px;transition:.15s;white-space:pre-wrap}
+.noteedit:hover{background:rgba(150,170,190,.03)}
+.noteedit:focus{background:#0a0d11;box-shadow:0 0 0 1px var(--cyan)}
+.noteedit b{color:var(--cyan2);font-weight:600}
+.notemeta{font:500 10px 'IBM Plex Mono';color:var(--txt3);margin-top:11px;letter-spacing:.04em}
+/* product placeholder */
+.prodwrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:40px}
+.prodcard{max-width:680px;text-align:center}
+.prodsphere{width:160px;height:160px;margin:0 auto 28px;position:relative}
+.anchorseg{display:inline-flex;background:#0a0d11;border:1px solid var(--line2);border-radius:9px;padding:3px;margin-top:8px}
+.scrollfade{position:absolute;left:0;right:0;height:30px;pointer-events:none;z-index:5}
+.placeholder-shimmer{background:linear-gradient(90deg,#0d1014,#12161c,#0d1014);background-size:200% 100%;animation:sh 1.4s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+/* ===== product POC ===== */
+.prodarea{position:absolute;inset:0;display:flex;flex-direction:column}
+.anchortop{margin-left:auto;display:flex;align-items:center;gap:12px}
+.anchorname{text-align:right;line-height:1.15}
+.anchorname .nm{font:600 12.5px 'IBM Plex Sans';color:var(--txt)}
+.anchorname .tg{font:500 10px 'IBM Plex Mono';color:var(--txt3);letter-spacing:.02em}
+.anchorseg{display:inline-flex;background:#0a0d11;border:1px solid var(--line2);border-radius:9px;padding:3px}
+.onto{position:absolute;inset:0;display:flex}
+.spherewrap{flex:1;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 42%,rgba(63,227,214,.05),transparent 60%),#060708;min-width:0}
+.spherecanvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;display:block}
+.spherecanvas.grab{cursor:grabbing}
+.spheretop{position:absolute;top:14px;left:16px;right:16px;display:flex;align-items:center;gap:10px;z-index:5;pointer-events:none}
+.spheretop>*{pointer-events:auto}
+.searchbox{display:flex;align-items:center;gap:8px;background:rgba(12,15,19,.85);border:1px solid var(--line2);border-radius:8px;padding:8px 11px;backdrop-filter:blur(6px)}
+.searchbox input{background:transparent;border:0;color:var(--txt);font:500 12px 'IBM Plex Sans';outline:none;width:150px}
+.searchbox input::placeholder{color:var(--txt3)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;background:rgba(12,15,19,.8);border:1px solid var(--line);border-radius:8px;padding:8px 11px;backdrop-filter:blur(6px)}
+.legitem{display:flex;align-items:center;gap:6px;font:500 10.5px 'IBM Plex Sans';color:var(--txt2);cursor:pointer;transition:.12s}
+.legitem.off{opacity:.32}
+.legdot{width:9px;height:9px;border-radius:50%;box-shadow:0 0 7px currentColor}
+.spherebtns{position:absolute;bottom:14px;left:16px;display:flex;gap:7px;z-index:5}
+.sbtn{font:500 11px 'IBM Plex Sans';color:var(--txt2);background:rgba(12,15,19,.85);border:1px solid var(--line);border-radius:7px;padding:7px 11px;cursor:pointer;display:flex;align-items:center;gap:6px;backdrop-filter:blur(6px)}
+.sbtn:hover{color:var(--txt);border-color:var(--line2)}
+.sbtn.on{color:var(--cyan2);border-color:var(--cyan)}
+.spherestat{position:absolute;bottom:14px;right:16px;font:500 10px 'IBM Plex Mono';color:var(--txt3);letter-spacing:.04em;text-align:right;z-index:5;line-height:1.5}
+.ontopanel{width:392px;flex:0 0 392px;border-left:1px solid var(--line2);background:linear-gradient(180deg,#0c0f13,#0a0c0f);display:flex;flex-direction:column;overflow:hidden}
+.opanelhd{display:flex;border-bottom:1px solid var(--line)}
+.opanseg{flex:1;font:600 11.5px 'IBM Plex Sans';color:var(--txt2);background:transparent;border:0;border-bottom:2px solid transparent;padding:13px 8px;cursor:pointer;transition:.14s}
+.opanseg:hover{color:var(--txt)}
+.opanseg.on{color:var(--cyan2);border-bottom-color:var(--cyan)}
+.opanbody{flex:1;overflow-y:auto;padding:16px}
+/* node detail */
+.ndhd{display:flex;align-items:flex-start;gap:11px;margin-bottom:14px}
+.ndicon{width:34px;height:34px;border-radius:9px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:15px;border:1px solid var(--ac);color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent)}
+.ndname{font:600 15px 'IBM Plex Sans';color:var(--txt);line-height:1.2}
+.nddom{font:600 9.5px 'IBM Plex Mono';letter-spacing:.1em;text-transform:uppercase;margin-top:4px;color:var(--ac)}
+.ndmeta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chip2{font:500 10px 'IBM Plex Mono';color:var(--txt2);background:#0c1015;border:1px solid var(--line);border-radius:6px;padding:4px 8px;letter-spacing:.02em;display:flex;align-items:center;gap:5px}
+.chip2 .cd{width:7px;height:7px;border-radius:2px}
+.nddesc{font:400 12.5px 'IBM Plex Sans';color:var(--txt2);line-height:1.55;margin-bottom:16px}
+.seclbl{font:600 9.5px 'IBM Plex Mono';letter-spacing:.13em;text-transform:uppercase;color:var(--txt3);margin:0 0 9px}
+.schema{display:flex;flex-direction:column;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:16px}
+.schrow{display:flex;justify-content:space-between;gap:10px;padding:7px 10px;border-bottom:1px solid var(--line);background:#0a0d11}
+.schrow:last-child{border-bottom:0}
+.schrow .cn{font:500 11.5px 'IBM Plex Mono';color:var(--txt)}
+.schrow .ct{font:500 10px 'IBM Plex Mono';color:var(--txt3)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;margin-bottom:16px}
+table.samp{border-collapse:collapse;width:100%;font:500 10.5px 'IBM Plex Mono'}
+table.samp th{text-align:left;color:var(--txt3);background:#0c1015;padding:6px 9px;border-bottom:1px solid var(--line2);white-space:nowrap;font-weight:600}
+table.samp td{color:var(--txt2);padding:6px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.samp tr:last-child td{border-bottom:0}
+.rel{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:#0a0d11;margin-bottom:6px;cursor:pointer;transition:.12s}
+.rel:hover{border-color:var(--line2)}
+.relarrow{font:600 12px 'IBM Plex Mono';color:var(--ac2)}
+.relnm{font:500 12px 'IBM Plex Sans';color:var(--txt);flex:1}
+.reltype{font:500 9px 'IBM Plex Mono';color:var(--txt3);letter-spacing:.04em}
+.emptypanel{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;color:var(--txt3);padding:30px}
+/* insights */
+.insi{background:linear-gradient(180deg,#0f1318,#0c0f13);border:1px solid var(--line);border-radius:11px;padding:14px 15px;margin-bottom:13px}
+.insi.alert{border-color:rgba(240,121,107,.4)}
+.insi.hub{border-color:rgba(63,227,214,.35)}
+.insihd{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.insibadge{font:600 8.5px 'IBM Plex Mono';letter-spacing:.1em;text-transform:uppercase;padding:3px 7px;border-radius:5px;border:1px solid currentColor}
+.insibadge.b1{color:var(--cyan)}.insibadge.b2{color:var(--rose)}.insibadge.b3{color:var(--amber)}.insibadge.b4{color:var(--blue)}
+.insititle{font:600 13px 'IBM Plex Sans';color:var(--txt)}
+.insitxt{font:400 12px 'IBM Plex Sans';color:var(--txt2);line-height:1.55}
+.insival{font:600 22px 'IBM Plex Mono';color:var(--cyan2);margin:2px 0}
+.pathrow{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:11px}
+.pathnode{font:500 10px 'IBM Plex Mono';color:var(--txt);background:#0c1015;border:1px solid var(--line2);border-radius:5px;padding:4px 7px;cursor:pointer;transition:.12s}
+.pathnode:hover{border-color:var(--cyan);color:var(--cyan2)}
+.patharr{color:var(--txt3);font-size:11px}
+.cites{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.cite{font:500 9.5px 'IBM Plex Mono';color:var(--violet);background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.25);border-radius:5px;padding:3px 7px;cursor:pointer}
+.cite:hover{background:rgba(167,139,250,.16)}
+.blastpick{font:400 11.5px 'IBM Plex Sans';color:var(--txt3);font-style:italic}
+.askbox{margin-top:4px}
+.askq{width:100%;background:#0a0d11;border:1px solid var(--line2);border-radius:8px;color:var(--txt);font:500 12px 'IBM Plex Sans';padding:10px 11px;outline:none;resize:none}
+.askq:focus{border-color:var(--cyan)}
+.askchips{display:flex;flex-direction:column;gap:6px;margin-top:9px}
+.askchip{text-align:left;font:500 11.5px 'IBM Plex Sans';color:var(--txt2);background:#0a0d11;border:1px solid var(--line);border-radius:7px;padding:8px 10px;cursor:pointer;transition:.12s}
+.askchip:hover{border-color:var(--cyan);color:var(--txt)}
+.answer{margin-top:12px;background:linear-gradient(180deg,#101820,#0c1116);border:1px solid var(--cyan);border-radius:10px;padding:13px 14px;animation:slidein .25s ease-out}
+.answer .alabel{font:600 9px 'IBM Plex Mono';letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);margin-bottom:7px;display:flex;align-items:center;gap:7px}
+.answer .atxt{font:400 12.5px 'IBM Plex Sans';color:var(--txt);line-height:1.6}
+.thinking{display:inline-flex;gap:3px}
+.thinking i{width:5px;height:5px;border-radius:50%;background:var(--cyan);animation:blink 1s infinite}
+.thinking i:nth-child(2){animation-delay:.2s}.thinking i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+/* supporting screens */
+.suppwrap{position:absolute;inset:0;overflow-y:auto;padding:24px 26px 60px}
+.suppinner{max-width:1100px;margin:0 auto}
+.srcgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:26px}
+.srctile{background:linear-gradient(180deg,#0f1318,#0c0f13);border:1px solid var(--line);border-radius:11px;padding:17px;cursor:pointer;transition:.15s}
+.srctile:hover{border-color:var(--line2);transform:translateY(-2px)}
+.srctile.on{border-color:var(--cyan);box-shadow:0 0 0 1px rgba(63,227,214,.3)}
+.srcico{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;background:#11161c;border:1px solid var(--line2);margin-bottom:11px}
+.srcnm{font:600 13.5px 'IBM Plex Sans';color:var(--txt)}
+.srcds{font:400 11px 'IBM Plex Sans';color:var(--txt3);margin-top:4px;line-height:1.4}
+.ocrflow{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ocrcard{background:linear-gradient(180deg,#0f1318,#0c0f13);border:1px solid var(--line);border-radius:12px;padding:17px;min-width:0}
+.ocrstep{display:flex;align-items:center;gap:8px;margin-bottom:13px}
+.ocrn{width:22px;height:22px;border-radius:50%;border:1px solid var(--cyan);color:var(--cyan);font:600 10px 'IBM Plex Mono';display:flex;align-items:center;justify-content:center}
+.ocrt{font:600 12.5px 'IBM Plex Sans';color:var(--txt)}
+.code{font:500 11px 'IBM Plex Mono';color:var(--txt2);background:#080a0d;border:1px solid var(--line);border-radius:8px;padding:12px;line-height:1.6;white-space:pre-wrap;overflow-x:auto;max-height:300px;overflow-y:auto}
+.code .k{color:var(--cyan2)}.code .s{color:var(--green)}.code .n{color:var(--amber)}
+.revtable{width:100%;border-collapse:collapse;font:500 11px 'IBM Plex Mono'}
+.revtable th{text-align:left;color:var(--txt3);padding:6px 8px;border-bottom:1px solid var(--line2);font-weight:600}
+.revtable td{padding:4px 8px;border-bottom:1px solid var(--line)}
+.revtable input{width:100%;background:#0a0d11;border:1px solid var(--line);border-radius:5px;color:var(--txt);font:500 11px 'IBM Plex Mono';padding:5px 7px;outline:none}
+.revtable input:focus{border-color:var(--cyan)}
+.revtag{font:600 8.5px 'IBM Plex Mono';letter-spacing:.06em;padding:2px 6px;border-radius:4px;border:1px solid currentColor}
+.revtag.ok{color:var(--green)}.revtag.fix{color:var(--amber)}
+.descgrid{display:grid;grid-template-columns:1fr 360px;gap:18px;align-items:start}
+.descbuild{background:linear-gradient(180deg,#0f1318,#0c0f13);border:1px solid var(--line);border-radius:12px;padding:18px}
+.tmpl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:500 13px 'IBM Plex Sans';color:var(--txt2);line-height:2.2}
+.tsel{background:#0a0d11;border:1px solid var(--line2);border-radius:7px;color:var(--cyan2);font:600 12px 'IBM Plex Sans';padding:7px 9px;outline:none;cursor:pointer}
+.tsel:focus{border-color:var(--cyan)}
+.tinput{background:#0a0d11;border:1px solid var(--line2);border-radius:7px;color:var(--txt);font:500 12px 'IBM Plex Sans';padding:7px 9px;outline:none;width:120px}
+.tinput:focus{border-color:var(--cyan)}
+.freetext{width:100%;background:#0a0d11;border:1px solid var(--line2);border-radius:8px;color:var(--txt);font:500 12px 'IBM Plex Sans';padding:10px;outline:none;resize:none;margin-top:14px}
+.freetext:focus{border-color:var(--cyan)}
+.addrel{font:600 12px 'IBM Plex Sans';color:var(--bg);background:var(--cyan);border:0;border-radius:8px;padding:10px 18px;cursor:pointer;margin-top:14px}
+.addrel:hover{background:var(--cyan2)}
+.rellist{background:linear-gradient(180deg,#0f1318,#0c0f13);border:1px solid var(--line);border-radius:12px;padding:16px;max-height:440px;overflow-y:auto}
+.relitem{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:#0a0d11;margin-bottom:7px}
+.relitem.new{border-color:var(--cyan);box-shadow:0 0 0 1px rgba(63,227,214,.25)}
+.relitem .rx{margin-left:auto;color:var(--txt3);cursor:pointer;font-size:13px;background:none;border:0}
+.relitem .rx:hover{color:var(--rose)}
+.sttable{width:100%;border-collapse:collapse}
+.sttable th{text-align:left;font:600 9.5px 'IBM Plex Mono';letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);padding:10px;border-bottom:1px solid var(--line2)}
+.sttable td{padding:9px 10px;border-bottom:1px solid var(--line);font:500 12px 'IBM Plex Sans';color:var(--txt2)}
+.sttable tr:hover td{background:rgba(150,170,190,.03)}
+.stname{font:600 12.5px 'IBM Plex Sans';color:var(--txt)}
+.stsel{background:#0a0d11;border:1px solid var(--line2);border-radius:6px;color:var(--txt);font:500 11px 'IBM Plex Sans';padding:6px 8px;outline:none;cursor:pointer}
+.stsel:focus{border-color:var(--cyan)}
+.stbadge{font:600 8.5px 'IBM Plex Mono';letter-spacing:.06em;padding:3px 7px;border-radius:5px;border:1px solid currentColor}
+.stbadge.inplace{color:var(--blue)}.stbadge.mongo{color:var(--green)}.stbadge.snowflake{color:var(--cyan)}
+.stmode{font:500 10px 'IBM Plex Mono';color:var(--txt3)}
+</style></helmet><div class="app"><div class="topbar"><div class="brand"><div class="logo"><svg viewBox="0 0 22 22" width="22" height="22"><circle cx="11" cy="11" r="9" fill="none" stroke="#3fe3d6" stroke-width="1.2" opacity=".5"></circle><circle cx="11" cy="11" r="3.2" fill="#3fe3d6"></circle><circle cx="11" cy="2.5" r="1.6" fill="#7af0e6"></circle><circle cx="18.5" cy="15" r="1.6" fill="#a78bfa"></circle><circle cx="4" cy="15.5" r="1.6" fill="#e7b24d"></circle><line x1="11" y1="11" x2="11" y2="2.5" stroke="#3fe3d6" stroke-width="1" opacity=".4"></line><line x1="11" y1="11" x2="18.5" y2="15" stroke="#3fe3d6" stroke-width="1" opacity=".4"></line><line x1="11" y1="11" x2="4" y2="15.5" stroke="#3fe3d6" stroke-width="1" opacity=".4"></line></svg></div><div><div class="brandname">Manju</div><div class="brandsub">Data Ontology Platform</div></div></div><div class="areanav"><button class="areabtn {{ sysCls }}" onClick="{{ goSystem }}"><span class="dot"></span>System Design</button><button class="areabtn {{ prodCls }}" onClick="{{ goProduct }}"><span class="dot"></span>Product POC</button></div><div class="spacer"></div><div class="envtag">INTERNAL · POC · v0.1</div><button class="tbtn warn" onClick="{{ resetAll }}">↺ Reset to defaults</button></div><div class="areawrap"><sc-if value="{{ isSystem }}" hint-placeholder-val="{{ true }}"><div class="sysarea"><div class="subnav"><button class="subtab {{ tabArch }}" onClick="{{ goArch }}"><span class="ix">A1</span>Architecture Explorer</button><button class="subtab {{ tabBoard }}" onClick="{{ goBoard }}"><span class="ix">A3</span>Tech-Choice Board</button><button class="subtab {{ tabFlows }}" onClick="{{ goFlows }}"><span class="ix">A2</span>Data Flows</button><button class="subtab {{ tabRouter }}" onClick="{{ goRouter }}"><span class="ix">A4</span>Storage Router</button><button class="subtab {{ tabNotes }}" onClick="{{ goNotes }}"><span class="ix">A5</span>Design Notes</button></div><div class="panebody"><sc-if value="{{ isArch }}" hint-placeholder-val="{{ true }}"><div class="archtop"><span class="lbl">View</span><div class="seg"><button class="segbtn {{ planeBoth }}" onClick="{{ setPlaneBoth }}">Full system</button><button class="segbtn {{ planeControl }}" onClick="{{ setPlaneControl }}">Control plane</button><button class="segbtn {{ planeData }}" onClick="{{ setPlaneData }}">Data plane</button></div><div class="toggle {{ streamCls }}" onClick="{{ toggleStream }}"><div class="switch"></div>Streaming / IoT tier</div><div class="spacer"></div><button class="tbtn" onClick="{{ addNode }}">+ Add node</button><button class="tbtn" onClick="{{ autoLayout }}">⊞ Auto-layout</button></div><div class="canvas" ref="{{ canvasRef }}"><div class="gridbg"></div><div class="world" ref="{{ worldRef }}"><svg class="aedges" ref="{{ edgesRef }}"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="rgba(150,170,190,.5)"></path></marker><marker id="arrowhot" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#3fe3d6"></path></marker></defs><sc-for list="{{ edges }}" as="e" hint-placeholder-count="0"><path class="{{ e.cls }}" data-edge="{{ e.id }}" marker-end="{{ e.marker }}"></path></sc-for></svg><sc-for list="{{ nodes }}" as="n" hint-placeholder-count="0"><div class="{{ n.cls }}" data-id="{{ n.id }}"><div class="ntop"><span class="ndot"></span><span class="ngrp">{{ n.group }}</span></div><div class="nname">{{ n.label }}</div><div class="nsub">{{ n.sub }}</div><div class="ntech">{{ n.tech }}</div></div></sc-for></div><div class="hint"><span><b>drag</b> node · <b>scroll</b> zoom · <b>drag bg</b> pan · <b>click</b> details</span></div><div class="zoomctl"><button class="zbtn" onClick="{{ zoomIn }}">+</button><button class="zbtn" onClick="{{ zoomOut }}">−</button><button class="zbtn" onClick="{{ zoomFit }}">⊡</button></div><sc-if value="{{ selectedNode }}" hint-placeholder-val="{{ false }}"><div class="detail"><button class="dclose" onClick="{{ closeNode }}">✕</button><div class="dhead"><div class="pill" style="--accent:#7e8c98">{{ selectedNode.group }}</div><input class="dinput" value="{{ selectedNode.label }}" onChange="{{ editLabel }}" style="margin-top:11px"></div><div class="dbody"><div class="field"><div class="k">Role</div><div class="v">{{ selectedNode.sub }}</div></div><div class="field"><div class="k">What it is</div><div class="v">{{ selectedNode.what }}</div></div><sc-if value="{{ selectedNode.hasTech }}" hint-placeholder-val="{{ false }}"><div class="field"><div class="k">Chosen technology</div><div class="v mono">{{ selectedNode.techName }}</div></div><div class="field"><div class="k">Why this pick</div><div class="v">{{ selectedNode.why }}</div></div><div class="field"><div class="k">Runner-up</div><div class="runnerup">{{ selectedNode.runnerUp }}</div></div></sc-if><div class="field"><div class="k">Plane</div><div class="v mono">{{ selectedNode.planeName }}</div></div><sc-if value="{{ selectedNode.deletable }}" hint-placeholder-val="{{ false }}"><button class="delbtn" onClick="{{ deleteNode }}">Remove node from diagram</button></sc-if></div></div></sc-if></div></sc-if><sc-if value="{{ isBoard }}" hint-placeholder-val="{{ false }}"><div class="boardwrap"><div class="boardhead"><div><div class="btitle">Tech-Choice Board</div><div class="bsub">Every layer exposes curated, business-feasible options. Swapping a choice propagates downstream — the architecture diagram, dependent choices, and design notes all react. Defaults follow the locked architecture in §4.</div></div><button class="tbtn warn" onClick="{{ resetTech }}">↺ Reset choices</button></div><div class="bgrid"><sc-for list="{{ decisions }}" as="d" hint-placeholder-count="6"><div class="{{ d.cls }}"><div class="dctop"><div><div class="dlayer">{{ d.layer }}</div><div class="dctitle">{{ d.title }}</div></div><sc-if value="{{ d.locked }}" hint-placeholder-val="{{ false }}"><div class="pill" style="--accent:#7e8c98">🔒 Locked</div></sc-if></div><sc-if value="{{ d.locked }}" hint-placeholder-val="{{ false }}"><div class="lockrow"><div class="optmain"><div class="optname">{{ d.lockedName }}</div><div class="optrat">{{ d.lockedWhy }}</div></div></div></sc-if><sc-if value="{{ d.unlocked }}" hint-placeholder-val="{{ true }}"><div class="optrow"><sc-for list="{{ d.options }}" as="o" hint-placeholder-count="2"><div class="{{ o.cls }}" onClick="{{ o.pick }}"><div class="optradio"></div><div class="optmain"><div class="optname">{{ o.name }}<sc-if value="{{ o.isDefault }}" hint-placeholder-val="{{ false }}"><span class="def">DEFAULT</span></sc-if><sc-if value="{{ o.isAuto }}" hint-placeholder-val="{{ false }}"><span class="au">AUTO</span></sc-if></div><div class="optrat">{{ o.rat }}</div><div class="opttrade">{{ o.trade }}</div></div></div></sc-for></div></sc-if></div></sc-for></div></div><sc-if value="{{ hasImpact }}" hint-placeholder-val="{{ false }}"><div class="impact"><div class="imphead"><span class="ndot" style="--accent:#3fe3d6;background:#3fe3d6"></span><span class="impttl">Impact preview · {{ impact.title }}</span><button class="impx" onClick="{{ closeImpact }}">✕</button></div><div class="impbody"><div class="impfrom"><span class="a">{{ impact.fromA }}</span> → <span class="b">{{ impact.fromB }}</span></div><sc-if value="{{ impact.hasChanges }}" hint-placeholder-val="{{ false }}"><div class="impsec">Diagram changes</div><sc-for list="{{ impact.changes }}" as="ch" hint-placeholder-count="0"><div class="chg {{ ch.t }}"><span class="s">{{ ch.s }}</span><span>{{ ch.txt }}</span></div></sc-for></sc-if><sc-if value="{{ impact.hasDeps }}" hint-placeholder-val="{{ false }}"><div class="impsec">Dependent choices</div><sc-for list="{{ impact.deps }}" as="dp" hint-placeholder-count="0"><div class="chg {{ dp.t }}"><span class="s">{{ dp.s }}</span><span>{{ dp.txt }}</span></div></sc-for></sc-if><sc-if value="{{ impact.hasNotes }}" hint-placeholder-val="{{ false }}"><div class="impsec">Affected design notes</div><div><sc-for list="{{ impact.notes }}" as="nn" hint-placeholder-count="0"><span class="notetag">{{ nn }}</span></sc-for></div></sc-if></div></div></sc-if></sc-if><sc-if value="{{ isFlows }}" hint-placeholder-val="{{ false }}"><div class="flowwrap"><div class="flowtop"><sc-for list="{{ pillars }}" as="p" hint-placeholder-count="4"><button class="{{ p.cls }}" onClick="{{ p.pick }}"><div class="pillix">{{ p.ix }}</div><div class="pillnm">{{ p.name }}</div></button></sc-for></div><div class="flowstage"><div class="flowline"><sc-for list="{{ flowSteps }}" as="s" hint-placeholder-count="4"><div class="{{ s.cls }}"><div class="fbox"><div class="fbn">{{ s.n }}</div><div class="fname">{{ s.name }}</div><div class="fdesc">{{ s.desc }}</div><div class="ftech">{{ s.tech }}</div></div><div class="fconn"></div></div></sc-for></div></div><div class="flowctl"><button class="stepbtn" onClick="{{ flowReset }}">↺ Reset</button><button class="playbtn" onClick="{{ flowPlay }}">{{ playLabel }}</button><button class="stepbtn" onClick="{{ flowStep }}">Step →</button><span class="flowcap">{{ flowCap }}</span></div></div></sc-if><sc-if value="{{ isRouter }}" hint-placeholder-val="{{ false }}"><div class="routwrap"><div class="boardhead" style="max-width:1080px"><div><div class="btitle">Storage Router</div><div class="bsub">The LLM-plus-rules router decides, per dataset, whether to connect in place or ingest and store — and which target store. Tune the inputs to watch the recommendation change.</div></div></div><div class="routgrid"><div class="routcard"><sc-for list="{{ routerInputs }}" as="ri" hint-placeholder-count="5"><div class="rinput"><div class="k">{{ ri.label }}</div><div class="rchips"><sc-for list="{{ ri.options }}" as="ro" hint-placeholder-count="3"><button class="{{ ro.cls }}" onClick="{{ ro.pick }}">{{ ro.label }}</button></sc-for></div></div></sc-for></div><div class="routout"><div class="lbl">Recommendation</div><div class="{{ routVerdictCls }}">{{ routVerdict }}</div><div class="routreason">{{ routReason }}</div><div class="routtarget"><div class="k" style="font:600 10px 'IBM Plex Mono';letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);margin-bottom:7px">Target store</div><div class="bigval">{{ routTarget }}</div><div class="routreason" style="margin-top:8px">{{ routTargetWhy }}</div></div><div class="routtarget"><div class="k" style="font:600 10px 'IBM Plex Mono';letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);margin-bottom:7px">Ingestion mode</div><div class="bigval">{{ routMode }}</div></div></div></div></div></sc-if><sc-if value="{{ isNotes }}" hint-placeholder-val="{{ false }}"><div class="noteswrap"><div class="boardhead" style="max-width:1200px"><div><div class="btitle">Design Notes</div><div class="bsub">Editable architecture notes — click any block to edit. Several update automatically as you change tech choices. Persisted locally for the demo.</div></div></div><div class="notesgrid"><sc-for list="{{ notes }}" as="nt" hint-placeholder-count="4"><div class="{{ nt.cls }}"><div class="notehd"><span class="ndot" style="--accent:#3fe3d6;background:#3fe3d6"></span><span class="notettl">{{ nt.title }}</span></div><div class="noteedit" contenteditable="true" data-note="{{ nt.id }}" onBlur="{{ saveNote }}">{{ nt.body }}</div><div class="notemeta">{{ nt.meta }}</div></div></sc-for></div></div></sc-if></div></div></sc-if><sc-if value="{{ isProduct }}" hint-placeholder-val="{{ false }}"><div class="prodarea"><div class="subnav"><button class="subtab {{ tabSphere }}" onClick="{{ goSphere }}"><span class="ix">B1</span>Ontology Sphere</button><button class="subtab {{ tabConnect }}" onClick="{{ goConnect }}"><span class="ix">B3</span>Connect Data</button><button class="subtab {{ tabDescribe }}" onClick="{{ goDescribe }}"><span class="ix">B2</span>Describe Relationships</button><button class="subtab {{ tabStorage }}" onClick="{{ goStorageS }}"><span class="ix">B3</span>Storage &amp; Ingestion</button><div class="anchortop"><div class="anchorname"><div class="nm">{{ anchorNameTxt }}</div><div class="tg">{{ anchorTag }}</div></div><div class="anchorseg"><button class="segbtn {{ anchorCement }}" onClick="{{ setCement }}">🏭 Cement</button><button class="segbtn {{ anchorLamp }}" onClick="{{ setLamp }}">💡 Lamp</button></div></div></div><div class="panebody"><sc-if value="{{ isSphere }}" hint-placeholder-val="{{ true }}"><div class="onto"><div class="spherewrap"><canvas class="spherecanvas" ref="{{ sphereCanvasRef }}"></canvas><div class="spheretop"><div class="searchbox"><span style="color:var(--txt3);font-size:12px">⌕</span><input placeholder="Search datasets…" value="{{ searchVal }}" onInput="{{ onSearch }}"></div><div class="legend"><sc-for list="{{ legendDomains }}" as="dm" hint-placeholder-count="6"><div class="{{ dm.cls }}" onClick="{{ dm.toggle }}"><span class="legdot" style="color:{{ dm.color }};background:{{ dm.color }}"></span>{{ dm.name }}</div></sc-for></div></div><div class="spherebtns"><button class="{{ rotCls }}" onClick="{{ toggleRotate }}">⟳ Auto-rotate</button><button class="sbtn" onClick="{{ resetView }}">⊡ Reset view</button></div><div class="spherestat">{{ sphereStat }}</div></div><div class="ontopanel"><div class="opanelhd"><button class="{{ paneInsightsCls }}" onClick="{{ showInsights }}">Insights</button><button class="{{ paneDetailCls }}" onClick="{{ showDetail }}">Detail</button></div><div class="opanbody"><sc-if value="{{ showInsightsView }}" hint-placeholder-val="{{ true }}"><div class="insi hub"><div class="insihd"><span class="insibadge b1">Bottleneck</span><span class="insititle">Highest-leverage hub</span></div><div class="insival">{{ hubName }}</div><div class="insitxt">{{ hubTxt }}</div><div class="cites"><sc-for list="{{ hubCites }}" as="c" hint-placeholder-count="3"><span class="cite" onClick="{{ c.pick }}">{{ c.name }}</span></sc-for></div></div><div class="insi"><div class="insihd"><span class="insibadge b4">Blast radius</span><span class="insititle">Impact / dependency</span></div><sc-if value="{{ blastHasSel }}" hint-placeholder-val="{{ false }}"><div class="insitxt">If <b style="color:var(--txt)">{{ blastName }}</b> degrades, <b style="color:var(--blue)">{{ blastCount }}</b> downstream datasets are impacted:</div><div class="pathrow"><sc-for list="{{ blastNodes }}" as="bn" hint-placeholder-count="0"><span class="pathnode" onClick="{{ bn.pick }}">{{ bn.name }}</span></sc-for></div></sc-if><sc-if value="{{ blastNoSel }}" hint-placeholder-val="{{ true }}"><div class="blastpick">Select any node in the sphere to trace its downstream impact set.</div></sc-if></div><div class="insi"><div class="insihd"><span class="insibadge b3">Data silo</span><span class="insititle">Weakly-linked datasets</span></div><div class="insitxt">{{ siloTxt }}</div><div class="cites"><sc-for list="{{ siloCites }}" as="c" hint-placeholder-count="1"><span class="cite" onClick="{{ c.pick }}">{{ c.name }}</span></sc-for></div></div><div class="insi alert"><div class="insihd"><span class="insibadge b2">Anomaly</span><span class="insititle">Multi-hop call-out</span></div><div class="insitxt" style="color:var(--txt);font-weight:600;margin-bottom:6px">{{ anomTitle }}</div><div class="insitxt">{{ anomText }}</div><div class="pathrow"><sc-for list="{{ anomPath }}" as="ap" hint-placeholder-count="3"><span class="pathnode" onClick="{{ ap.pick }}">{{ ap.name }}</span><span class="patharr">{{ ap.arr }}</span></sc-for></div></div><div class="insi"><div class="insihd"><span class="insibadge b1">GraphRAG</span><span class="insititle">Ask the ontology</span></div><div class="askbox"><textarea class="askq" rows="2" placeholder="Ask a question about this business…" value="{{ askVal }}" onInput="{{ onAsk }}" onKeyDown="{{ askKey }}"></textarea><div class="askchips"><sc-for list="{{ presetQs }}" as="q" hint-placeholder-count="3"><button class="askchip" onClick="{{ q.pick }}">{{ q.q }}</button></sc-for></div><sc-if value="{{ answerShow }}" hint-placeholder-val="{{ false }}"><div class="answer"><div class="alabel">⌖ Cited answer<sc-if value="{{ answerThinking }}" hint-placeholder-val="{{ false }}"><span class="thinking"><i></i><i></i><i></i></span></sc-if></div><sc-if value="{{ answerReady }}" hint-placeholder-val="{{ false }}"><div class="atxt">{{ answerTxt }}</div><div class="cites"><sc-for list="{{ answerCites }}" as="c" hint-placeholder-count="0"><span class="cite" onClick="{{ c.pick }}">{{ c.name }}</span></sc-for></div></sc-if></div></sc-if></div></div></sc-if><sc-if value="{{ showNodeDetail }}" hint-placeholder-val="{{ false }}"><div class="ndhd" style="--ac:{{ ndColor }}"><div class="ndicon">{{ ndStoreIcon }}</div><div><div class="ndname">{{ ndName }}</div><div class="nddom">{{ ndDomain }}</div></div></div><div class="ndmeta"><span class="chip2"><span class="cd" style="background:{{ ndStoreColor }}"></span>{{ ndStore }}</span><span class="chip2">{{ ndIngest }}</span><span class="chip2">{{ ndFresh }}</span><span class="chip2">{{ ndRecords }} rows</span></div><div class="nddesc">{{ ndDesc }}</div><div class="seclbl">Schema</div><div class="schema"><sc-for list="{{ ndSchema }}" as="col" hint-placeholder-count="6"><div class="schrow"><span class="cn">{{ col.name }}</span><span class="ct">{{ col.type }}</span></div></sc-for></div><div class="seclbl">Sample rows</div><div class="tablewrap"><table class="samp"><thead><tr><sc-for list="{{ ndSchema }}" as="col" hint-placeholder-count="6"><th>{{ col.name }}</th></sc-for></tr></thead><tbody><sc-for list="{{ ndRows }}" as="row" hint-placeholder-count="3"><tr><sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="6"><td>{{ cell }}</td></sc-for></tr></sc-for></tbody></table></div><sc-if value="{{ ndHasUp }}" hint-placeholder-val="{{ false }}"><div class="seclbl">Upstream — feeds this</div><sc-for list="{{ ndUpstream }}" as="r" hint-placeholder-count="0"><div class="rel" onClick="{{ r.pick }}"><span class="relarrow" style="--ac2:{{ r.color }}">→</span><span class="relnm">{{ r.name }}</span><span class="reltype">{{ r.type }}</span></div></sc-for></sc-if><sc-if value="{{ ndHasDown }}" hint-placeholder-val="{{ false }}"><div class="seclbl">Downstream — depends on this</div><sc-for list="{{ ndDownstream }}" as="r" hint-placeholder-count="0"><div class="rel" onClick="{{ r.pick }}"><span class="relarrow" style="--ac2:{{ r.color }}">←</span><span class="relnm">{{ r.name }}</span><span class="reltype">{{ r.type }}</span></div></sc-for></sc-if></sc-if><sc-if value="{{ showLinkDetail }}" hint-placeholder-val="{{ false }}"><div class="seclbl">Relationship</div><div class="insi"><div class="insitxt" style="color:var(--txt);font-weight:600">{{ ldFrom }} <span style="color:var(--cyan2)">→</span> {{ ldTo }}</div><div class="ndmeta" style="margin-top:12px"><span class="chip2">{{ ldType }}</span><span class="chip2">key: {{ ldKey }}</span><span class="chip2">{{ ldCard }}</span><span class="chip2">conf {{ ldConf }}</span></div></div></sc-if><sc-if value="{{ showEmptyDetail }}" hint-placeholder-val="{{ false }}"><div class="emptypanel"><div style="font-size:30px;opacity:.4">⌖</div><div style="margin-top:12px;font:500 12.5px 'IBM Plex Sans'">Click a node or link in the sphere to inspect its schema, sample rows and relationships.</div></div></sc-if></div></div></div></sc-if><sc-if value="{{ isConnect }}" hint-placeholder-val="{{ false }}"><div class="suppwrap"><div class="suppinner"><div class="btitle">Connect data</div><div class="bsub" style="margin-bottom:20px">Every source — clean or messy, digital or paper. Scanned documents pass through the OCR partner, an LLM parses the JSON, and a human reviews before commit.</div><div class="srcgrid"><div class="srctile"><div class="srcico">📊</div><div class="srcnm">Excel / CSV upload</div><div class="srcds">Drag in ad-hoc spreadsheets and exports.</div></div><div class="srctile"><div class="srcico">🗄️</div><div class="srcnm">Database</div><div class="srcds">Scoped read creds to Postgres / MySQL / ERP.</div></div><div class="srctile"><div class="srcico">🪣</div><div class="srcnm">S3 / object store</div><div class="srcds">Connect a bucket in place, read-only.</div></div><div class="srctile on"><div class="srcico">📝</div><div class="srcnm">Scan documents</div><div class="srcds">Hand-written ledgers → OCR → parse → review.</div></div></div><div class="seclbl" style="margin-bottom:13px">Simulated scan → parse → review · {{ ocrDocName }}</div><div class="ocrflow"><div class="ocrcard"><div class="ocrstep"><span class="ocrn">1</span><span class="ocrt">OCR partner JSON (black-box output)</span></div><div class="code">{{ ocrJson }}</div><div class="ocrstep" style="margin:16px 0 13px"><span class="ocrn">2</span><span class="ocrt">Claude → inferred schema</span></div><div class="code">{{ ocrSchema }}</div></div><div class="ocrcard"><div class="ocrstep"><span class="ocrn">3</span><span class="ocrt">Human review &amp; correct</span></div><table class="revtable"><thead><tr><th>Field</th><th>Parsed value</th><th>Type</th><th></th></tr></thead><tbody><sc-for list="{{ reviewRows }}" as="rr" hint-placeholder-count="5"><tr><td style="color:var(--txt3)">{{ rr.field }}</td><td><input value="{{ rr.value }}" onChange="{{ rr.edit }}"></td><td style="color:var(--txt3)">{{ rr.type }}</td><td><span class="revtag {{ rr.tagCls }}">{{ rr.tag }}</span></td></tr></sc-for></tbody></table><div style="display:flex;gap:10px;margin-top:16px"><button class="addrel" onClick="{{ commitReview }}">✓ Commit dataset</button><sc-if value="{{ reviewCommitted }}" hint-placeholder-val="{{ false }}"><span style="font:500 11.5px 'IBM Plex Mono';color:var(--green);align-self:center">Committed → landing zone</span></sc-if></div></div></div></div></div></sc-if><sc-if value="{{ isDescribe }}" hint-placeholder-val="{{ false }}"><div class="suppwrap"><div class="suppinner"><div class="btitle">Describe relationships</div><div class="bsub" style="margin-bottom:20px">Guard-railed authoring: pick a template, fill the blanks, add a free-text note. The LLM emits a typed link and the sphere updates. New links are highlighted.</div><div class="descgrid"><div class="descbuild"><div class="tmpl"><select class="tsel" value="{{ descA }}" onChange="{{ setDescA }}"><sc-for list="{{ dsOptions }}" as="o" hint-placeholder-count="4"><option value="{{ o.id }}">{{ o.name }}</option></sc-for></select><select class="tsel" value="{{ descRel }}" onChange="{{ setDescRel }}"><sc-for list="{{ relOptions }}" as="o" hint-placeholder-count="5"><option value="{{ o.id }}">{{ o.label }}</option></sc-for></select><select class="tsel" value="{{ descB }}" onChange="{{ setDescB }}"><sc-for list="{{ dsOptions }}" as="o" hint-placeholder-count="4"><option value="{{ o.id }}">{{ o.name }}</option></sc-for></select><span>on key</span><input class="tinput" value="{{ descKey }}" onChange="{{ setDescKey }}" placeholder="join_key"><select class="tsel" value="{{ descCard }}" onChange="{{ setDescCard }}"><option value="1:1">1:1</option><option value="1:N">1:N</option><option value="N:1">N:1</option><option value="N:N">N:N</option></select></div><textarea class="freetext" rows="3" placeholder="Optional free-text note the LLM interprets (e.g. “only for export-grade batches”)…" value="{{ descNote }}" onInput="{{ setDescNote }}"></textarea><div><button class="addrel" onClick="{{ addRelationship }}">+ Add typed relationship → update sphere</button></div></div><div class="rellist"><div class="seclbl" style="margin-bottom:11px">Current relationships · {{ relCount }}</div><sc-for list="{{ relList }}" as="r" hint-placeholder-count="6"><div class="{{ r.cls }}"><span class="relarrow" style="--ac2:{{ r.color }}">→</span><span class="relnm" style="font-size:11.5px">{{ r.text }}</span><span class="reltype">{{ r.type }}</span><sc-if value="{{ r.removable }}" hint-placeholder-val="{{ false }}"><button class="rx" onClick="{{ r.remove }}">✕</button></sc-if></div></sc-for></div></div></div></div></sc-if><sc-if value="{{ isStorageS }}" hint-placeholder-val="{{ false }}"><div class="suppwrap"><div class="suppinner"><div class="btitle">Storage &amp; ingestion</div><div class="bsub" style="margin-bottom:20px">Per-dataset storage-router decision and continuous-ingestion mode. The router recommends a target from source structure; override any choice — persisted for the demo.</div><table class="sttable"><thead><tr><th>Dataset</th><th>Domain</th><th>Records</th><th>Router rec.</th><th>Storage target</th><th>Ingestion mode</th></tr></thead><tbody><sc-for list="{{ storageRows }}" as="sr" hint-placeholder-count="8"><tr><td><div class="stname">{{ sr.name }}</div></td><td><span class="chip2"><span class="cd" style="background:{{ sr.color }}"></span>{{ sr.domain }}</span></td><td class="stmode">{{ sr.records }}</td><td><span class="stbadge {{ sr.recoCls }}">{{ sr.reco }}</span></td><td><select class="stsel" value="{{ sr.storage }}" onChange="{{ sr.setStorage }}"><option value="inplace">Connect in place</option><option value="mongo">MongoDB (doc)</option><option value="snowflake">Snowflake + Iceberg</option></select></td><td><select class="stsel" value="{{ sr.ingest }}" onChange="{{ sr.setIngest }}"><option value="ocr">Re-scan (OCR)</option><option value="filedrop">Scheduled file drop</option><option value="batch">Batch ELT</option><option value="cdc">Database CDC</option><option value="iot">Live IoT stream</option><option value="manual">Manual entry</option></select></td></tr></sc-for></tbody></table></div></div></sc-if></div></div></sc-if></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:&quot;100%&quot;,&quot;height&quot;:&quot;100%&quot;}}">
+class Component extends DCLogic {
+  constructor(props){
+    super(props);
+    this.defPos = {};
+    this.livePos = {};
+    this.state = {
+      area:'system', sysTab:'architecture', plane:'both', showStreaming:true,
+      tech:this.defaults(),
+      positions:{}, extraNodes:[], removedNodes:{},
+      pan:{x:64,y:30}, zoom:0.6, selected:null, flash:{},
+      impact:null,
+      flowPillar:'connect', flowStep:0, flowPlaying:false,
+      router:{src:'paper',quality:'messy',volume:'low',freshness:'batch',residency:'none'},
+      notes:{},
+      anchor:'cement',
+      prodTab:'sphere', ontoPane:'insights', selNode:null, selLink:null,
+      search:'', hiddenDomains:{}, autoRotate:true,
+      askVal:'', answer:null,
+      descA:null, descRel:'feeds', descB:null, descKey:'', descCard:'1:N', descNote:'',
+      addedEdges:{cement:[],lamp:[]}, removedEdges:{cement:[],lamp:[]},
+      storageOv:{cement:{},lamp:{}}, ingestOv:{cement:{},lamp:{}},
+      reviewEdits:{}, reviewCommitted:false
+    };
+    this.sphere={rot:{x:-0.25,y:0.5},zoom:1,drag:null,hover:null,positions:{},sig:null,raf:0,lastT:0,screen:{}};
+  }
+  defaults(){return{ingestion:'fivetran',pipelineOrch:'dagster',appOrch:'temporal',streaming:'confluent',lakehouse:'iceberg',warehouse:'snowflake',docStore:'mongo',graphStore:'neo4j',vectorStore:'standalone',iac:'pulumi',auth:'workos',secrets:'vault',runtime:'kubernetes'};}
+
+  /* ---------- persistence ---------- */
+  componentDidMount(){
+    try{const raw=localStorage.getItem('manju-sd-v1');if(raw){const s=JSON.parse(raw);this.setState(st=>({...st,...s,selected:null,impact:null,flowPlaying:false,selNode:null,selLink:null,answer:null,search:''}));}}catch(e){}
+    this.loadBiz();
+    this._wire();
+    this.startLoop();
+    requestAnimationFrame(()=>{this.applyTransforms();if(this.state.area==='system'&&this.state.sysTab==='architecture')setTimeout(()=>this.zoomFit(),60);});
+  }
+  componentDidUpdate(){this.applyTransforms();this.syncSphere();}
+  startLoop(){if(this._loopTimer)return;this._loopTimer=setInterval(()=>{try{this.syncSphere();if(this._scanvas)this.drawSphere(performance.now());}catch(e){window.__sphereErr=String(e&&e.message||e);}},40);}
+  syncSphere(){
+    const active=this.state.area==='product'&&this.state.prodTab==='sphere';
+    const el=active?document.querySelector('.spherecanvas'):null;
+    if(el&&el!==this._scanvas){this._scanvas=el;this.wireSphere(el);}
+    else if(!el&&this._scanvas){this._scanvas=null;}
+  }
+  persist(){
+    const{area,sysTab,plane,showStreaming,tech,positions,extraNodes,removedNodes,router,notes,anchor,prodTab,addedEdges,removedEdges,storageOv,ingestOv}=this.state;
+    try{localStorage.setItem('manju-sd-v1',JSON.stringify({area,sysTab,plane,showStreaming,tech,positions,extraNodes,removedNodes,router,notes,anchor,prodTab,addedEdges,removedEdges,storageOv,ingestOv}));}catch(e){}
+  }
+  set(patch,cb){this.setState(patch,()=>{this.persist();cb&&cb();});}
+
+  /* ---------- decision model ---------- */
+  DECISIONS(){return[
+    {id:'ingestion',layer:'Ingestion · ELT + CDC',title:'Connector & ingestion layer',def:'fivetran',options:[
+      {id:'fivetran',name:'Fivetran',rat:'Fully-managed connector SaaS; broadest catalog, managed CDC. Zero infra to run.',trade:'Higher per-row cost; less control over connector internals.'},
+      {id:'airbyte',name:'Airbyte (self-host)',rat:'Open-source, custom connectors, data stays in-tenant. Pairs with Debezium for log CDC.',trade:'Adds an Airbyte deployment + Debezium to operate.'},
+      {id:'estuary',name:'Estuary Flow',rat:'Managed streaming-CDC with low-latency exactly-once; one tool for batch + real-time.',trade:'Smaller connector catalog than Fivetran.'}]},
+    {id:'pipelineOrch',layer:'Data-pipeline orchestration',title:'Pipeline orchestrator',def:'dagster',options:[
+      {id:'dagster',name:'Dagster',rat:'Asset-centric with native data lineage; ideal for the ontology asset graph.',trade:'Opinionated asset model has a learning curve.'},
+      {id:'airflow',name:'Apache Airflow',rat:'Ubiquitous, huge operator ecosystem, easy hiring.',trade:'Task-centric — add OpenLineage/Marquez for lineage.'},
+      {id:'prefect',name:'Prefect',rat:'Pythonic, dynamic flows, light footprint.',trade:'Task-centric — add OpenLineage/Marquez for lineage.'}]},
+    {id:'appOrch',layer:'App-workflow orchestration',title:'Durable workflow engine',def:'temporal',options:[
+      {id:'temporal',name:'Temporal',rat:'Durable execution for long human-in-the-loop onboarding; battle-tested.',trade:'Run a Temporal cluster (or Temporal Cloud).'},
+      {id:'restate',name:'Restate',rat:'Lightweight durable execution; single binary, fast to stand up.',trade:'Younger ecosystem and smaller community.'}]},
+    {id:'streaming',layer:'Streaming backbone · opt-in',title:'Event streaming backbone',def:'confluent',options:[
+      {id:'confluent',name:'Confluent (Kafka)',rat:'Managed Kafka; richest connector + ksqlDB ecosystem.',trade:'Premium pricing for low-volume tenants.'},
+      {id:'redpanda',name:'Redpanda',rat:'Kafka-API compatible, ZooKeeper-free, BYOC/self-host; lower ops.',trade:'Smaller managed ecosystem than Confluent.'}]},
+    {id:'lakehouse',layer:'Lakehouse table format',title:'Open table format',def:'iceberg',options:[
+      {id:'iceberg',name:'Apache Iceberg',rat:'Vendor-neutral, broad engine support; pairs with Snowflake + Open Catalog.',trade:'Needs a REST catalog service.'},
+      {id:'delta',name:'Delta Lake',rat:'Mature on Databricks; UniForm gives Iceberg interop.',trade:'Nudges the warehouse toward Databricks + Unity Catalog.'}]},
+    {id:'warehouse',layer:'Warehouse · analytics engine',title:'Analytics engine',def:'snowflake',options:[
+      {id:'snowflake',name:'Snowflake',rat:'Low-ops elastic warehouse; pairs with Iceberg + Open Catalog.',trade:'Compute cost at scale; separate catalog node.'},
+      {id:'databricks',name:'Databricks',rat:'Lakehouse + Delta + Unity Catalog in one; strong ML/Spark.',trade:'Subsumes catalog & part of the lakehouse — forces Delta.'}]},
+    {id:'docStore',layer:'Document · semi-structured store',title:'Document store',def:'mongo',options:[
+      {id:'mongo',name:'MongoDB Atlas',rat:'Flexible schema for OCR-d ledgers & messy docs; Atlas Vector Search built in.',trade:'A separate store to run alongside the graph.'},
+      {id:'consolidated',name:'Consolidated (multi-model)',rat:'Fold docs into the graph store when it is multi-model (ArangoDB).',trade:'Only valid when the graph store is ArangoDB.'}]},
+    {id:'graphStore',layer:'Ontology graph store',title:'Knowledge-graph store',def:'neo4j',options:[
+      {id:'neo4j',name:'Neo4j Aura',rat:'Mature graph algorithms + native vector index; keeps stores clean & separate.',trade:'Doc + vector live in separate services.'},
+      {id:'arango',name:'ArangoDB',rat:'Multi-model: document + graph + vector in one — consolidates the data plane.',trade:'Fewer specialised graph-algo libraries than Neo4j.'},
+      {id:'falkor',name:'FalkorDB',rat:'In-memory, very low latency — great for big interactive sphere graphs.',trade:'Smaller ecosystem; in-memory sizing discipline.'}]},
+    {id:'vectorStore',layer:'Vector store · GraphRAG',title:'Embedding / vector store',def:'standalone',options:[
+      {id:'standalone',name:'Standalone (pgvector / Pinecone)',rat:'Dedicated ANN index, independent scaling.',trade:'One more service in the data plane.'},
+      {id:'mongoatlas',name:'MongoDB Atlas Vector',rat:'Reuse the document store — no separate vector service.',trade:'Requires MongoDB as the document store.'},
+      {id:'ingraph',name:'In-graph index',rat:'Vectors inside Neo4j / ArangoDB next to the graph.',trade:'Couples vector scaling to the graph store.'}]},
+    {id:'iac',layer:'IaC · provisioning',title:'Provisioning engine',def:'pulumi',options:[
+      {id:'pulumi',name:'Pulumi Automation API',rat:'IaC as a library, driven by the agent; best fit for per-customer stacks.',trade:'Pulumi-flavoured providers & state.'},
+      {id:'terraform',name:'Terraform / OpenTofu',rat:'Industry standard; shell out via terraform-exec/CDKTF.',trade:'Adds a remote state backend to run.'},
+      {id:'crossplane',name:'Crossplane',rat:'Kubernetes-native control loops; resources as CRDs reconciled continuously.',trade:'Requires a Kubernetes control plane — forces the runtime.'}]},
+    {id:'auth',layer:'B2B auth · SSO · SCIM',title:'Identity provider',def:'workos',options:[
+      {id:'workos',name:'WorkOS',rat:'Enterprise SSO + SCIM directory sync out of the box; B2B-first.',trade:'Per-connection pricing.'},
+      {id:'auth0',name:'Auth0',rat:'Mature, flexible rules/actions, broad protocol support.',trade:'Enterprise SSO/SCIM at higher tiers.'},
+      {id:'clerk',name:'Clerk',rat:'Fast DX, polished prebuilt UI components.',trade:'Younger on deep enterprise SCIM breadth.'}]},
+    {id:'secrets',layer:'Secrets · credential vault',title:'Secrets management',def:'vault',options:[
+      {id:'vault',name:'HashiCorp Vault',rat:'Dynamic secrets, leasing, cloud-agnostic; holds customer source creds.',trade:'A Vault cluster to operate.'},
+      {id:'managed',name:'Cloud Secrets Manager',rat:'Fully managed (AWS/GCP); no node to run.',trade:'Less dynamic-secret depth; some cloud coupling.'}]},
+    {id:'runtime',layer:'Control-plane runtime',title:'Control-plane runtime',def:'kubernetes',options:[
+      {id:'kubernetes',name:'Kubernetes',rat:'Portable control plane; required if Crossplane is chosen.',trade:'Cluster ops overhead.'},
+      {id:'serverless',name:'Serverless containers',rat:'ECS Fargate / Cloud Run — no cluster to manage; cheaper at low scale.',trade:'Not compatible with Crossplane reconcilers.'}]}
+  ];}
+  LOCKED(){return[
+    {id:'llm',layer:'Reasoning · LLM',title:'Primary LLM',name:'Claude (Opus 4.8)',why:'OCR-JSON parsing, schema inference, relationship reasoning, storage routing and GraphRAG — one model across the spine.'},
+    {id:'sphere',layer:'3D ontology · POC',title:'Sphere renderer',name:'react-force-graph (Three.js)',why:'Signature rotatable data-topology sphere; the locked POC visualisation.'},
+    {id:'ocr',layer:'OCR · external',title:'OCR partner',name:'Contracted partner API',why:'Black-box service with a fixed JSON contract; not evaluated or swapped here.'}
+  ];}
+  optName(dec,id){const d=this.DECISIONS().find(x=>x.id===dec);if(!d)return id;const o=d.options.find(x=>x.id===id);return o?o.name:id;}
+  decTitle(dec){const d=this.DECISIONS().find(x=>x.id===dec);return d?d.title:dec;}
+
+  /* resolve forced dependencies; returns {c, adj:[[key,name,reason,conflict]]} */
+  resolve(raw){
+    const c={...raw};const adj=[];
+    if(c.iac==='crossplane'&&c.runtime!=='kubernetes'){c.runtime='kubernetes';adj.push(['runtime','Kubernetes','Crossplane requires a Kubernetes control plane',true]);}
+    if(c.warehouse==='databricks'&&c.lakehouse!=='delta'){c.lakehouse='delta';adj.push(['lakehouse','Delta Lake','Databricks is Delta-native via Unity Catalog',false]);}
+    if(c.lakehouse==='delta'&&c.warehouse==='snowflake'){c.warehouse='databricks';adj.push(['warehouse','Databricks','Delta Lake pairs natively with Databricks + Unity Catalog',false]);}
+    if(c.graphStore==='arango'){
+      if(c.docStore!=='consolidated'){c.docStore='consolidated';adj.push(['docStore','Consolidated (multi-model)','ArangoDB folds documents into the graph store',false]);}
+      if(c.vectorStore!=='ingraph'){c.vectorStore='ingraph';adj.push(['vectorStore','In-graph index','Vectors live inside the multi-model store',false]);}
+    }else{
+      if(c.docStore==='consolidated'){c.docStore='mongo';adj.push(['docStore','MongoDB Atlas','Separate document store — graph store is not multi-model',false]);}
+    }
+    if(c.vectorStore==='mongoatlas'&&c.docStore!=='mongo'){c.vectorStore='ingraph';adj.push(['vectorStore','In-graph index','Atlas Vector needs MongoDB; using the graph index instead',false]);}
+    return{c,adj};
+  }
+
+  /* ---------- architecture graph ---------- */
+  NODE_DEFS(){return[
+    {id:'cp-app',pl:'control',g:'frontend',x:40,y:40,fixed:'Operator Webapp',sub:'React console',what:'The FDE & customer console — connect sources, author relationships, review insights.'},
+    {id:'cp-auth',pl:'control',g:'security',x:40,y:165,tech:'auth',sub:'SSO / SCIM',what:'B2B identity: enterprise SSO and directory sync for customer staff.'},
+    {id:'cp-api',pl:'control',g:'control',x:270,y:40,fixed:'Control Plane API',sub:'FastAPI services',what:'Multi-tenant control plane orchestrating all single-tenant data planes.'},
+    {id:'cp-agent',pl:'control',g:'process',x:270,y:165,fixed:'Onboarding Agent',sub:'Claude Opus 4.8',what:'Drives schema inference, relationship reasoning and the storage router.'},
+    {id:'cp-temporal',pl:'control',g:'control',x:500,y:40,tech:'appOrch',sub:'Durable workflows',what:'Long-running, human-in-the-loop onboarding workflows with retries & signals.'},
+    {id:'cp-provisioner',pl:'control',g:'provision',x:500,y:165,tech:'iac',sub:'Programmatic IaC',what:'Stands up each customer\u2019s isolated data plane from code.'},
+    {id:'cp-runtime',pl:'control',g:'control',x:730,y:40,tech:'runtime',sub:'Control-plane runtime',what:'Hosts the control-plane services.'},
+    {id:'cp-vault',pl:'control',g:'security',x:730,y:165,tech:'secrets',sub:'Customer credentials',what:'Vaults scoped source credentials and managed-resource secrets.',cond:c=>c.secrets==='vault'},
+    {id:'dp-reconciler',pl:'control',g:'provision',x:960,y:40,fixed:'Reconcilers (CRDs)',sub:'Control loops',what:'Crossplane reconciles managed resources as Kubernetes CRDs.',cond:c=>c.iac==='crossplane'},
+    {id:'dp-statebackend',pl:'control',g:'provision',x:960,y:165,fixed:'Remote State Backend',sub:'S3 + lock table',what:'Terraform/OpenTofu remote state with locking.',cond:c=>c.iac==='terraform'},
+    {id:'dp-ocr',pl:'data',g:'external',x:40,y:330,fixed:'OCR Partner API',sub:'Black-box \u2192 JSON',what:'External contracted OCR; returns JSON for hand-written docs.'},
+    {id:'dp-ingest',pl:'data',g:'ingest',x:40,y:470,tech:'ingestion',sub:'Connectors / ELT+CDC',what:'Pulls Excel/CSV, databases, S3 and SaaS into the landing zone.'},
+    {id:'dp-iot',pl:'data',g:'stream',x:40,y:640,tier:'stream',fixed:'IoT Gateway',sub:'MQTT ingest',what:'Sensor/PLC telemetry over MQTT (opt-in streaming tier).'},
+    {id:'dp-parse',pl:'data',g:'process',x:270,y:330,fixed:'LLM Parse + Schema',sub:'Claude \u2192 typed dataset',what:'Parses OCR JSON into structured datasets with inferred schema & keys.'},
+    {id:'dp-debezium',pl:'data',g:'ingest',x:270,y:490,fixed:'Debezium CDC',sub:'Log-based capture',what:'Change-data-capture for the self-hosted Airbyte path.',cond:c=>c.ingestion==='airbyte'},
+    {id:'dp-streaming',pl:'data',g:'stream',x:270,y:640,tier:'stream',tech:'streaming',sub:'Event backbone',what:'Durable event log for streaming/IoT ingestion.'},
+    {id:'dp-review',pl:'data',g:'process',x:500,y:330,fixed:'Human Review',sub:'FDE + customer SME',what:'First-class review/approval of parsed schema & relationships.'},
+    {id:'dp-flink',pl:'data',g:'stream',x:500,y:640,tier:'stream',fixed:'Stream Processing',sub:'Apache Flink',what:'Transforms event streams before they land.'},
+    {id:'dp-landing',pl:'data',g:'storage',x:730,y:430,fixed:'Object Landing (S3)',sub:'Raw zone',what:'Scoped-credential landing zone for all raw inputs.'},
+    {id:'dp-router',pl:'data',g:'process',x:960,y:330,fixed:'Storage Router',sub:'Claude + rules',what:'Decides connect-in-place vs ingest-and-store, and the target store.'},
+    {id:'dp-pipeline',pl:'data',g:'process',x:960,y:560,tech:'pipelineOrch',sub:'Asset pipelines',what:'Builds curated tables/assets feeding the ontology.'},
+    {id:'dp-lineage',pl:'data',g:'process',x:960,y:700,fixed:'OpenLineage / Marquez',sub:'Lineage service',what:'External lineage capture when the orchestrator lacks native lineage.',cond:c=>c.pipelineOrch!=='dagster'},
+    {id:'dp-lake',pl:'data',g:'storage',x:1200,y:300,tech:'lakehouse',sub:'Lakehouse tables',what:'Open table format for relational/analytic data.'},
+    {id:'dp-mongo',pl:'data',g:'storage',x:1200,y:470,tech:'docStore',sub:'Messy / doc data',what:'Stores OCR-d ledgers and semi-structured documents.',cond:c=>c.docStore==='mongo'},
+    {id:'dp-warehouse',pl:'data',g:'storage',x:1200,y:640,tech:'warehouse',sub:'Analytics engine',what:'Query engine over the lakehouse tables.'},
+    {id:'dp-catalog',pl:'data',g:'storage',x:1440,y:300,fixed:'Table Catalog',sub:'Catalog + lineage',what:'REST catalog governing table metadata.',cond:c=>c.warehouse!=='databricks',label:c=>'Open Catalog (Polaris)'},
+    {id:'dp-vector',pl:'data',g:'storage',x:1440,y:470,fixed:'Vector Store',sub:'GraphRAG embeddings',what:'ANN index for retrieval over graph context.',cond:c=>c.vectorStore==='standalone'},
+    {id:'dp-graph',pl:'data',g:'graph',x:1660,y:400,tech:'graphStore',sub:'Ontology graph',what:'The living knowledge graph — the semantic layer.'},
+    {id:'dp-insight',pl:'data',g:'graph',x:1890,y:400,fixed:'Insight Engine',sub:'Graph algos + GraphRAG',what:'Centrality, impact paths, silos, anomalies + cited NL answers.'}
+  ];}
+  EDGE_DEFS(){return[
+    {f:'cp-app',t:'cp-api'},{f:'cp-auth',t:'cp-api'},{f:'cp-api',t:'cp-agent'},
+    {f:'cp-api',t:'cp-temporal',k:'orch'},{f:'cp-api',t:'cp-provisioner',k:'prov'},
+    {f:'cp-runtime',t:'cp-api',k:'prov'},
+    {f:'cp-vault',t:'cp-provisioner',k:'prov',cond:c=>c.secrets==='vault'},
+    {f:'cp-provisioner',t:'dp-reconciler',k:'prov',cond:c=>c.iac==='crossplane'},
+    {f:'cp-provisioner',t:'dp-statebackend',k:'prov',cond:c=>c.iac==='terraform'},
+    {f:'cp-temporal',t:'dp-review',k:'orch'},{f:'cp-temporal',t:'dp-router',k:'orch'},
+    {f:'cp-agent',t:'dp-router',k:'orch'},{f:'cp-agent',t:'dp-graph',k:'orch'},
+    {f:'cp-provisioner',t:'dp-warehouse',k:'prov'},{f:'cp-provisioner',t:'dp-graph',k:'prov'},
+    {f:'cp-provisioner',t:'dp-mongo',k:'prov',cond:c=>c.docStore==='mongo'},
+    {f:'dp-ocr',t:'dp-parse'},{f:'dp-parse',t:'dp-review'},{f:'dp-review',t:'dp-landing'},
+    {f:'dp-ingest',t:'dp-landing'},
+    {f:'dp-debezium',t:'dp-streaming',cond:c=>c.ingestion==='airbyte'},
+    {f:'dp-landing',t:'dp-router'},
+    {f:'dp-router',t:'dp-lake'},{f:'dp-router',t:'dp-warehouse'},
+    {f:'dp-router',t:'dp-mongo',cond:c=>c.docStore==='mongo'},
+    {f:'dp-router',t:'dp-graph',cond:c=>c.docStore==='consolidated'},
+    {f:'dp-pipeline',t:'dp-lake',k:'orch'},{f:'dp-pipeline',t:'dp-warehouse',k:'orch'},
+    {f:'dp-pipeline',t:'dp-lineage',k:'orch',cond:c=>c.pipelineOrch!=='dagster'},
+    {f:'dp-lake',t:'dp-catalog',cond:c=>c.warehouse!=='databricks'},
+    {f:'dp-lake',t:'dp-warehouse'},{f:'dp-lake',t:'dp-graph'},
+    {f:'dp-mongo',t:'dp-graph',cond:c=>c.docStore==='mongo'},
+    {f:'dp-warehouse',t:'dp-graph'},
+    {f:'dp-graph',t:'dp-vector',cond:c=>c.vectorStore==='standalone'},
+    {f:'dp-vector',t:'dp-insight',cond:c=>c.vectorStore==='standalone'},
+    {f:'dp-graph',t:'dp-insight'},
+    {f:'dp-iot',t:'dp-streaming',tier:'stream'},{f:'dp-streaming',t:'dp-flink',tier:'stream'},
+    {f:'dp-flink',t:'dp-lake',tier:'stream'},{f:'dp-flink',t:'dp-mongo',tier:'stream',cond:c=>c.docStore==='mongo'}
+  ];}
+
+  nodeLabel(def,c){if(def.tech)return this.optName(def.tech,c[def.tech]);if(def.label)return def.label(c);return def.fixed;}
+  graphNodes(c,withStream){
+    const out=[];
+    this.NODE_DEFS().forEach(d=>{
+      if(this.state.removedNodes[d.id])return;
+      if(d.cond&&!d.cond(c))return;
+      if(d.tier==='stream'&&!withStream)return;
+      out.push({...d,label:this.nodeLabel(d,c)});
+    });
+    (this.state.extraNodes||[]).forEach(d=>{if(!this.state.removedNodes[d.id])out.push({...d,label:d.fixed,extra:true});});
+    return out;
+  }
+  graphIds(c,withStream){const m={};this.graphNodes(c,withStream).forEach(n=>m[n.id]=n.label);return m;}
+
+  /* ---------- choice swap + impact ---------- */
+  pickOption(dec,opt){
+    const oldRaw={...this.state.tech};
+    if(oldRaw[dec]===opt){return;}
+    const oldR=this.resolve(oldRaw).c;
+    const newRaw={...oldRaw,[dec]:opt};
+    const res=this.resolve(newRaw);const newC=res.c;
+    const stream=this.state.showStreaming;
+    const before=this.graphIds(oldR,stream),after=this.graphIds(newC,stream);
+    const changes=[];const flash={};
+    Object.keys(after).forEach(id=>{if(!(id in before)){changes.push({t:'add',s:'+',txt:after[id]});flash[id]=1;}});
+    Object.keys(before).forEach(id=>{if(!(id in after)){changes.push({t:'rem',s:'\u2212',txt:before[id]});}});
+    Object.keys(after).forEach(id=>{if(id in before&&before[id]!==after[id]){changes.push({t:'mod',s:'~',txt:before[id]+'  \u2192  '+after[id]});flash[id]=1;}});
+    const deps=[];
+    Object.keys(newC).forEach(k=>{if(k!==dec&&oldR[k]!==newC[k]){const a=res.adj.find(x=>x[0]===k);deps.push({t:a&&a[3]?'conf':'dep',s:a&&a[3]?'!':'~',txt:this.decTitle(k)+' \u2192 '+this.optName(k,newC[k])+(a?'  ('+a[2]+')':'')});}});
+    const notes=this.affectedNotes(dec,newC,oldR);
+    const fromLabel={a:this.optName(dec,oldRaw[dec]),b:this.optName(dec,opt)};
+    this.set({tech:newC,flash,impact:{dec,title:this.decTitle(dec),from:fromLabel,changes,deps,notes}});
+    clearTimeout(this._flashT);this._flashT=setTimeout(()=>this.set({flash:{}}),2000);
+  }
+  affectedNotes(dec,c,oldR){
+    const map={ingestion:['Lineage & ops','Continuous ingestion'],pipelineOrch:['Lineage & ops'],appOrch:['Reliability'],streaming:['Cost & right-sizing','Continuous ingestion'],lakehouse:['Storage consolidation'],warehouse:['Storage consolidation'],docStore:['Storage consolidation','Ontology model'],graphStore:['Ontology model','Storage consolidation'],vectorStore:['Storage consolidation'],iac:['Provisioning & tenancy'],auth:['Security & tenancy'],secrets:['Security & tenancy'],runtime:['Provisioning & tenancy']};
+    const set=new Set(map[dec]||[]);
+    Object.keys(c).forEach(k=>{if(oldR[k]!==c[k]&&map[k])map[k].forEach(n=>set.add(n));});
+    return[...set];
+  }
+
+  /* ---------- layout / transforms ---------- */
+  effPos(id){return this.livePos[id]||this.state.positions[id]||this.defPos[id]||{x:0,y:0};}
+  ensureDefaults(){const all=[...this.NODE_DEFS(),...(this.state.extraNodes||[])];all.forEach(d=>{if(!this.defPos[d.id])this.defPos[d.id]={x:d.x,y:d.y};});}
+  applyTransforms(){
+    this.ensureDefaults();
+    const world=this._world;if(!world)return;
+    const{pan,zoom}=this.state;
+    world.style.transform=`translate(${pan.x}px,${pan.y}px) scale(${zoom})`;
+    world.querySelectorAll('.anode').forEach(el=>{const p=this.effPos(el.dataset.id);el.style.transform=`translate(${p.x}px,${p.y}px)`;});
+    const NW=188,NH=64;
+    const center=id=>{const p=this.effPos(id);return{x:p.x+NW/2,y:p.y+NH/2};};
+    this._edges&&this._edges.querySelectorAll('path[data-edge]').forEach(pa=>{
+      const[f,t]=pa.dataset.edge.split('__');const a=center(f),b=center(t);
+      const dx=Math.max(46,Math.abs(b.x-a.x)/2);
+      pa.setAttribute('d',`M ${a.x} ${a.y} C ${a.x+dx} ${a.y} ${b.x-dx} ${b.y} ${b.x} ${b.y}`);
+    });
+  }
+  autoLayout(){this.livePos={};this.set({positions:{}});}
+  zoomBy(f,cx,cy){
+    const c=this._canvas;const r=c?c.getBoundingClientRect():{left:0,top:0,width:900,height:600};
+    cx=cx==null?r.width/2:cx;cy=cy==null?r.height/2:cy;
+    const{pan,zoom}=this.state;const nz=Math.min(1.8,Math.max(0.3,zoom*f));
+    const wx=(cx-pan.x)/zoom,wy=(cy-pan.y)/zoom;
+    this.set({zoom:nz,pan:{x:cx-wx*nz,y:cy-wy*nz}});
+  }
+  zoomFit(){
+    const c=this._canvas;if(!c)return;const r=c.getBoundingClientRect();
+    const ns=this.graphNodes(this.resolve(this.state.tech).c,this.state.showStreaming);
+    let minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
+    ns.forEach(n=>{const p=this.effPos(n.id);minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x+188);maxY=Math.max(maxY,p.y+72);});
+    if(minX>maxX)return;const pad=70;const gw=maxX-minX+pad*2,gh=maxY-minY+pad*2;
+    const zoom=Math.max(0.32,Math.min(1.1,Math.min(r.width/gw,r.height/gh)));
+    this.set({zoom,pan:{x:(r.width-gw*zoom)/2-(minX-pad)*zoom,y:(r.height-gh*zoom)/2-(minY-pad)*zoom}});
+  }
+
+  /* ---------- pointer wiring ---------- */
+  _wire(){
+    const c=this._canvas;if(!c||this._wired)return;this._wired=true;
+    let mode=null,id=null,sx=0,sy=0,opx=0,opy=0,moved=false;
+    const down=e=>{
+      const node=e.target.closest('.anode');
+      if(node){mode='node';id=node.dataset.id;const p=this.effPos(id);opx=p.x;opy=p.y;sx=e.clientX;sy=e.clientY;moved=false;c.classList.add('grab');e.preventDefault();}
+      else if(!e.target.closest('.detail,.zoomctl,.hint,.archtop')){mode='pan';sx=e.clientX;sy=e.clientY;opx=this.state.pan.x;opy=this.state.pan.y;moved=false;c.classList.add('grab');}
+    };
+    const move=e=>{
+      if(!mode)return;const dx=e.clientX-sx,dy=e.clientY-sy;
+      if(Math.abs(dx)+Math.abs(dy)>3)moved=true;
+      if(mode==='node'){const z=this.state.zoom;this.livePos[id]={x:opx+dx/z,y:opy+dy/z};this.applyTransforms();}
+      else if(mode==='pan'){this.state.pan.x=opx+dx;this.state.pan.y=opy+dy;this.applyTransforms();}
+    };
+    const up=e=>{
+      if(mode==='node'){if(moved){this.set({positions:{...this.state.positions,[id]:this.livePos[id]}});delete this.livePos[id];}else{this.selectNode(id);}}
+      else if(mode==='pan'){if(moved)this.set({pan:{...this.state.pan}});else if(!e.target.closest('.anode'))this.closeNode();}
+      mode=null;id=null;c.classList.remove('grab');
+    };
+    c.addEventListener('pointerdown',down);
+    window.addEventListener('pointermove',move);
+    window.addEventListener('pointerup',up);
+    c.addEventListener('wheel',e=>{e.preventDefault();const r=c.getBoundingClientRect();this.zoomBy(e.deltaY<0?1.1:0.9,e.clientX-r.left,e.clientY-r.top);},{passive:false});
+  }
+  selectNode(id){const all=[...this.NODE_DEFS(),...(this.state.extraNodes||[])];const d=all.find(x=>x.id===id);if(!d)return;this.set({selected:id});}
+  closeNode(){if(this.state.selected)this.set({selected:null});}
+  editLabel(e){const id=this.state.selected;const ex=(this.state.extraNodes||[]).map(n=>n.id===id?{...n,fixed:e.target.value}:n);if((this.state.extraNodes||[]).some(n=>n.id===id))this.set({extraNodes:ex});else this.set({positions:{...this.state.positions},_lbl:{...(this.state._lbl||{}),[id]:e.target.value}});}
+  deleteNode(){const id=this.state.selected;if(!id)return;if((this.state.extraNodes||[]).some(n=>n.id===id))this.set({extraNodes:this.state.extraNodes.filter(n=>n.id!==id),selected:null});else this.set({removedNodes:{...this.state.removedNodes,[id]:1},selected:null});}
+  addNode(){const id='x-'+Date.now();const p=this.state.pan,z=this.state.zoom;const x=(120-p.x)/z,y=(120-p.y)/z;const nd={id,pl:this.state.plane==='control'?'control':'data',g:'process',x,y,fixed:'New component',sub:'Describe role',what:'Custom node added in the explorer.'};this.defPos[id]={x,y};this.set({extraNodes:[...(this.state.extraNodes||[]),nd],selected:id});}
+
+  /* ---------- flows ---------- */
+  PILLARS(){return[
+    {id:'connect',ix:'PILLAR 1',name:'Connect \u00b7 OCR \u00b7 Parse',steps:[
+      {name:'Capture source',desc:'Upload Excel/CSV, connect DB/S3, or scan paper docs.',tech:'Webapp + connectors'},
+      {name:'OCR partner',desc:'Scanned image/PDF \u2192 partner OCR returns JSON.',tech:'OCR API (black-box)'},
+      {name:'LLM parse',desc:'Claude turns OCR JSON into a typed dataset + inferred schema.',tech:'Claude Opus 4.8'},
+      {name:'Human review',desc:'FDE + SME correct schema, keys & types, then commit.',tech:'Temporal review step'},
+      {name:'Land',desc:'Committed dataset lands in the scoped object zone.',tech:'S3 landing'}
+    ]},
+    {id:'describe',ix:'PILLAR 2',name:'Describe \u2192 Ontology',steps:[
+      {name:'Per-dataset note',desc:'Describe each dataset in guard-railed language.',tech:'Templated authoring'},
+      {name:'Relationship templates',desc:'\u201cA feeds B on key with cardinality\u201d + free text.',tech:'Guard-rails + free text'},
+      {name:'LLM types it',desc:'Claude emits typed objects, link types, join keys.',tech:'Claude \u2192 typed ontology'},
+      {name:'Build graph',desc:'Typed links written to the ontology graph store.',tech:'Graph store'},
+      {name:'Render sphere',desc:'3D topology renders; islands allowed.',tech:'react-force-graph'}
+    ]},
+    {id:'route',ix:'PILLAR 3',name:'Storage Route \u2192 Provision',steps:[
+      {name:'Profile dataset',desc:'Source type, structure, volume, freshness, residency.',tech:'Profiler'},
+      {name:'Router decides',desc:'Connect-in-place vs ingest-and-store + target store.',tech:'Claude + rules'},
+      {name:'Plan preview',desc:'Show the provisioning plan before apply.',tech:'IaC plan'},
+      {name:'Provision',desc:'Create managed resources in the customer stack.',tech:'Provisioner'},
+      {name:'Bind & verify',desc:'Wire credentials via the vault; verify health.',tech:'Secrets vault'}
+    ]},
+    {id:'flow',ix:'PILLAR 4',name:'Continuous Ingestion',steps:[
+      {name:'Pick mode',desc:'Re-scan paper, file drop, DB CDC, batch ELT, or IoT.',tech:'Per-dataset config'},
+      {name:'Capture change',desc:'Scheduled jobs or log-based CDC capture new data.',tech:'CDC / scheduler'},
+      {name:'Stream (opt-in)',desc:'IoT \u2192 broker \u2192 stream processing for real-time.',tech:'Kafka + Flink'},
+      {name:'Merge',desc:'Idempotent upserts into lakehouse / document store.',tech:'Pipeline orchestrator'},
+      {name:'Freshness',desc:'Track lag & freshness; backfill on schema drift.',tech:'Observability'}
+    ]}
+  ];}
+  flowPlay(){if(this.state.flowPlaying){this.set({flowPlaying:false});clearInterval(this._flowT);return;}
+    this.set({flowPlaying:true,flowStep:this.state.flowStep>=this.curPillar().steps.length?0:this.state.flowStep});
+    this._flowT=setInterval(()=>{const max=this.curPillar().steps.length;if(this.state.flowStep>=max){clearInterval(this._flowT);this.set({flowPlaying:false});}else this.set({flowStep:this.state.flowStep+1});},900);
+  }
+  curPillar(){return this.PILLARS().find(p=>p.id===this.state.flowPillar);}
+  flowStepFn(){const max=this.curPillar().steps.length;this.set({flowStep:Math.min(max,this.state.flowStep+1)});}
+  flowReset(){clearInterval(this._flowT);this.set({flowStep:0,flowPlaying:false});}
+  pickPillar(id){clearInterval(this._flowT);this.set({flowPillar:id,flowStep:0,flowPlaying:false});}
+
+  /* ---------- router ---------- */
+  routerCfg(){return[
+    {id:'src',label:'Source type',options:[['paper','Paper / scanned'],['db','Existing database'],['s3','S3 bucket'],['saas','SaaS app'],['files','Loose files']]},
+    {id:'quality',label:'Structure quality',options:[['messy','Messy / ad-hoc'],['semi','Semi-structured'],['clean','Clean relational']]},
+    {id:'volume',label:'Volume',options:[['low','Low'],['mid','Medium'],['high','High']]},
+    {id:'freshness',label:'Freshness need',options:[['batch','Batch'],['cdc','Near-real-time'],['stream','Streaming']]},
+    {id:'residency',label:'Residency / control',options:[['none','No constraint'],['inplace','Must stay in source'],['region','Region-locked']]}
+  ];}
+  routerResult(){
+    const r=this.state.router,t=this.state.tech;
+    const inPlace=(r.src==='db'||r.src==='s3'||r.src==='saas')&&r.quality!=='messy'&&r.residency!=='none';
+    let verdict,reason,target,targetWhy,mode;
+    if(inPlace){verdict='Connect in place';reason='The source is already a governed modern store with adequate structure and a residency constraint — take scoped read credentials rather than copying data.';target=r.src==='s3'?'Customer S3 (read-only)':r.src==='db'?'Customer database (read replica)':'SaaS API (scoped token)';targetWhy='No new managed storage provisioned; lineage references the external source.';}
+    else{verdict='Ingest & store';reason=r.quality==='messy'||r.src==='paper'?'Messy or non-digital data needs parsing and a flexible schema before it is usable — store it in the managed plane.':'Volume/freshness or lack of a governed source favours pulling the data into the managed plane.';
+      if(r.src==='paper'||r.quality==='messy')target=t.docStore==='consolidated'?this.optName('graphStore',t.graphStore)+' (multi-model)':'MongoDB Atlas';
+      else target=this.optName('warehouse',t.warehouse)+' on '+this.optName('lakehouse',t.lakehouse);
+      targetWhy=r.src==='paper'||r.quality==='messy'?'Document store handles OCR-d, irregular records with evolving schema.':'Lakehouse tables + warehouse give governed SQL analytics.';}
+    mode=r.freshness==='stream'?'Live IoT \u2192 '+this.optName('streaming',t.streaming)+' \u2192 Flink':r.freshness==='cdc'?(t.ingestion==='airbyte'?'Debezium CDC':'Managed CDC'):r.src==='paper'?'Scheduled re-scan (OCR)':'Scheduled batch ELT';
+    return{verdict,reason,target,targetWhy,mode,inPlace};
+  }
+  setRouter(k,v){this.set({router:{...this.state.router,[k]:v}});}
+
+  /* ---------- notes ---------- */
+  NOTES(){
+    const t=this.state.tech;
+    const noteList=[
+      {id:'ontology',title:'Ontology model',keys:['graphStore','docStore'],body:()=>`Datasets become typed objects; natural-language relationships become typed links (feeds, consumed-by, same-entity, aggregated-into, references) with a join key, cardinality and a confidence score. The graph lives in ${this.optName('graphStore',t.graphStore)}${t.graphStore==='arango'?' as a consolidated multi-model store (objects, links and vectors together)':', with documents in '+(t.docStore==='mongo'?'MongoDB Atlas':'the graph store')}. Links are versioned so the ontology can evolve without losing lineage.`},
+      {id:'storage',title:'Storage consolidation',keys:['warehouse','lakehouse','docStore','vectorStore','graphStore'],body:()=>`Relational/analytic data sits on ${this.optName('lakehouse',t.lakehouse)} queried by ${this.optName('warehouse',t.warehouse)}. ${t.warehouse==='databricks'?'Databricks subsumes the table catalog (Unity Catalog) and part of the lakehouse layer.':'A separate Open Catalog (Polaris) governs Iceberg metadata.'} ${t.docStore==='consolidated'?'Documents and vectors are folded into the multi-model graph store — fewer moving parts.':'Messy/doc data is in MongoDB Atlas'+(t.vectorStore==='standalone'?'; embeddings in a standalone vector store.':t.vectorStore==='mongoatlas'?'; embeddings via Atlas Vector Search.':'; embeddings in the graph index.')}`},
+      {id:'provision',title:'Provisioning & tenancy',keys:['iac','runtime'],body:()=>`Each customer gets a dedicated single-tenant data plane, provisioned and torn down by the shared control plane using ${this.optName('iac',t.iac)}. ${t.iac==='crossplane'?'Resources are Kubernetes CRDs reconciled continuously — the control-plane runtime is therefore Kubernetes.':t.iac==='terraform'?'State is held in a remote backend with locking; the provisioner shells out via terraform-exec/CDKTF.':'IaC runs as a library driven directly by the onboarding agent.'} Control-plane runtime: ${this.optName('runtime',t.runtime)}.`},
+      {id:'lineage',title:'Lineage & ops',keys:['pipelineOrch','ingestion'],body:()=>`${t.ingestion==='airbyte'?'Self-hosted Airbyte keeps data in-tenant and uses Debezium for log-based CDC.':this.optName('ingestion',t.ingestion)+' provides managed connectors and CDC — no ingestion infra to run.'} ${t.pipelineOrch==='dagster'?'Dagster gives asset-native lineage end-to-end.':this.optName('pipelineOrch',t.pipelineOrch)+' is task-centric, so OpenLineage/Marquez captures lineage.'} Every dataset and link is traceable source-to-insight.`},
+      {id:'security',title:'Security & tenancy',keys:['auth','secrets'],body:()=>`Per-tenant isolation with least-privilege scoped credentials. Identity via ${this.optName('auth',t.auth)} (enterprise SSO + SCIM). Source and resource secrets in ${t.secrets==='vault'?'a self-hosted HashiCorp Vault with dynamic, leased secrets':'a managed cloud Secrets Manager'}. Encryption in transit and at rest; full audit logging; PII tagging carried on the ontology.`},
+      {id:'cost',title:'Cost & right-sizing',keys:['streaming'],body:()=>`Traditional firms are often low-volume — default to simple scheduled batch. The streaming/IoT tier (${this.optName('streaming',t.streaming)} + Flink) is strictly opt-in, reserved for customers with real-time sensors or high event volume. ${t.streaming==='redpanda'?'Redpanda is ZooKeeper-free and BYOC, trimming streaming ops cost.':'Confluent is managed but premium — only switch it on when it earns its keep.'}`},
+      {id:'phasing',title:'Phased plan & risks',keys:[],body:()=>`POC: cement + lamp anchors on mock data, two areas wired. Pilot: one real customer, FDE-led onboarding, 5\u201310 datasets, batch only. GA: multi-tenant control plane, opt-in streaming, SSO/SCIM, billing. Top risks: OCR quality on poor scans, relationship-authoring fidelity, and per-tenant cost at low volume.`},
+      {id:'glossary',title:'Glossary',keys:[],body:()=>`Ontology \u2014 typed graph of datasets + relationships (the semantic layer). Control plane \u2014 multi-tenant orchestrator. Data plane \u2014 one customer\u2019s isolated stack. Storage router \u2014 decides connect-in-place vs ingest-and-store. GraphRAG \u2014 retrieval over graph paths for cited NL answers.`}
+    ];
+    return noteList;
+  }
+
+  /* ---------- nav ---------- */
+  resetAll(){this.livePos={};this.set({tech:this.defaults(),positions:{},extraNodes:[],removedNodes:{},notes:{},router:{src:'paper',quality:'messy',volume:'low',freshness:'batch',residency:'none'},impact:null,selected:null});}
+
+  saveNote(e){const id=e.target.dataset.note;this.set({notes:{...this.state.notes,[id]:e.target.innerText}});}
+
+  /* ================= PRODUCT POC ================= */
+  loadBiz(){
+    if(window.ATLAS_BIZ){this.biz=window.ATLAS_BIZ;this.forceUpdate();return;}
+    if((this._bizTries=(this._bizTries||0)+1)<40)setTimeout(()=>this.loadBiz(),80);
+  }
+  curKey(){return this.state.anchor;}
+  curBiz(){
+    if(!this.biz)return null;const b=this.biz[this.curKey()];if(!b)return null;
+    const k=this.curKey();
+    const removed=new Set((this.state.removedEdges[k]||[]).map(x=>x.a+'>'+x.b));
+    const base=b.edges.filter(e=>!removed.has(e.a+'>'+e.b));
+    const added=(this.state.addedEdges[k]||[]);
+    return{...b,edges:[...base,...added]};
+  }
+  nodeById(b,id){return b.nodes.find(n=>n.id===id);}
+  domColor(b,id){const n=this.nodeById(b,id);return n?(b.domains[n.domain]||'#7e8c98'):'#7e8c98';}
+  /* ---- graph algorithms ---- */
+  adjacency(b){const a={};b.nodes.forEach(n=>a[n.id]=new Set());b.edges.forEach(e=>{if(a[e.a]&&a[e.b]){a[e.a].add(e.b);a[e.b].add(e.a);}});return a;}
+  betweenness(b){
+    const A=this.adjacency(b);const ids=b.nodes.map(n=>n.id);const C={};ids.forEach(i=>C[i]=0);
+    ids.forEach(s=>{
+      const S=[],P={},sig={},d={};ids.forEach(t=>{P[t]=[];sig[t]=0;d[t]=-1;});
+      sig[s]=1;d[s]=0;const Q=[s];
+      while(Q.length){const v=Q.shift();S.push(v);A[v].forEach(w=>{if(d[w]<0){d[w]=d[v]+1;Q.push(w);}if(d[w]===d[v]+1){sig[w]+=sig[v];P[w].push(v);}});}
+      const dl={};ids.forEach(t=>dl[t]=0);
+      while(S.length){const w=S.pop();P[w].forEach(v=>{dl[v]+=(sig[v]/sig[w])*(1+dl[w]);});if(w!==s)C[w]+=dl[w];}
+    });
+    return C;
+  }
+  downstream(b,id){const out={};b.nodes.forEach(n=>out[n.id]=[]);b.edges.forEach(e=>{if(out[e.a])out[e.a].push(e.b);});
+    const seen=new Set(),Q=[id];while(Q.length){const v=Q.shift();(out[v]||[]).forEach(w=>{if(!seen.has(w)&&w!==id){seen.add(w);Q.push(w);}});}return[...seen];}
+  silos(b){
+    const strong={};b.nodes.forEach(n=>strong[n.id]=0);
+    b.edges.forEach(e=>{if(e.conf>=0.4){strong[e.a]++;strong[e.b]++;}});
+    return b.nodes.filter(n=>strong[n.id]===0).map(n=>n.id);
+  }
+  /* ---- sphere layout ---- */
+  buildSphere(b){
+    const doms=Object.keys(b.domains);const dc={};
+    doms.forEach((d,i)=>{const k=doms.length;const y=1-(i+0.5)/k*2;const r=Math.sqrt(1-y*y);const th=Math.PI*(3-Math.sqrt(5))*i;dc[d]={x:Math.cos(th)*r,y,z:Math.sin(th)*r};});
+    const byDom={};b.nodes.forEach(n=>{(byDom[n.domain]=byDom[n.domain]||[]).push(n);});
+    const pos={};let seed=42;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+    Object.keys(byDom).forEach(d=>{const c=dc[d];byDom[d].forEach((n,i)=>{
+      const sp=0.62;let x=c.x+(rnd()-0.5)*sp,y=c.y+(rnd()-0.5)*sp,z=c.z+(rnd()-0.5)*sp;
+      const m=Math.hypot(x,y,z)||1;pos[n.id]={x:x/m,y:y/m,z:z/m};});});
+    return pos;
+  }
+  recordScale(r){return Math.max(5,Math.min(16,4+Math.log10(Math.max(10,r))*1.7));}
+  sphereCanvasRef(el){if(el)this._scanvas=el;}
+  ensureSphere(){const b=this.curBiz();if(!b)return null;const sig=this.curKey()+':'+b.edges.length+':'+b.nodes.length;
+    if(this.sphere.sig!==sig){this.sphere.positions=this.buildSphere(b);this.sphere.sig=sig;}return b;}
+  rotMat(){const{x,y}=this.sphere.rot;const cx=Math.cos(x),sx=Math.sin(x),cy=Math.cos(y),sy=Math.sin(y);
+    return p=>{let X=p.x*cy+p.z*sy,Z=-p.x*sy+p.z*cy,Y=p.y*cx-Z*sx,Z2=p.y*sx+Z*cx;return{x:X,y:Y,z:Z2};};}
+  drawSphere(t){
+    const el=this._scanvas;if(!el)return;const b=this.ensureSphere();if(!b)return;
+    const dpr=Math.min(2,window.devicePixelRatio||1);const w=el.clientWidth,h=el.clientHeight;
+    if(el.width!==Math.round(w*dpr)||el.height!==Math.round(h*dpr)){el.width=Math.round(w*dpr);el.height=Math.round(h*dpr);}
+    const ctx=el.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+    const dt=this.sphere.lastT?(t-this.sphere.lastT):16;this.sphere.lastT=t;
+    if(this.state.autoRotate&&!this.sphere.drag)this.sphere.rot.y+=dt*0.00018;
+    const cx=w/2,cy=h/2,R=Math.min(w,h)*0.44*this.sphere.zoom;
+    const rot=this.rotMat();const st=this.state;const hidden=st.hiddenDomains;
+    // globe wireframe
+    ctx.save();
+    const radial=ctx.createRadialGradient(cx-R*0.25,cy-R*0.3,R*0.1,cx,cy,R*1.05);radial.addColorStop(0,'rgba(63,227,214,0.10)');radial.addColorStop(0.7,'rgba(40,80,90,0.04)');radial.addColorStop(1,'rgba(63,227,214,0)');ctx.fillStyle=radial;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.strokeStyle='rgba(63,227,214,0.18)';ctx.lineWidth=1.2;ctx.stroke();
+    const ring=(fn)=>{for(let half=0;half<2;half++){ctx.beginPath();let started=false;for(let i=0;i<=64;i++){const a=i/64*Math.PI*2;const p=rot(fn(a));const front=p.z>=0;if(front!==(half===0)){started=false;continue;}const x=cx+p.x*R,y=cy+p.y*R;if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);}ctx.strokeStyle=half===0?'rgba(130,160,180,0.16)':'rgba(130,160,180,0.05)';ctx.lineWidth=1;ctx.stroke();}};
+    for(let k=-2;k<=2;k++){const lat=k/3;const r=Math.sqrt(1-lat*lat);ring(a=>({x:Math.cos(a)*r,y:lat,z:Math.sin(a)*r}));}
+    for(let k=0;k<3;k++){const ph=k/3*Math.PI;ring(a=>({x:Math.cos(a)*Math.cos(ph),y:Math.sin(a),z:Math.cos(a)*Math.sin(ph)}));}
+    ctx.restore();
+    const q=(st.search||'').trim().toLowerCase();
+    const proj={};b.nodes.forEach(n=>{const r=rot(this.sphere.positions[n.id]||{x:0,y:0,z:0});
+      proj[n.id]={x:cx+r.x*R,y:cy+r.y*R,z:r.z,vis:!hidden[n.domain]};});
+    this.sphere.screen=proj;
+    const selN=st.selNode,hov=this.sphere.hover;const selL=st.selLink;
+    const neigh=new Set();if(selN||hov){const f=selN||hov;b.edges.forEach(e=>{if(e.a===f)neigh.add(e.b);if(e.b===f)neigh.add(e.a);});}
+    const focus=selN||hov;
+    // edges
+    const etype={feeds:'#3fe3d6',consumed_by:'#5aa6ff',same_entity:'#a78bfa',aggregated_into:'#e7b24d',references:'#7e8c98'};
+    b.edges.forEach(e=>{const A=proj[e.a],B=proj[e.b];if(!A||!B||!A.vis||!B.vis)return;
+      const depth=(A.z+B.z)/2;const da=0.32+0.5*((depth+1)/2);
+      let col=etype[e.type]||'#7e8c98';let a=e.conf*da*0.55;let lw=1;
+      const onFocus=focus&&(e.a===focus||e.b===focus);
+      const isSel=selL&&selL.a===e.a&&selL.b===e.b;
+      if(focus){if(onFocus){a=Math.min(0.95,e.conf*0.95);lw=1.8;}else{a*=0.12;}}
+      if(isSel){a=1;lw=2.4;col='#7af0e6';}
+      ctx.strokeStyle=this.rgba(col,a);ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();});
+    // nodes back-to-front
+    const order=b.nodes.slice().filter(n=>proj[n.id].vis).sort((p,q2)=>proj[p.id].z-proj[q2.id].z);
+    order.forEach(n=>{const P=proj[n.id];const depth=(P.z+1)/2;const rad=this.recordScale(n.records)*(0.55+0.45*depth)*this.sphere.zoom;
+      const col=b.domains[n.domain]||'#7e8c98';
+      const match=q&&(n.name.toLowerCase().includes(q)||n.domain.toLowerCase().includes(q));
+      let alpha=0.45+0.55*depth;
+      if(focus){if(n.id===focus||neigh.has(n.id))alpha=1;else alpha*=0.3;}
+      if(q){alpha=match?1:alpha*0.25;}
+      const isSel=n.id===selN;
+      // glow
+      ctx.beginPath();ctx.arc(P.x,P.y,rad,0,7);ctx.fillStyle=this.rgba(col,alpha);ctx.fill();
+      ctx.lineWidth=1;ctx.strokeStyle=this.rgba('#06080a',0.6*alpha);ctx.stroke();
+      if(isSel||n.id===hov||match){ctx.beginPath();ctx.arc(P.x,P.y,rad+3.5,0,7);ctx.strokeStyle=this.rgba(isSel?'#7af0e6':col,0.9);ctx.lineWidth=1.6;ctx.stroke();}
+      // storage marker ring
+      if(n.storage==='snowflake'){ctx.beginPath();ctx.arc(P.x,P.y,rad+1.5,0,7);ctx.strokeStyle=this.rgba('#3fe3d6',0.35*alpha);ctx.lineWidth=1;ctx.stroke();}
+      const showLbl=isSel||n.id===hov||match||(rad>11&&depth>0.72);
+      if(showLbl){ctx.font='600 11px IBM Plex Sans, sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
+        const tx=P.x,ty=P.y+rad+4;ctx.fillStyle=this.rgba('#0a0c0f',0.85*alpha);const tw=ctx.measureText(n.name).width;
+        ctx.fillRect(tx-tw/2-4,ty-1,tw+8,15);ctx.fillStyle=this.rgba('#e6edf2',Math.min(1,alpha+0.2));ctx.fillText(n.name,tx,ty);}
+    });
+  }
+  rgba(hex,a){const h=hex.replace('#','');const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return`rgba(${r},${g},${b},${Math.max(0,Math.min(1,a))})`;}
+  hitNode(mx,my){const pr=this.sphere.screen;let best=null,bd=1e9;const b=this.curBiz();if(!b)return null;
+    b.nodes.forEach(n=>{const P=pr[n.id];if(!P||!P.vis)return;const rad=this.recordScale(n.records)*(0.55+0.45*(P.z+1)/2)*this.sphere.zoom+5;
+      const d=Math.hypot(P.x-mx,P.y-my);if(d<rad&&d<bd&&P.z>-0.9){bd=d;best=n.id;}});return best;}
+  hitLink(mx,my){const pr=this.sphere.screen;const b=this.curBiz();if(!b)return null;let best=null,bd=6;
+    b.edges.forEach(e=>{const A=pr[e.a],B=pr[e.b];if(!A||!B||!A.vis||!B.vis)return;const d=this.segDist(mx,my,A.x,A.y,B.x,B.y);if(d<bd){bd=d;best=e;}});return best;}
+  segDist(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1;const l2=dx*dx+dy*dy||1;let t=((px-x1)*dx+(py-y1)*dy)/l2;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));}
+  wireSphere(el){if(el._wired)return;el._wired=true;
+    const pt=ev=>{const r=el.getBoundingClientRect();return{x:ev.clientX-r.left,y:ev.clientY-r.top};};
+    el.addEventListener('pointermove',ev=>{const p=pt(ev);if(this.sphere.drag){const d=this.sphere.drag;this.sphere.rot.y+=(p.x-d.x)*0.008;this.sphere.rot.x+=(p.y-d.y)*0.008;this.sphere.rot.x=Math.max(-1.4,Math.min(1.4,this.sphere.rot.x));this.sphere.drag={x:p.x,y:p.y,moved:d.moved+Math.abs(p.x-d.x)+Math.abs(p.y-d.y)};}else{const h=this.hitNode(p.x,p.y);if(h!==this.sphere.hover){this.sphere.hover=h;el.style.cursor=h?'pointer':'grab';}}});
+    el.addEventListener('pointerdown',ev=>{const p=pt(ev);this.sphere.drag={x:p.x,y:p.y,moved:0,sx:p.x,sy:p.y};el.classList.add('grab');el.setPointerCapture&&el.setPointerCapture(ev.pointerId);});
+    el.addEventListener('pointerup',ev=>{const d=this.sphere.drag;this.sphere.drag=null;el.classList.remove('grab');const p=pt(ev);
+      if(d&&d.moved<5){const n=this.hitNode(p.x,p.y);if(n){this.selectN(n);}else{const l=this.hitLink(p.x,p.y);if(l)this.selectL(l);else this.clearSel();}}});
+    el.addEventListener('pointerleave',()=>{this.sphere.hover=null;});
+    el.addEventListener('wheel',ev=>{ev.preventDefault();this.sphere.zoom=Math.max(0.55,Math.min(2.4,this.sphere.zoom*(ev.deltaY<0?1.08:0.93)));},{passive:false});
+  }
+  selectN(id){this.set({selNode:id,selLink:null,ontoPane:'detail'});}
+  selectL(e){this.set({selLink:e,selNode:null,ontoPane:'detail'});}
+  clearSel(){if(this.state.selNode||this.state.selLink)this.set({selNode:null,selLink:null});}
+  toggleRotate(){this.set({autoRotate:!this.state.autoRotate});}
+  resetView(){this.sphere.rot={x:-0.25,y:0.5};this.sphere.zoom=1;this.set({});}
+  onSearch(e){this.set({search:e.target.value});}
+  toggleDomain(d){const h={...this.state.hiddenDomains};if(h[d])delete h[d];else h[d]=1;this.set({hiddenDomains:h});}
+  /* ---- ask the ontology ---- */
+  askPreset(qobj){this.set({askVal:qobj.q,answer:{q:qobj.q,thinking:true,txt:qobj.a,cites:qobj.cites}});
+    clearTimeout(this._askT);this._askT=setTimeout(()=>{const a=this.state.answer;if(a)this.set({answer:{...a,thinking:false}});},850);}
+  askFree(){const b=this.curBiz();if(!b)return;const q=(this.state.askVal||'').trim();if(!q)return;
+    const ql=q.toLowerCase();const bz=this.biz[this.curKey()];
+    let match=bz.questions.find(x=>{const w=x.q.toLowerCase().split(/\W+/).filter(s=>s.length>4);return w.some(s=>ql.includes(s));});
+    if(!match){if(/silo|isolat|disconnect/.test(ql))match=bz.questions[2];else if(/break|impact|fail|blast|depend/.test(ql))match=bz.questions[1];else match=bz.questions[0];}
+    this.set({answer:{q,thinking:true,txt:match.a,cites:match.cites}});
+    clearTimeout(this._askT);this._askT=setTimeout(()=>{const a=this.state.answer;if(a)this.set({answer:{...a,thinking:false}});},850);}
+  /* ---- describe relationships ---- */
+  relMeta(){return[['feeds','feeds'],['consumed_by','is consumed by'],['same_entity','is the same entity as'],['aggregated_into','is aggregated into'],['references','references']];}
+  addRelationship(){const b=this.curBiz();if(!b)return;const k=this.curKey();const s=this.state;
+    const a=s.descA||b.nodes[0].id,bb=s.descB||b.nodes[1].id;if(a===bb)return;
+    const edge={a,b:bb,type:s.descRel,key:s.descKey||'\u2014',card:s.descCard,conf:0.9,_new:true};
+    this.set({addedEdges:{...s.addedEdges,[k]:[...(s.addedEdges[k]||[]),edge]},descKey:'',descNote:''});
+    this._newEdge=a+'>'+bb;clearTimeout(this._neT);this._neT=setTimeout(()=>{this._newEdge=null;this.forceUpdate();},2600);}
+  removeRel(edge){const k=this.curKey();const s=this.state;
+    if(edge._new){this.set({addedEdges:{...s.addedEdges,[k]:(s.addedEdges[k]||[]).filter(e=>!(e.a===edge.a&&e.b===edge.b&&e.type===edge.type))}});}
+    else{this.set({removedEdges:{...s.removedEdges,[k]:[...(s.removedEdges[k]||[]),{a:edge.a,b:edge.b}]}});}}
+  /* ---- storage & ingestion ---- */
+  storageReco(n){if(n.ingest==='ocr'||n.storage==='mongo')return['mongo','Ingest → Mongo'];
+    if(n.storage==='inplace')return['inplace','Connect in place'];return['snowflake','Ingest → Snowflake'];}
+  setStorage(id,v){const k=this.curKey();this.set({storageOv:{...this.state.storageOv,[k]:{...this.state.storageOv[k],[id]:v}}});}
+  setIngest(id,v){const k=this.curKey();this.set({ingestOv:{...this.state.ingestOv,[k]:{...this.state.ingestOv[k],[id]:v}}});}
+  /* ---- review ---- */
+  editReview(i,e){this.set({reviewEdits:{...this.state.reviewEdits,[i]:e.target.value},reviewCommitted:false});}
+  commitReview(){this.set({reviewCommitted:true});}
+  /* ---- anchor + nav ---- */
+  setAnchor(a){if(a===this.state.anchor)return;this.set({anchor:a,selNode:null,selLink:null,answer:null,askVal:'',search:'',ontoPane:'insights',reviewCommitted:false,reviewEdits:{},descA:null,descB:null});}
+
+  productVals(){
+    const s=this.state;const b=this.curBiz();const k=this.curKey();
+    const bz=this.biz?this.biz[k]:null;
+    const tab=s.prodTab;
+    const base={
+      tabSphere:'subtab'+(tab==='sphere'?' on':''),tabConnect:'subtab'+(tab==='connect'?' on':''),tabDescribe:'subtab'+(tab==='describe'?' on':''),tabStorage:'subtab'+(tab==='storage'?' on':''),
+      goSphere:()=>this.set({prodTab:'sphere'}),goConnect:()=>this.set({prodTab:'connect'}),goDescribe:()=>this.set({prodTab:'describe'}),goStorageS:()=>this.set({prodTab:'storage'}),
+      isSphere:tab==='sphere',isConnect:tab==='connect',isDescribe:tab==='describe',isStorageS:tab==='storage',
+      anchorCement:'segbtn'+(k==='cement'?' on':''),anchorLamp:'segbtn'+(k==='lamp'?' on':''),
+      setCement:()=>this.setAnchor('cement'),setLamp:()=>this.setAnchor('lamp'),
+      anchorNameTxt:bz?bz.name:'Loading…',anchorTag:bz?bz.tagline:'',
+      sphereCanvasRef:el=>this.sphereCanvasRef(el)
+    };
+    if(!b)return base;
+    // sphere chrome
+    base.legendDomains=Object.keys(b.domains).map(d=>({name:d,color:b.domains[d],cls:'legitem'+(s.hiddenDomains[d]?' off':''),toggle:()=>this.toggleDomain(d)}));
+    base.rotCls='sbtn'+(s.autoRotate?' on':'');base.toggleRotate=()=>this.toggleRotate();base.resetView=()=>this.resetView();
+    base.searchVal=s.search;base.onSearch=e=>this.onSearch(e);
+    base.sphereStat=b.nodes.length+' datasets · '+b.edges.length+' links · drag to rotate · scroll to zoom';
+    base.paneInsightsCls='opanseg'+(s.ontoPane==='insights'?' on':'');base.paneDetailCls='opanseg'+(s.ontoPane==='detail'?' on':'');
+    base.showInsights=()=>this.set({ontoPane:'insights'});base.showDetail=()=>this.set({ontoPane:'detail'});
+    base.showInsightsView=s.ontoPane==='insights';
+    const detailMode=s.ontoPane==='detail';
+    base.showNodeDetail=detailMode&&!!s.selNode;base.showLinkDetail=detailMode&&!!s.selLink&&!s.selNode;
+    base.showEmptyDetail=detailMode&&!s.selNode&&!s.selLink;
+    // insights
+    const C=this.betweenness(b);let hub=b.nodes[0].id,hv=-1;Object.keys(C).forEach(id=>{if(C[id]>hv){hv=C[id];hub=id;}});
+    const hubNode=this.nodeById(b,hub);
+    base.hubName=hubNode.name;
+    base.hubTxt=hubNode.name+' has the highest betweenness centrality — the most shortest-paths between datasets route through it, making it the structural bottleneck and the highest-leverage place to improve data quality.';
+    base.hubCites=[hub,...this.adjList(b,hub).slice(0,3)].map(id=>({name:this.nodeById(b,id).name,pick:()=>this.selectN(id)}));
+    const sel=s.selNode;
+    base.blastHasSel=!!sel;base.blastNoSel=!sel;
+    if(sel){const ds=this.downstream(b,sel);base.blastName=this.nodeById(b,sel).name;base.blastCount=ds.length;
+      base.blastNodes=ds.map(id=>({name:this.nodeById(b,id).name,pick:()=>this.selectN(id)}));}
+    else{base.blastNodes=[];}
+    const silo=this.silos(b);const weak=this.weaklyLinked(b);const siloIds=silo.length?silo:weak;
+    base.siloTxt=siloIds.length?(siloIds.map(id=>this.nodeById(b,id).name).join(', ')+' '+(siloIds.length>1?'are':'is')+' barely connected to the rest of the ontology — only low-confidence links, so they cannot yet be correlated with operations where they would add value.'):'No isolated datasets — the ontology is fully connected.';
+    base.siloCites=siloIds.map(id=>({name:this.nodeById(b,id).name,pick:()=>this.selectN(id)}));
+    base.anomTitle=b.anomaly.title;base.anomText=b.anomaly.text;
+    base.anomPath=b.anomaly.path.map((id,i)=>({name:this.nodeById(b,id).name,arr:i<b.anomaly.path.length-1?'→':'',pick:()=>this.selectN(id)}));
+    base.presetQs=bz.questions.map(q=>({q:q.q,pick:()=>this.askPreset(q)}));
+    base.askVal=s.askVal;base.onAsk=e=>this.set({askVal:e.target.value});base.askKey=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();this.askFree();}};
+    const ans=s.answer;base.answerShow=!!ans;base.answerThinking=ans&&ans.thinking;base.answerReady=ans&&!ans.thinking;
+    base.answerTxt=ans?ans.txt:'';base.answerCites=ans?ans.cites.map(id=>({name:this.nodeById(b,id)?this.nodeById(b,id).name:id,pick:()=>this.selectN(id)})):[];
+    // node detail
+    if(s.selNode){const n=this.nodeById(b,s.selNode);if(n){
+      const storeMap={inplace:['Connect-in-place','#5aa6ff','◈'],mongo:['MongoDB (doc)','#3fd99b','❏'],snowflake:['Snowflake+Iceberg','#3fe3d6','❄']};
+      const ingMap={ocr:'OCR scan',manual:'Manual',filedrop:'File drop',cdc:'DB CDC',batch:'Batch ELT',iot:'IoT stream'};
+      const st=storeMap[n.storage]||['—','#7e8c98','◌'];
+      base.ndName=n.name;base.ndDomain=n.domain;base.ndColor=b.domains[n.domain];
+      base.ndStore=st[0];base.ndStoreColor=st[1];base.ndStoreIcon=st[2];
+      base.ndIngest=ingMap[n.ingest]||n.ingest;base.ndFresh=n.fresh;base.ndRecords=n.records>=1000000?(n.records/1e6).toFixed(1)+'M':n.records>=1000?(n.records/1e3).toFixed(0)+'k':n.records;
+      base.ndDesc=n.desc;base.ndSchema=n.columns.map(c=>({name:c[0],type:c[1]}));
+      base.ndRows=n.rows.map(r=>({cells:r}));
+      const up=b.edges.filter(e=>e.b===n.id).map(e=>({name:this.nodeById(b,e.a).name,type:this.relLabel(e.type),color:this.domColor(b,e.a),pick:()=>this.selectN(e.a)}));
+      const down=b.edges.filter(e=>e.a===n.id).map(e=>({name:this.nodeById(b,e.b).name,type:this.relLabel(e.type),color:this.domColor(b,e.b),pick:()=>this.selectN(e.b)}));
+      base.ndUpstream=up;base.ndDownstream=down;base.ndHasUp=up.length>0;base.ndHasDown=down.length>0;
+    }}
+    if(s.selLink){const e=s.selLink;base.ldFrom=this.nodeById(b,e.a).name;base.ldTo=this.nodeById(b,e.b).name;base.ldType=this.relLabel(e.type);base.ldKey=e.key;base.ldCard=e.card;base.ldConf=e.conf.toFixed(2);}
+    // connect screen
+    const ocrNode=this.nodeById(b,k==='cement'?'kiln':'packaging');
+    base.ocrDocName=ocrNode.name;
+    base.ocrJson=this.ocrJsonFor(k);base.ocrSchema=this.ocrSchemaFor(ocrNode);
+    base.reviewRows=this.reviewRowsFor(ocrNode);base.reviewCommitted=s.reviewCommitted;base.commitReview=()=>this.commitReview();
+    // describe screen
+    base.dsOptions=b.nodes.map(n=>({id:n.id,name:n.name}));
+    base.relOptions=this.relMeta().map(r=>({id:r[0],label:r[1]}));
+    base.descA=s.descA||b.nodes[0].id;base.descRel=s.descRel;base.descB=s.descB||b.nodes[1].id;base.descKey=s.descKey;base.descCard=s.descCard;base.descNote=s.descNote;
+    base.setDescA=e=>this.set({descA:e.target.value});base.setDescRel=e=>this.set({descRel:e.target.value});base.setDescB=e=>this.set({descB:e.target.value});
+    base.setDescKey=e=>this.set({descKey:e.target.value});base.setDescCard=e=>this.set({descCard:e.target.value});base.setDescNote=e=>this.set({descNote:e.target.value});
+    base.addRelationship=()=>this.addRelationship();
+    base.relCount=b.edges.length;
+    base.relList=b.edges.map(e=>({text:this.nodeById(b,e.a).name+' → '+this.nodeById(b,e.b).name,type:this.relLabel(e.type),color:this.domColor(b,e.a),cls:'relitem'+((this._newEdge===e.a+'>'+e.b)?' new':''),removable:true,remove:()=>this.removeRel(e)}));
+    // storage screen
+    base.storageRows=b.nodes.map(n=>{const stor=(s.storageOv[k]&&s.storageOv[k][n.id])||n.storage;const ing=(s.ingestOv[k]&&s.ingestOv[k][n.id])||n.ingest;const reco=this.storageReco(n);
+      return{name:n.name,domain:n.domain,color:b.domains[n.domain],records:n.records>=1000000?(n.records/1e6).toFixed(1)+'M':n.records>=1000?(n.records/1e3).toFixed(0)+'k':String(n.records),
+        reco:reco[1],recoCls:reco[0],storage:stor,ingest:ing,setStorage:e=>this.setStorage(n.id,e.target.value),setIngest:e=>this.setIngest(n.id,e.target.value)};});
+    return base;
+  }
+  adjList(b,id){const out=[];b.edges.forEach(e=>{if(e.a===id)out.push(e.b);if(e.b===id)out.push(e.a);});return[...new Set(out)];}
+  weaklyLinked(b){const strong={};b.nodes.forEach(n=>strong[n.id]=0);b.edges.forEach(e=>{if(e.conf>=0.4){strong[e.a]++;strong[e.b]++;}});
+    return b.nodes.filter(n=>strong[n.id]===0).map(n=>n.id);}
+  relLabel(t){return({feeds:'feeds',consumed_by:'consumed by',same_entity:'same entity',aggregated_into:'aggregated into',references:'references'})[t]||t;}
+  ocrJsonFor(k){if(k==='cement')return'{\n  "doc_type": "kiln_shift_log",\n  "kiln_id": "KILN-2",\n  "date": "2026-06-21",\n  "entries": [\n    { "batch": "CLK-2606-118", "temp": "1448",\n      "fuel_rate": "8.2", "operator": "R. Okonkwo",\n      "downtime": "35 min" }\n  ],\n  "confidence": 0.91\n}';
+    return'{\n  "doc_type": "packaging_tally",\n  "line_id": "PK-1",\n  "date": "2026-06-21",\n  "entries": [\n    { "product": "LMP-PEND-24W", "cartons": "200",\n      "units": "2400", "rejects": "12",\n      "operator": "D. Russo" }\n  ],\n  "confidence": 0.88\n}';}
+  ocrSchemaFor(n){return n.columns.map(c=>'  '+c[0]+': '+c[1]).join('\n');}
+  reviewRowsFor(n){const ed=this.state.reviewEdits;const r=n.rows[0];return n.columns.slice(0,6).map((c,i)=>({field:c[0],value:ed[i]!=null?ed[i]:String(r[i]),type:c[1],tag:(i===3?'CHECK':'OK'),tagCls:(i===3?'fix':'ok'),edit:e=>this.editReview(i,e)}));}
+
+  /* ---------- render ---------- */
+  renderVals(){
+    const s=this.state,t=s.tech,res=this.resolve(t),c=res.c;
+    const adjKeys={};res.adj.forEach(a=>adjKeys[a[0]]=a);
+    const stream=s.showStreaming;
+    const gnodes=this.graphNodes(c,stream);
+    const lbl=s._lbl||{};
+    const planeName={control:'Control plane',data:'Per-customer data plane',external:'External service'};
+    const nodes=gnodes.map(n=>{
+      const dim=s.plane!=='both'&&n.pl!==s.plane&&n.g!=='external';
+      const cls='anode g-'+n.g+(s.selected===n.id?' sel':'')+(s.flash[n.id]?' flash':'')+(dim?' dim':'');
+      return{id:n.id,label:lbl[n.id]||n.label,sub:n.sub,group:n.g,tech:n.tech?'tech: '+n.tech:(n.extra?'custom':''),cls};
+    });
+    const edges=this.EDGE_DEFS().filter(e=>!e.cond||e.cond(c)).filter(e=>{
+      const ids=new Set(gnodes.map(n=>n.id));return ids.has(e.f)&&ids.has(e.t)&&(e.tier!=='stream'||stream);
+    }).map(e=>{
+      const k=e.k||'';const hot=s.flash[e.f]||s.flash[e.t];
+      const dimF=s.plane!=='both';
+      let cls='aedge'+(k?' '+k:'')+(e.tier==='stream'?' stream':'')+(hot?' hot':'');
+      return{id:e.f+'__'+e.t,cls,marker:hot?'url(#arrowhot)':'url(#arrow)'};
+    });
+    const selDef=[...this.NODE_DEFS(),...(s.extraNodes||[])].find(x=>x.id===s.selected);
+    let selected=null;
+    if(selDef){
+      const hasTech=!!selDef.tech;
+      const dOpt=hasTech?this.DECISIONS().find(d=>d.id===selDef.tech):null;
+      const cur=hasTech?c[selDef.tech]:null;
+      const curOpt=dOpt?dOpt.options.find(o=>o.id===cur):null;
+      const runner=dOpt?dOpt.options.find(o=>o.id!==cur):null;
+      selected={id:selDef.id,label:lbl[selDef.id]||this.nodeLabel(selDef,c),sub:selDef.sub,group:selDef.g,what:selDef.what,
+        hasTech,techName:curOpt?curOpt.name:'',why:curOpt?curOpt.rat:'',runnerUp:runner?runner.name+' — '+runner.rat:'',
+        planeName:planeName[selDef.pl]||'\u2014',deletable:true};
+    }
+    const decisions=this.DECISIONS().map(d=>{
+      const cur=c[d.id],raw=t[d.id];const auto=adjKeys[d.id];
+      const changed=s.impact&&(s.impact.dec===d.id||(s.impact.deps||[]).some(x=>x.txt.indexOf(d.title)===0));
+      return{id:d.id,layer:d.layer,title:d.title,locked:false,unlocked:true,
+        cls:'dcard'+(changed?' changed':''),
+        options:d.options.map(o=>({id:o.id,name:o.name,rat:o.rat,trade:o.trade,
+          isDefault:o.id===d.def,isAuto:auto&&auto[0]&&o.id===cur&&cur!==raw,
+          cls:'opt'+(o.id===cur?' sel':'')+(auto&&o.id===cur&&cur!==raw?' auto':''),
+          pick:()=>this.pickOption(d.id,o.id)}))};
+    });
+    const locked=this.LOCKED().map(l=>({id:l.id,layer:l.layer,title:l.title,locked:true,unlocked:false,cls:'dcard locked',lockedName:l.name,lockedWhy:l.why,options:[]}));
+    const allDecisions=[...decisions,...locked];
+
+    const pillars=this.PILLARS().map(p=>({id:p.id,ix:p.ix,name:p.name,cls:'pillbtn'+(p.id===s.flowPillar?' on':''),pick:()=>this.pickPillar(p.id)}));
+    const cp=this.curPillar();
+    const flowSteps=cp.steps.map((st,i)=>({n:i+1,name:st.name,desc:st.desc,tech:st.tech,
+      cls:'fstep'+(i<s.flowStep?' done':i===s.flowStep?' active':' pending')}));
+    const playLabel=s.flowPlaying?'❚❚ Pause':'▶ Play';
+    const flowCap=s.flowStep>=cp.steps.length?'Sequence complete':'Step '+Math.min(s.flowStep+1,cp.steps.length)+' of '+cp.steps.length;
+
+    const routerInputs=this.routerCfg().map(r=>({id:r.id,label:r.label,options:r.options.map(o=>({label:o[1],cls:'rchip'+(s.router[r.id]===o[0]?' on':''),pick:()=>this.setRouter(r.id,o[0])}))}));
+    const rr=this.routerResult();
+
+    const notes=this.NOTES().map(n=>{
+      const hot=s.impact&&(s.impact.notes||[]).includes(n.title);
+      const body=s.notes[n.id]!=null?s.notes[n.id]:n.body();
+      return{id:n.id,title:n.title,body,cls:'notecard'+(hot?' hot':''),meta:n.keys.length?'auto-updates with: '+n.keys.join(', '):'editable'};
+    });
+
+    const hasImpact=!!s.impact;
+    const impact=s.impact?{...s.impact,fromA:s.impact.from.a,fromB:s.impact.from.b,
+      hasChanges:s.impact.changes.length>0,hasDeps:s.impact.deps.length>0,hasNotes:s.impact.notes.length>0}:null;
+
+    return{
+      sysCls:'areabtn'+(s.area==='system'?' on':''),prodCls:'areabtn'+(s.area==='product'?' on':''),
+      isSystem:s.area==='system',isProduct:s.area==='product',
+      goSystem:()=>this.set({area:'system'}),goProduct:()=>this.set({area:'product'}),resetAll:()=>this.resetAll(),
+      tabArch:'subtab'+(s.sysTab==='architecture'?' on':''),tabBoard:'subtab'+(s.sysTab==='techboard'?' on':''),
+      tabFlows:'subtab'+(s.sysTab==='flows'?' on':''),tabRouter:'subtab'+(s.sysTab==='router'?' on':''),tabNotes:'subtab'+(s.sysTab==='notes'?' on':''),
+      goArch:()=>this.set({sysTab:'architecture',selected:null}),goBoard:()=>this.set({sysTab:'techboard'}),goFlows:()=>this.set({sysTab:'flows'}),goRouter:()=>this.set({sysTab:'router'}),goNotes:()=>this.set({sysTab:'notes'}),
+      isArch:s.sysTab==='architecture',isBoard:s.sysTab==='techboard',isFlows:s.sysTab==='flows',isRouter:s.sysTab==='router',isNotes:s.sysTab==='notes',
+      planeBoth:'segbtn'+(s.plane==='both'?' on':''),planeControl:'segbtn'+(s.plane==='control'?' on':''),planeData:'segbtn'+(s.plane==='data'?' on':''),
+      setPlaneBoth:()=>this.set({plane:'both'}),setPlaneControl:()=>this.set({plane:'control'}),setPlaneData:()=>this.set({plane:'data'}),
+      streamCls:'toggle'+(s.showStreaming?' on':''),toggleStream:()=>this.set({showStreaming:!s.showStreaming}),
+      addNode:()=>this.addNode(),autoLayout:()=>this.autoLayout(),
+      canvasRef:el=>{this._canvas=el;if(el)this._wire();},worldRef:el=>this._world=el,edgesRef:el=>this._edges=el,
+      zoomIn:()=>this.zoomBy(1.15),zoomOut:()=>this.zoomBy(0.87),zoomFit:()=>this.zoomFit(),
+      nodes,edges,selectedNode:selected,closeNode:()=>this.closeNode(),editLabel:e=>this.editLabel(e),deleteNode:()=>this.deleteNode(),
+      decisions:allDecisions,resetTech:()=>this.set({tech:this.defaults(),impact:null}),
+      impact,hasImpact,closeImpact:()=>this.set({impact:null}),
+      pillars,flowSteps,playLabel,flowCap,flowPlay:()=>this.flowPlay(),flowStep:()=>this.flowStepFn(),flowReset:()=>this.flowReset(),
+      routerInputs,routVerdict:rr.verdict,routVerdictCls:'routverdict '+(rr.inPlace?'place':'store'),routReason:rr.reason,routTarget:rr.target,routTargetWhy:rr.targetWhy,routMode:rr.mode,
+      notes,saveNote:e=>this.saveNote(e),
+      ...this.productVals()
+    };
+  }
+}
+</script>
+</body>
+</html>

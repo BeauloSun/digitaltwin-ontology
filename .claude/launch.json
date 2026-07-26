@@ -1,0 +1,26 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "atlas-poc",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "poc", "run", "dev"],
+      "port": 5273,
+      "autoPort": true
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "mvp/frontend", "run", "dev"],
+      "port": 5173,
+      "autoPort": true
+    },
+    {
+      "name": "manju-stack",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["mvp/start.mjs"],
+      "port": 5173,
+      "autoPort": true
+    }
+  ]
+}

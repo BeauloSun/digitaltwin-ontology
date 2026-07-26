@@ -1,0 +1,205 @@
+name: manju-mvp
+
+services:
+  embeddings:
+    image: "${MANJU_OLLAMA_IMAGE:-ollama/ollama:0.32.1}"
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MANJU_EMBEDDING_PORT:-11434}:11434"
+    environment:
+      MANJU_EMBEDDING_MODEL: "${MANJU_EMBEDDING_MODEL:-qwen3-embedding:0.6b}"
+      OLLAMA_HOST: "0.0.0.0:11434"
+      # Docker Desktop for macOS does not expose Metal to Linux containers, so
+      # this service intentionally provides a predictable CPU-only baseline.
+      # The visibility guards keep the same behavior if this Compose file is
+      # later started on a CUDA- or ROCm-capable Linux host.
+      CUDA_VISIBLE_DEVICES: "-1"
+      ROCR_VISIBLE_DEVICES: "-1"
+      OLLAMA_KEEP_ALIVE: "-1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_VULKAN: "0"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      # Server readiness only. Model presence is embedding-model-init's job
+      # (tools profile, run explicitly by the launcher) — checking the model
+      # here would deadlock `up --wait` on a fresh volume, because the init
+      # that pulls the model only runs after the wait succeeds.
+      test:
+        - CMD-SHELL
+        - >-
+          OLLAMA_HOST=http://127.0.0.1:11434
+          ollama list >/dev/null 2>&1
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    stop_grace_period: 30s
+
+  embedding-model-init:
+    image: "${MANJU_OLLAMA_IMAGE:-ollama/ollama:0.32.1}"
+    # One-shot init, exactly like minio-bucket-init: kept out of `up --wait`
+    # via the tools profile (a successfully-exited container would otherwise
+    # fail the wait once the model is already cached) and run explicitly by
+    # the launcher.
+    profiles: ["tools"]
+    restart: "no"
+    depends_on:
+      embeddings:
+        condition: service_started
+    environment:
+      MANJU_EMBEDDING_MODEL: "${MANJU_EMBEDDING_MODEL:-qwen3-embedding:0.6b}"
+      OLLAMA_HOST: "http://embeddings:11434"
+    entrypoint:
+      - /bin/sh
+      - -c
+    command:
+      - >-
+        until ollama list >/dev/null 2>&1; do sleep 1; done;
+        if ! ollama show "$$MANJU_EMBEDDING_MODEL" >/dev/null 2>&1;
+        then ollama pull "$$MANJU_EMBEDDING_MODEL" || exit 1; fi;
+        ollama run "$$MANJU_EMBEDDING_MODEL" "Manju warmup" >/dev/null
+
+  postgresql:
+    image: postgres:18.4
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MANJU_POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_DB: "${MANJU_POSTGRES_DATABASE:-manju}"
+      POSTGRES_USER: "${MANJU_POSTGRES_USERNAME:-manju}"
+      POSTGRES_PASSWORD: "${MANJU_POSTGRES_PASSWORD:?MANJU_POSTGRES_PASSWORD is required}"
+    volumes:
+      # PostgreSQL 18 keeps versioned PGDATA beneath /var/lib/postgresql.
+      - postgresql_data:/var/lib/postgresql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          pg_isready
+          -U "$$POSTGRES_USER"
+          -d "$$POSTGRES_DB"
+          -h 127.0.0.1
+          -p 5432
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    stop_grace_period: 30s
+
+  mongodb:
+    image: "${MANJU_MONGODB_IMAGE:-mongo:8.0.26-noble}"
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MANJU_MONGODB_PORT:-27017}:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: "${MANJU_MONGODB_USERNAME:?MANJU_MONGODB_USERNAME is required}"
+      MONGO_INITDB_ROOT_PASSWORD: "${MANJU_MONGODB_PASSWORD:?MANJU_MONGODB_PASSWORD is required}"
+      MONGO_INITDB_DATABASE: "${MANJU_MONGODB_DATABASE:-manju}"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet
+          --host 127.0.0.1
+          --port 27017
+          --username "$$MONGO_INITDB_ROOT_USERNAME"
+          --password "$$MONGO_INITDB_ROOT_PASSWORD"
+          --authenticationDatabase admin
+          --eval "quit(db.adminCommand({ping: 1}).ok ? 0 : 2)"
+          >/dev/null 2>&1
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    stop_grace_period: 30s
+
+  minio:
+    image: "${MANJU_MINIO_IMAGE:-minio/minio:RELEASE.2025-09-07T16-13-09Z-cpuv1}"
+    restart: unless-stopped
+    command:
+      - server
+      - /data
+      - --console-address
+      - ":9001"
+    ports:
+      - "127.0.0.1:${MANJU_MINIO_API_PORT:-9000}:9000"
+      - "127.0.0.1:${MANJU_MINIO_CONSOLE_PORT:-9001}:9001"
+    environment:
+      MINIO_ROOT_USER: "${MANJU_S3_ACCESS_KEY_ID:?MANJU_S3_ACCESS_KEY_ID is required}"
+      MINIO_ROOT_PASSWORD: "${MANJU_S3_SECRET_ACCESS_KEY:?MANJU_S3_SECRET_ACCESS_KEY is required}"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mc alias set health http://127.0.0.1:9000
+          "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" >/dev/null 2>&1 &&
+          mc ready health >/dev/null 2>&1
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    stop_grace_period: 30s
+
+  minio-bucket-init:
+    image: "${MANJU_MINIO_MC_IMAGE:-minio/mc:RELEASE.2025-08-13T08-35-41Z-cpuv1}"
+    profiles: ["tools"]
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: "${MANJU_S3_ACCESS_KEY_ID:?MANJU_S3_ACCESS_KEY_ID is required}"
+      MINIO_ROOT_PASSWORD: "${MANJU_S3_SECRET_ACCESS_KEY:?MANJU_S3_SECRET_ACCESS_KEY is required}"
+      MANJU_S3_BUCKET: "${MANJU_S3_BUCKET:-manju-content}"
+    entrypoint:
+      - /bin/sh
+      - -c
+    command:
+      - >-
+        mc alias set local http://minio:9000
+        "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" >/dev/null;
+        mc mb --ignore-existing "local/$$MANJU_S3_BUCKET"
+
+  neo4j:
+    image: neo4j:2026.06.0
+    restart: unless-stopped
+    ports:
+      # Local services are deliberately bound to loopback. A remote deployment
+      # uses the same adapter with a different URI and does not use this Compose file.
+      - "127.0.0.1:${MANJU_NEO4J_HTTP_PORT:-7474}:7474"
+      - "127.0.0.1:${MANJU_NEO4J_BOLT_PORT:-7687}:7687"
+    environment:
+      NEO4J_AUTH: "${MANJU_NEO4J_USERNAME:?MANJU_NEO4J_USERNAME is required}/${MANJU_NEO4J_PASSWORD:?MANJU_NEO4J_PASSWORD is required}"
+      MANJU_NEO4J_USERNAME: "${MANJU_NEO4J_USERNAME}"
+      MANJU_NEO4J_PASSWORD: "${MANJU_NEO4J_PASSWORD}"
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          cypher-shell -a bolt://127.0.0.1:7687
+          -u "$$MANJU_NEO4J_USERNAME"
+          -p "$$MANJU_NEO4J_PASSWORD"
+          "RETURN 1" >/dev/null 2>&1 || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    stop_grace_period: 30s
+
+volumes:
+  ollama_data:
+  postgresql_data:
+  mongodb_data:
+  minio_data:
+  neo4j_data:
+  neo4j_logs:

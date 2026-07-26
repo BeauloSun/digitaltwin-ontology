@@ -1,0 +1,53 @@
+[project]
+name = "manju-mvp"
+version = "0.1.0"
+description = "Manju MVP backend and database adapters"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.115,<1.0",
+    "httpx>=0.28,<1.0",
+    "mcp>=1.28,<2",
+    "minio>=7.2.20,<8.0",
+    "neo4j>=6.0,<7.0",
+    "pydantic>=2.10,<3.0",
+    "psycopg[binary,pool]>=3.2,<4.0",
+    "pymongo>=4.17,<5.0",
+    "uvicorn[standard]>=0.34,<1.0",
+]
+
+[project.scripts]
+manju-mcp = "manju_backend.mcp:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4",
+    "ruff>=0.12",
+]
+
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build]
+exclude = [
+    "/manju_database/.env",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = [
+    "manju_backend",
+    "manju_database",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["manju_backend", "manju_database"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
