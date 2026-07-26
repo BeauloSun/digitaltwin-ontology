@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Billboard, Html, Line, OrbitControls, Stars, Text } from '@react-three/drei';
+import { Billboard, Html, Line, OrbitControls, Text } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { api } from '../../api/client';
 import { useAsync, useDebounced } from '../../hooks';
@@ -13,19 +13,233 @@ import type { EntitySummary, Graph, GraphNode, ProjectSummary } from '../../api/
 
 const NOOP_RAYCAST = () => null;
 
-/* fibonacci sphere: i of n → unit position */
+/* ══ POC art direction ═══════════════════════════════════════════════════
+   Ported from the POC canvas sphere (poc/src/App.jsx drawSphere/drawGalaxy/
+   drawTrans): near-black ground, one neon hue per resource, a lat/long wire
+   globe whose far side dims to a whisper, flat unlit dots, dark-haloed labels,
+   and — on click — a morph rather than a camera move. */
+const BG = '#070809';
+const WIRE = '#82a0b4';        /* POC rgba(130,160,180,·) */
+const WIRE_FRONT = 0.16;
+const WIRE_BACK = 0.05;
+const INK = '#e6edf2';
+const INK2 = '#8ea0ad';
+const HILITE = '#7af0e6';      /* POC --cyan2: selection + shared-topic arcs */
+const LINK = '#3fe3d6';        /* POC --cyan: connection bundles */
+const HOME_CAM = new THREE.Vector3(0, 5, 27);
+/* radius of a drilled-in sphere — framed by HOME_CAM, which the camera never leaves */
+const R_BIG = 6;
+
+function rgba(hex: string, a: number): string {
+  const h = hex.replace('#', '');
+  return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a})`;
+}
+
+/* The app palette (config.ts) is tuned for the light Explorer; on the sphere's
+   near-black ground the same hue has to glow instead. Keep the hue, force the
+   POC's saturation/lightness so every dot reads like a neon marker. */
+const neonCache = new Map<string, string>();
+function neon(hex: string | undefined): string {
+  const src = hex || '#7e8c98';
+  const hit = neonCache.get(src);
+  if (hit) return hit;
+  const c = new THREE.Color(src);
+  const hsl = { h: 0, s: 0, l: 0 };
+  c.getHSL(hsl, THREE.SRGBColorSpace);
+  c.setHSL(hsl.h, Math.max(hsl.s, 0.62), 0.63, THREE.SRGBColorSpace);
+  const out = '#' + c.getHexString(THREE.SRGBColorSpace);
+  neonCache.set(src, out);
+  return out;
+}
+
+/* offset fibonacci sphere: i of n → unit position. The half-step offset keeps
+   every point off the poles, so 2-3 item layouts read as a loose band instead
+   of a stark pole-to-pole triangle. */
 function fib(i: number, n: number): [number, number, number] {
-  const y = n <= 1 ? 0 : 1 - (i / (n - 1)) * 2;
+  const y = 1 - ((i + 0.5) / Math.max(n, 1)) * 2;
   const r = Math.sqrt(Math.max(0, 1 - y * y));
   const th = Math.PI * (3 - Math.sqrt(5)) * i;
   return [Math.cos(th) * r, y, Math.sin(th) * r];
 }
+const fibVec = (i: number, n: number, R: number) => new THREE.Vector3(...fib(i, n)).multiplyScalar(R);
 
-/* arc between two points on a sphere, bulged outward */
+/* arc between two points around the shared origin: slerp the directions, lerp
+   the radii and lift the middle outward — a connection always sweeps around
+   the globe, never a chord through it, even for antipodal pairs */
+const ARC_UP = new THREE.Vector3(0, 1, 0);
+const ARC_SIDE = new THREE.Vector3(1, 0, 0);
 function arcPoints(a: THREE.Vector3, b: THREE.Vector3, bulge = 1.3, segments = 24): THREE.Vector3[] {
-  const mid = a.clone().add(b).multiplyScalar(0.5).normalize().multiplyScalar(a.length() * bulge);
-  const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
-  return curve.getPoints(segments);
+  const ra = a.length() || 1e-6;
+  const rb = b.length() || 1e-6;
+  const an = a.clone().multiplyScalar(1 / ra);
+  const bn = b.clone().multiplyScalar(1 / rb);
+  const omega = an.angleTo(bn);
+  const axis = new THREE.Vector3().crossVectors(an, bn);
+  /* parallel or antipodal endpoints leave the great circle underdetermined —
+     any stable perpendicular picks one */
+  if (axis.lengthSq() < 1e-8) axis.crossVectors(Math.abs(an.y) < 0.9 ? ARC_UP : ARC_SIDE, an);
+  axis.normalize();
+  const q = new THREE.Quaternion();
+  const pts: THREE.Vector3[] = [];
+  for (let s = 0; s <= segments; s++) {
+    const t = s / segments;
+    const r = (ra + (rb - ra) * t) * (1 + (bulge - 1) * Math.sin(Math.PI * t));
+    pts.push(an.clone().applyQuaternion(q.setFromAxisAngle(axis, omega * t)).multiplyScalar(r));
+  }
+  return pts;
+}
+
+/* ── shared geometry / textures ────────────────────────────────────────── */
+const UNIT_SPHERE = new THREE.SphereGeometry(1, 20, 16);
+const UNIT_CIRCLE = (() => {
+  const pts: number[] = [];
+  for (let i = 0; i < 96; i++) pts.push(Math.cos((i / 96) * Math.PI * 2), Math.sin((i / 96) * Math.PI * 2), 0);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  return g;
+})();
+/* POC's radial globe fill: highlight offset up-left, fading to nothing at the rim */
+const glowCache = new Map<string, THREE.Texture>();
+function glowTexture(color: string): THREE.Texture {
+  const hit = glowCache.get(color);
+  if (hit) return hit;
+  const S = 256;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const g = cv.getContext('2d')!;
+  const grd = g.createRadialGradient(S * 0.38, S * 0.35, S * 0.05, S / 2, S / 2, S / 2);
+  grd.addColorStop(0, rgba(color, 0.30));
+  grd.addColorStop(0.7, 'rgba(40,80,90,0.10)');
+  grd.addColorStop(1, rgba(color, 0));
+  g.fillStyle = grd;
+  g.fillRect(0, 0, S, S);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  glowCache.set(color, t);
+  return t;
+}
+
+type MatRef = React.MutableRefObject<THREE.Material | null>;
+
+/* ── globe primitives ──────────────────────────────────────────────────── */
+function GlobeGlow({ color, radius, matRef }: { color: string; radius: number; matRef?: MatRef }) {
+  const tex = useMemo(() => glowTexture(color), [color]);
+  return (
+    <Billboard>
+      <mesh raycast={NOOP_RAYCAST}>
+        <planeGeometry args={[radius * 2.1, radius * 2.1]} />
+        <meshBasicMaterial ref={matRef as never} map={tex} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+      </mesh>
+    </Billboard>
+  );
+}
+
+/* the POC's flat silhouette circle — a billboarded ring, not a 3D wire sphere */
+function GlobeRim({ color, radius, opacity = 0.2, lineRef }: {
+  color: string; radius: number; opacity?: number; lineRef?: React.MutableRefObject<THREE.LineLoop | null>;
+}) {
+  const own = useRef<THREE.LineLoop | null>(null);
+  const ref = lineRef ?? own;
+  const { camera } = useThree();
+  useFrame(() => {
+    const o = ref.current;
+    if (o) { o.quaternion.copy(camera.quaternion); o.scale.setScalar(radius); }
+  });
+  return (
+    <lineLoop ref={ref} geometry={UNIT_CIRCLE} raycast={NOOP_RAYCAST}>
+      <lineBasicMaterial color={color} transparent opacity={opacity} blending={THREE.AdditiveBlending} depthWrite={false} />
+    </lineLoop>
+  );
+}
+
+/* 5 latitude + 3 longitude great circles. The POC dims the far half to 0.05 and
+   keeps the near half at 0.16; here that split is recomputed per frame from the
+   camera position in the globe's own space, so it survives spin and orbit. */
+function GlobeWires({ radius, matRef }: { radius: number; matRef?: MatRef }) {
+  const ref = useRef<THREE.LineSegments>(null);
+  const { camera } = useThree();
+
+  const { geometry, base } = useMemo(() => {
+    const pos: number[] = [];
+    const push = (fn: (a: number) => [number, number, number]) => {
+      const N = 64;
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        const b = ((i + 1) / N) * Math.PI * 2;
+        pos.push(...fn(a), ...fn(b));
+      }
+    };
+    for (let k = -2; k <= 2; k++) {
+      const lat = k / 3;
+      const r = Math.sqrt(1 - lat * lat);
+      push((a) => [Math.cos(a) * r, lat, Math.sin(a) * r]);
+    }
+    for (let k = 0; k < 3; k++) {
+      const ph = (k / 3) * Math.PI;
+      push((a) => [Math.cos(a) * Math.cos(ph), Math.sin(a), Math.cos(a) * Math.sin(ph)]);
+    }
+    /* unit sphere; the mesh scale carries the radius */
+    const arr = new Float32Array(pos);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
+    return { geometry: g, base: arr };
+  }, []);
+
+  /* front/back tints resolved in sRGB so the ratio matches the POC's alphas */
+  const tints = useMemo(() => {
+    const mk = (f: number) => {
+      const src = new THREE.Color(WIRE);
+      const rgb = { r: 0, g: 0, b: 0 };
+      src.getRGB(rgb, THREE.SRGBColorSpace);
+      return new THREE.Color().setRGB(rgb.r * f, rgb.g * f, rgb.b * f, THREE.SRGBColorSpace);
+    };
+    return { front: mk(WIRE_FRONT), back: mk(WIRE_BACK) };
+  }, []);
+
+  const camLocal = useMemo(() => new THREE.Vector3(), []);
+  useFrame(() => {
+    const o = ref.current;
+    if (!o) return;
+    o.scale.setScalar(radius);
+    camLocal.copy(camera.position);
+    o.worldToLocal(camLocal);   /* undoes the radius scale too → unit-sphere space */
+    const col = o.geometry.getAttribute('color') as THREE.BufferAttribute;
+    for (let i = 0; i < base.length; i += 3) {
+      /* on a unit sphere a vertex faces the camera when v·cam > 1 */
+      const d = base[i] * camLocal.x + base[i + 1] * camLocal.y + base[i + 2] * camLocal.z;
+      const t = d > 1 ? tints.front : tints.back;
+      col.array[i] = t.r; col.array[i + 1] = t.g; col.array[i + 2] = t.b;
+    }
+    col.needsUpdate = true;
+  });
+
+  return (
+    <lineSegments ref={ref} geometry={geometry} raycast={NOOP_RAYCAST}>
+      <lineBasicMaterial ref={matRef as never} vertexColors transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+    </lineSegments>
+  );
+}
+
+/* the POC label: 600-weight name over a dark halo, muted mono sub-line */
+function NodeLabel({ y, name, sub, size = 0.34, opacity = 1 }: {
+  y: number; name: string; sub?: string; size?: number; opacity?: number;
+}) {
+  return (
+    <Billboard position={[0, y, 0]}>
+      <Text fontSize={size} color={INK} anchorX="center" fillOpacity={opacity}
+        outlineWidth={size * 0.14} outlineColor="#0a0c0f" outlineOpacity={0.85 * opacity} raycast={NOOP_RAYCAST}>
+        {name}
+      </Text>
+      {sub && (
+        <Text position={[0, -size * 1.3, 0]} fontSize={size * 0.62} color={INK2} anchorX="center"
+          fillOpacity={opacity * 0.9} outlineWidth={size * 0.08} outlineColor="#0a0c0f" outlineOpacity={0.7 * opacity}
+          raycast={NOOP_RAYCAST}>
+          {sub}
+        </Text>
+      )}
+    </Billboard>
+  );
 }
 
 /* group spin, honoring the auto-rotate toggle */
@@ -36,113 +250,37 @@ function SlowSpin({ children, speed = 0.05 }: { children: React.ReactNode; speed
   return <group ref={g}>{children}</group>;
 }
 
-/* ── layer dive transition ─────────────────────────────────────────────
-   Click a sphere → the camera dives into it while a color-tinted cover fades
-   in; content swaps behind the cover; the camera pulls back out of the new
-   layer as the cover clears. Runs in useFrame (60 fps), eased per half. */
-export interface Dive {
-  dir: 'in' | 'out';
-  center: THREE.Vector3;      /* world center of the clicked sphere ('in') or origin ('out') */
-  color: string;
-  swap: () => void;           /* called once, mid-transition, behind the cover */
-}
-const DIVE_SECONDS = 1.05;
-const HOME_CAM = new THREE.Vector3(0, 5, 27);
-const ease = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+/* ══ layer 1 — galaxy: one sphere per project ════════════════════════════ */
+const projectRadius = (p: ProjectSummary) => 2.6 + Math.min(2, p.member_count * 0.04);
+const topicDotRadius = (t: GraphNode) => 0.22 + Math.min(0.3, (t.entity_count || 1) * 0.012);
 
-function TransitionRunner({ dive, onDone, coverRef, controlsRef }: {
-  dive: Dive | null;
-  onDone: () => void;
-  coverRef: React.RefObject<HTMLDivElement>;
-  controlsRef: React.RefObject<OrbitControlsImpl>;
-}) {
-  const { camera } = useThree();
-  const st = useRef<{ t: number; swapped: boolean; done: boolean; camA: THREE.Vector3; tgtA: THREE.Vector3; camAEnd: THREE.Vector3 } | null>(null);
-
-  useEffect(() => { st.current = null; }, [dive]);
-
-  useFrame((_, dt) => {
-    if (!dive) return;
-    /* latched: once finished, ignore frames until the dive prop actually changes
-       (React may commit setDive(null) a frame later than we complete) */
-    if (st.current?.done) return;
-    const controls = controlsRef.current;
-    if (!st.current) {
-      const camA = camera.position.clone();
-      const tgtA = (controls?.target || new THREE.Vector3()).clone();
-      /* phase-A destination: just inside the clicked sphere ('in'), or far out ('out') */
-      const dir = camA.clone().sub(dive.center);
-      if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
-      dir.normalize();
-      const camAEnd = dive.dir === 'in'
-        ? dive.center.clone().add(dir.multiplyScalar(1.6))
-        : dive.center.clone().add(dir.multiplyScalar(58));
-      st.current = { t: 0, swapped: false, done: false, camA, tgtA, camAEnd };
-      if (controls) controls.enabled = false;
-    }
-    const s = st.current;
-    /* clamp delta so a paused tab (or stepped frames) can't skip the animation */
-    s.t = Math.min(1, s.t + Math.min(dt, 0.05) / DIVE_SECONDS);
-    if (import.meta.env.DEV) (window as unknown as { __diveState?: unknown }).__diveState = { t: s.t, swapped: s.swapped, dir: dive.dir };
-
-    /* cover opacity: bell around the midpoint, fully opaque for the swap */
-    if (coverRef.current) {
-      const o = Math.min(1, Math.max(0, 1 - Math.abs(s.t - 0.5) / 0.24));
-      coverRef.current.style.opacity = String(o);
-    }
-
-    if (s.t < 0.5) {
-      const u = ease(s.t * 2);
-      camera.position.lerpVectors(s.camA, s.camAEnd, u);
-      controlsRef.current?.target.lerpVectors(s.tgtA, dive.center, u);
-    } else {
-      if (!s.swapped) {
-        s.swapped = true;
-        dive.swap();
-        if (controlsRef.current) controlsRef.current.target.set(0, 0, 0);
-      }
-      const u = ease((s.t - 0.5) * 2);
-      /* phase B: settle out of (dir 'in') or into (dir 'out') the new layer toward home */
-      const from = dive.dir === 'in' ? new THREE.Vector3(0, 1.2, 6) : new THREE.Vector3(0, 8, 48);
-      camera.position.lerpVectors(from, HOME_CAM, u);
-      controlsRef.current?.target.set(0, 0, 0);
-    }
-    camera.updateProjectionMatrix();
-    controlsRef.current?.update();
-
-    if (s.t >= 1) {
-      s.done = true;
-      if (coverRef.current) coverRef.current.style.opacity = '0';
-      if (controlsRef.current) controlsRef.current.enabled = true;
-      onDone();
-    }
+function galaxyCenters(projects: ProjectSummary[]): Map<string, THREE.Vector3> {
+  const m = new Map<string, THREE.Vector3>();
+  projects.forEach((p, i) => {
+    const [x, y, z] = fib(i, Math.max(projects.length, 2));
+    m.set(p.resource_id, new THREE.Vector3(x * 11, y * 5, z * 11));
   });
-  return null;
+  return m;
 }
+/* a topic dot's seat inside its project ball */
+const topicSeat = (center: THREE.Vector3, i: number, n: number, R: number) =>
+  center.clone().add(fibVec(i, n, R * 0.62));
 
-/* ── galaxy: one sphere per project ────────────────────────────────────── */
 function Galaxy({ projects, topicsByProject, onEnter }: {
   projects: ProjectSummary[];
   topicsByProject: Map<string, GraphNode[]>;
-  onEnter: (p: ProjectSummary, worldCenter: THREE.Vector3) => void;
+  onEnter: (p: ProjectSummary, center: THREE.Vector3) => void;
 }) {
   const [hover, setHover] = useState<string | null>(null);
-  const centers = useMemo(() => {
-    const m = new Map<string, THREE.Vector3>();
-    projects.forEach((p, i) => {
-      const [x, y, z] = fib(i, Math.max(projects.length, 2));
-      m.set(p.resource_id, new THREE.Vector3(x * 11, y * 5, z * 11));
-    });
-    return m;
-  }, [projects]);
+  const centers = useMemo(() => galaxyCenters(projects), [projects]);
 
   const shared = useMemo(() => {
-    const topicHomes = new Map<string, string[]>();
+    const homes = new Map<string, string[]>();
     topicsByProject.forEach((topics, pid) => {
-      topics.forEach((t) => topicHomes.set(t.resource_id, [...(topicHomes.get(t.resource_id) || []), pid]));
+      topics.forEach((t) => homes.set(t.resource_id, [...(homes.get(t.resource_id) || []), pid]));
     });
     const arcs: { from: THREE.Vector3; to: THREE.Vector3 }[] = [];
-    topicHomes.forEach((pids) => {
+    homes.forEach((pids) => {
       for (let i = 0; i < pids.length - 1; i++) {
         const a = centers.get(pids[i]);
         const b = centers.get(pids[i + 1]);
@@ -157,113 +295,87 @@ function Galaxy({ projects, topicsByProject, onEnter }: {
       {projects.map((p) => {
         const c = centers.get(p.resource_id)!;
         const topics = topicsByProject.get(p.resource_id) || [];
-        const R = 2.6 + Math.min(2, p.member_count * 0.04);
+        const R = projectRadius(p);
+        const hot = hover === p.resource_id;
+        const col = neon(p.color);
         return (
           <group key={p.resource_id} position={c}>
+            <GlobeGlow color={col} radius={R} />
+            <GlobeRim color={col} radius={R} opacity={hot ? 0.9 : 0.38} />
             <mesh
-              onClick={(e) => {
-                e.stopPropagation();
-                const world = new THREE.Vector3();
-                e.object.getWorldPosition(world);
-                onEnter(p, world);
-              }}
+              onClick={(e) => { e.stopPropagation(); onEnter(p, c); }}
               onPointerOver={(e) => { e.stopPropagation(); setHover(p.resource_id); document.body.style.cursor = 'pointer'; }}
               onPointerOut={() => { setHover(null); document.body.style.cursor = 'default'; }}
             >
-              <sphereGeometry args={[R, 32, 24]} />
-              <meshBasicMaterial color={p.color} transparent opacity={hover === p.resource_id ? 0.2 : 0.09} />
+              <sphereGeometry args={[R, 24, 18]} />
+              <meshBasicMaterial color={col} transparent opacity={hot ? 0.07 : 0.02} depthWrite={false} />
             </mesh>
-            <mesh raycast={NOOP_RAYCAST}>
-              <sphereGeometry args={[R, 24, 16]} />
-              <meshBasicMaterial color={p.color} wireframe transparent opacity={hover === p.resource_id ? 0.35 : 0.16} />
-            </mesh>
-            {topics.map((t, i) => {
-              const [x, y, z] = fib(i, Math.max(topics.length, 2));
-              return (
-                <mesh key={t.resource_id} position={[x * R * 0.62, y * R * 0.62, z * R * 0.62]} raycast={NOOP_RAYCAST}>
-                  <sphereGeometry args={[0.22 + Math.min(0.3, (t.entity_count || 1) * 0.012), 12, 10]} />
-                  <meshBasicMaterial color={t.color || '#8ea0ad'} />
-                </mesh>
-              );
-            })}
-            <Billboard position={[0, -R - 0.9, 0]}>
-              <Text fontSize={0.62} color="#dfe9f2" anchorX="center" outlineWidth={0.02} outlineColor="#0b1420" raycast={NOOP_RAYCAST}>
-                {p.icon + ' ' + p.name}
-              </Text>
-              <Text position={[0, -0.8, 0]} fontSize={0.36} color="#7d93a8" anchorX="center" raycast={NOOP_RAYCAST}>
-                {`${topics.length} topics · ${p.member_count} resources`}
-              </Text>
-            </Billboard>
+            {topics.map((t, i) => (
+              <mesh key={t.resource_id} geometry={UNIT_SPHERE} raycast={NOOP_RAYCAST}
+                position={fibVec(i, Math.max(topics.length, 2), R * 0.62)}
+                scale={topicDotRadius(t)}>
+                <meshBasicMaterial color={neon(t.color)} />
+              </mesh>
+            ))}
+            <NodeLabel y={-R - 0.8} size={0.42} name={p.icon + ' ' + p.name}
+              sub={`${topics.length} topics · ${p.member_count} resources`} />
           </group>
         );
       })}
       {shared.map((s, i) => (
-        <Line key={i} points={arcPoints(s.from, s.to, 1.25, 28)} color="#22b8d4" transparent opacity={0.35}
+        <Line key={i} points={arcPoints(s.from, s.to, 1.25, 28)} color={HILITE} transparent opacity={0.3}
           lineWidth={1} dashed dashSize={0.4} gapSize={0.25} raycast={NOOP_RAYCAST} />
       ))}
     </SlowSpin>
   );
 }
 
-/* ── one project: topic nodes on a sphere ──────────────────────────────── */
+/* ══ layer 2 — one project: topic nodes on a wire globe ══════════════════ */
+const topicNodeRadius = (n: GraphNode) => 0.42 + Math.min(0.85, Math.sqrt(n.entity_count || 1) * 0.14);
+
 function ProjectSphere({ graph, color, onDrill }: {
   graph: Graph; color: string;
-  onDrill: (node: GraphNode, worldCenter: THREE.Vector3) => void;
+  onDrill: (node: GraphNode, seat: THREE.Vector3) => void;
 }) {
   const [hover, setHover] = useState<string | null>(null);
-  const R = 6;
+  const col = neon(color);
   const pos = useMemo(() => {
     const m = new Map<string, THREE.Vector3>();
-    graph.nodes.forEach((n, i) => {
-      const [x, y, z] = fib(i, Math.max(graph.nodes.length, 2));
-      m.set(n.resource_id, new THREE.Vector3(x * R, y * R, z * R));
-    });
+    graph.nodes.forEach((n, i) => m.set(n.resource_id, fibVec(i, Math.max(graph.nodes.length, 2), R_BIG)));
     return m;
   }, [graph]);
   const maxCount = Math.max(1, ...graph.edges.map((e) => e.count || 1));
 
   return (
     <SlowSpin>
-      <mesh raycast={NOOP_RAYCAST}>
-        <sphereGeometry args={[R, 32, 24]} />
-        <meshBasicMaterial color={color} wireframe transparent opacity={0.07} />
-      </mesh>
+      <GlobeGlow color={col} radius={R_BIG} />
+      <GlobeRim color={col} radius={R_BIG} />
+      <GlobeWires radius={R_BIG} />
       {graph.edges.map((e, i) => {
         const a = pos.get(e.a);
         const b = pos.get(e.b);
         if (!a || !b) return null;
+        const w = (e.count || 1) / maxCount;
         return (
-          <Line key={i} points={arcPoints(a, b, 1.35)} color="#22b8d4" transparent
-            opacity={0.25 + 0.5 * ((e.count || 1) / maxCount)} lineWidth={1 + 2.4 * ((e.count || 1) / maxCount)} raycast={NOOP_RAYCAST} />
+          <Line key={i} points={arcPoints(a, b, 1.35)} color={LINK} transparent
+            opacity={0.22 + 0.5 * w} lineWidth={1 + 2.4 * w} raycast={NOOP_RAYCAST} />
         );
       })}
       {graph.nodes.map((n) => {
         const p = pos.get(n.resource_id)!;
-        const r = 0.42 + Math.min(0.85, Math.sqrt(n.entity_count || 1) * 0.14);
+        const r = topicNodeRadius(n);
+        const hot = hover === n.resource_id;
         return (
           <group key={n.resource_id} position={p}>
-            <mesh
-              onClick={(e) => {
-                e.stopPropagation();
-                const world = new THREE.Vector3();
-                e.object.getWorldPosition(world);
-                onDrill(n, world);
-              }}
+            <mesh geometry={UNIT_SPHERE} scale={r}
+              onClick={(e) => { e.stopPropagation(); onDrill(n, p); }}
               onPointerOver={(e) => { e.stopPropagation(); setHover(n.resource_id); document.body.style.cursor = 'pointer'; }}
               onPointerOut={() => { setHover(null); document.body.style.cursor = 'default'; }}
             >
-              <sphereGeometry args={[r, 20, 16]} />
-              <meshStandardMaterial color={n.color || '#8ea0ad'} emissive={n.color || '#8ea0ad'}
-                emissiveIntensity={hover === n.resource_id ? 0.9 : 0.35} roughness={0.4} />
+              <meshBasicMaterial color={neon(n.color)} />
             </mesh>
-            <Billboard position={[0, -r - 0.46, 0]}>
-              <Text fontSize={0.4} color="#eaf2f8" anchorX="center" outlineWidth={0.016} outlineColor="#0b1420" raycast={NOOP_RAYCAST}>
-                {n.name}
-              </Text>
-              <Text position={[0, -0.5, 0]} fontSize={0.26} color="#7d93a8" anchorX="center" raycast={NOOP_RAYCAST}>
-                {`${n.entity_count} entities`}
-              </Text>
-            </Billboard>
+            {hot && <GlobeRim color={HILITE} radius={r + 0.16} opacity={0.9} />}
+            <NodeLabel y={-r - 0.5} name={n.name} sub={`${n.entity_count} entities`} />
           </group>
         );
       })}
@@ -271,70 +383,218 @@ function ProjectSphere({ graph, color, onDrill }: {
   );
 }
 
-/* ── topic drill-in: top-N entity constellation ────────────────────────── */
+/* ══ layer 3 — topic drill-in: top-N entity constellation ════════════════ */
+const entityRadius = (salience: number, maxSal: number) => 0.14 + 0.3 * Math.sqrt(salience / maxSal);
+
 function Constellation({ items, color, edges, onPick, selectedId }: {
   items: EntitySummary[]; color: string;
   edges: { a: string; b: string }[];
   onPick: (id: string) => void; selectedId: string | null;
 }) {
   const [hover, setHover] = useState<string | null>(null);
-  const R = 6;
+  const col = neon(color);
   const pos = useMemo(() => {
     const m = new Map<string, THREE.Vector3>();
-    items.forEach((e, i) => {
-      const [x, y, z] = fib(i, Math.max(items.length, 2));
-      m.set(e.resource_id, new THREE.Vector3(x * R, y * R, z * R));
-    });
+    items.forEach((e, i) => m.set(e.resource_id, fibVec(i, Math.max(items.length, 2), R_BIG)));
     return m;
   }, [items]);
   const maxSal = Math.max(1, ...items.map((e) => e.salience));
 
   return (
     <SlowSpin speed={0.04}>
-      <mesh raycast={NOOP_RAYCAST}>
-        <sphereGeometry args={[R, 32, 24]} />
-        <meshBasicMaterial color={color} wireframe transparent opacity={0.06} />
-      </mesh>
+      <GlobeGlow color={col} radius={R_BIG} />
+      <GlobeRim color={col} radius={R_BIG} />
+      <GlobeWires radius={R_BIG} />
       {edges.map((e, i) => {
         const a = pos.get(e.a);
         const b = pos.get(e.b);
         if (!a || !b) return null;
-        return <Line key={i} points={arcPoints(a, b, 1.18)} color="#7af0e6" transparent opacity={0.22} lineWidth={1} raycast={NOOP_RAYCAST} />;
+        return <Line key={i} points={arcPoints(a, b, 1.18)} color={HILITE} transparent opacity={0.22} lineWidth={1} raycast={NOOP_RAYCAST} />;
       })}
       {items.map((e) => {
         const p = pos.get(e.resource_id)!;
-        const r = 0.14 + 0.3 * Math.sqrt(e.salience / maxSal);
+        const r = entityRadius(e.salience, maxSal);
         const active = hover === e.resource_id || selectedId === e.resource_id;
         return (
           <group key={e.resource_id} position={p}>
-            <mesh
+            <mesh geometry={UNIT_SPHERE} scale={r}
               onClick={(ev) => { ev.stopPropagation(); onPick(e.resource_id); }}
               onPointerOver={(ev) => { ev.stopPropagation(); setHover(e.resource_id); document.body.style.cursor = 'pointer'; }}
               onPointerOut={() => { setHover(null); document.body.style.cursor = 'default'; }}
             >
-              <sphereGeometry args={[r, 14, 12]} />
-              <meshStandardMaterial color={color} emissive={color} emissiveIntensity={active ? 1.4 : 0.4} roughness={0.4} />
+              <meshBasicMaterial color={col} />
             </mesh>
-            {selectedId === e.resource_id && (
-              <mesh raycast={NOOP_RAYCAST}>
-                <sphereGeometry args={[r + 0.12, 14, 12]} />
-                <meshBasicMaterial color="#7af0e6" wireframe transparent opacity={0.7} />
-              </mesh>
-            )}
+            {active && <GlobeRim color={selectedId === e.resource_id ? HILITE : col} radius={r + 0.12} opacity={0.95} />}
             {active && (
               <Html position={[0, r + 0.3, 0]} center zIndexRange={[30, 10]}>
-                <div style={{
-                  background: 'rgba(10,18,26,0.92)', color: '#eaf2f8', padding: '3px 9px', borderRadius: 6,
-                  font: '600 11.5px Segoe UI, sans-serif', whiteSpace: 'nowrap', pointerEvents: 'none',
-                  border: '1px solid rgba(122,240,230,0.25)'
-                }}>
-                  {e.name} · {e.salience} conn
-                </div>
+                <div className="spherechip">{e.name} · {e.salience} conn</div>
               </Html>
             )}
           </group>
         );
       })}
+    </SlowSpin>
+  );
+}
+
+/* ══ the morph ═══════════════════════════════════════════════════════════
+   The POC never moves the camera on a drill-in. The clicked ball's outline
+   grows into the next layer's globe while its contents fly from their seats to
+   their new positions; every sibling drifts outward and fades; the target's
+   wire globe and connection bundles only resolve in the last 45% of the run.
+   Playing the same path backwards is the "back" transition. */
+const MORPH_SECONDS = 0.9;
+const MORPH_ARC_SEG = 16;      /* line segments per in-flight connection arc */
+const ease = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+
+interface Shell { pos: THREE.Vector3; r: number; color: string; name: string; sub: string; selected: boolean }
+interface Mover { from: THREE.Vector3; to: THREE.Vector3; r0: number; r1: number; color: string; selected: boolean }
+interface MorphSpec {
+  id: number;
+  dir: 'in' | 'out';
+  color: string;                                       /* the target globe's hue */
+  shells: Shell[];
+  movers: Mover[];
+  edges: React.MutableRefObject<[number, number][]>;   /* indices into movers; filled late is fine */
+  swap: () => void;
+}
+
+function MorphRunner({ spec, onDone }: { spec: MorphSpec; onDone: () => void }) {
+  const t = useRef(0);
+  const done = useRef(false);
+  const rims = useRef<(THREE.LineLoop | null)[]>([]);
+  const labels = useRef<(THREE.Group | null)[]>([]);
+  const dots = useRef<(THREE.Mesh | null)[]>([]);
+  const glow = useRef<THREE.Material | null>(null);
+  const rim = useRef<THREE.LineLoop | null>(null);
+  const wires = useRef<THREE.Material | null>(null);
+  const edgeLine = useRef<THREE.LineSegments>(null);
+  const edgeCount = useRef(0);
+  const { camera } = useThree();
+
+  useEffect(() => { t.current = 0; done.current = false; }, [spec.id]);
+
+  useFrame((_, dt) => {
+    if (done.current) return;
+    /* clamp dt so a suspended tab (or stepped frames) can't skip the morph */
+    t.current = Math.min(1, t.current + Math.min(dt, 0.05) / MORPH_SECONDS);
+    const k = ease(t.current);
+    /* f = progress toward the big sphere; 'out' plays the same path backwards */
+    const f = spec.dir === 'in' ? k : 1 - k;
+    const late = Math.max(0, (f - 0.55) / 0.45);
+
+    spec.shells.forEach((s, i) => {
+      const scale = s.selected ? 1 - f : 1 + 0.45 * f;
+      const r = s.selected ? s.r + (R_BIG - s.r) * f : s.r;
+      const a = s.selected ? (1 - f * 0.85) : (1 - f);
+      const o = rims.current[i];
+      if (o) {
+        o.position.copy(s.pos).multiplyScalar(scale);
+        o.scale.setScalar(r);
+        o.quaternion.copy(camera.quaternion);
+        (o.material as THREE.Material).opacity = 0.38 * a;
+        o.visible = a > 0.01;
+      }
+      const lg = labels.current[i];
+      if (lg) {
+        lg.position.copy(s.pos).multiplyScalar(scale).setY(s.pos.y * scale - r - 0.9);
+        lg.visible = f < 0.55;
+        /* labels are the first thing to go — gone well before the layout settles */
+        const la = Math.max(0, Math.min(1, 1 - f * 1.8));
+        lg.traverse((child) => {
+          const txt = child as unknown as { fillOpacity?: number; outlineOpacity?: number };
+          if (txt.fillOpacity !== undefined) { txt.fillOpacity = la; txt.outlineOpacity = 0.85 * la; }
+        });
+      }
+    });
+
+    spec.movers.forEach((m, i) => {
+      const o = dots.current[i];
+      if (!o) return;
+      if (m.selected) {
+        o.position.lerpVectors(m.from, m.to, f);
+        o.scale.setScalar(m.r0 + (m.r1 - m.r0) * f);
+        (o.material as THREE.Material).opacity = 1;
+      } else {
+        o.position.copy(m.from).multiplyScalar(1 + 0.45 * f);
+        o.scale.setScalar(m.r0);
+        (o.material as THREE.Material).opacity = 1 - f;
+        o.visible = f < 0.99;
+      }
+    });
+
+    if (glow.current) glow.current.opacity = late;
+    if (wires.current) wires.current.opacity = late;
+    if (rim.current) {
+      rim.current.quaternion.copy(camera.quaternion);
+      rim.current.scale.setScalar(R_BIG);
+      (rim.current.material as THREE.Material).opacity = 0.2 * Math.max(late, f * 0.4);
+    }
+
+    /* connection bundles fade in over the last stretch, drawn between the dots'
+       current positions so they arrive with the layout rather than after it */
+    const line = edgeLine.current;
+    const pairs = spec.edges.current;
+    if (line) {
+      if (pairs.length !== edgeCount.current) {
+        edgeCount.current = pairs.length;
+        line.geometry.dispose();
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(pairs.length * MORPH_ARC_SEG * 6), 3));
+        line.geometry = g;
+      }
+      const attr = line.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
+      if (attr && pairs.length && late > 0.01) {
+        pairs.forEach(([a, b], i) => {
+          const A = dots.current[a];
+          const B = dots.current[b];
+          if (!A || !B) return;
+          /* the same curved sweep the settled layer draws, between in-flight dots */
+          const arc = arcPoints(A.position, B.position, 1.35, MORPH_ARC_SEG);
+          let w = i * MORPH_ARC_SEG * 6;
+          for (let s = 0; s < MORPH_ARC_SEG; s++) {
+            const p = arc[s];
+            const n = arc[s + 1];
+            attr.array[w++] = p.x; attr.array[w++] = p.y; attr.array[w++] = p.z;
+            attr.array[w++] = n.x; attr.array[w++] = n.y; attr.array[w++] = n.z;
+          }
+        });
+        attr.needsUpdate = true;
+      }
+      (line.material as THREE.Material).opacity = 0.45 * late;
+      line.visible = late > 0.01;
+    }
+
+    if (t.current >= 1) {
+      done.current = true;
+      onDone();
+    }
+  });
+
+  return (
+    <SlowSpin>
+      <GlobeGlow color={spec.color} radius={R_BIG} matRef={glow} />
+      <GlobeRim color={spec.color} radius={R_BIG} opacity={0} lineRef={rim} />
+      <GlobeWires radius={R_BIG} matRef={wires} />
+      {spec.shells.map((s, i) => (
+        <group key={'s' + i}>
+          <lineLoop ref={(o) => { rims.current[i] = o; }} geometry={UNIT_CIRCLE} raycast={NOOP_RAYCAST}>
+            <lineBasicMaterial color={s.color} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+          </lineLoop>
+          <group ref={(o) => { labels.current[i] = o; }}>
+            <NodeLabel y={0} size={0.42} name={s.name} sub={s.sub} />
+          </group>
+        </group>
+      ))}
+      {spec.movers.map((m, i) => (
+        <mesh key={'m' + i} ref={(o) => { dots.current[i] = o; }} geometry={UNIT_SPHERE} raycast={NOOP_RAYCAST}>
+          <meshBasicMaterial color={m.color} transparent />
+        </mesh>
+      ))}
+      <lineSegments ref={edgeLine} raycast={NOOP_RAYCAST}>
+        <bufferGeometry />
+        <lineBasicMaterial color={LINK} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+      </lineSegments>
     </SlowSpin>
   );
 }
@@ -350,19 +610,35 @@ function DevExpose({ controlsRef }: { controlsRef: React.RefObject<OrbitControls
   return null;
 }
 
+/* graph edges → index pairs into a morph's mover list (unknown endpoints dropped) */
+function edgePairs(graph: Graph | null | undefined, idx: Map<string, number>): [number, number][] {
+  if (!graph) return [];
+  const out: [number, number][] = [];
+  graph.edges.forEach((e) => {
+    const a = idx.get(e.a);
+    const b = idx.get(e.b);
+    if (a !== undefined && b !== undefined) out.push([a, b]);
+  });
+  return out;
+}
+
 /* ═══ the view ═════════════════════════════════════════════════════════ */
-type Level = { kind: 'galaxy' } | { kind: 'project'; projectId: string } | { kind: 'topic'; projectId: string | null; topicId: string };
+type Level ={ kind: 'galaxy' } | { kind: 'project'; projectId: string } | { kind: 'topic'; projectId: string | null; topicId: string };
 
 export function SphereView() {
   const { select, selectedId, topN, setTopN, projectScope, setProjectScope, autoRotate, setAutoRotate, refreshTick } = useManju();
   const [level, setLevel] = useState<Level>(
     projectScope !== 'all' ? { kind: 'project', projectId: projectScope } : { kind: 'galaxy' }
   );
-  const [dive, setDive] = useState<Dive | null>(null);
+  const [morph, setMorph] = useState<MorphSpec | null>(null);
   const [search, setSearch] = useState('');
   const dq = useDebounced(search, 250);
-  const coverRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<OrbitControlsImpl>(null!);
+  const morphSeq = useRef(0);
+  /* edges arrive with the target layer's fetch, often mid-morph — the runner
+     reads this ref every frame instead of capturing an empty list at click time */
+  const morphEdges = useRef<[number, number][]>([]);
+  const moverIndex = useRef<Map<string, number>>(new Map());
 
   const { data: projects } = useAsync(() => api.projects(), [refreshTick]);
 
@@ -376,9 +652,13 @@ export function SphereView() {
     return m;
   }, [projects, refreshTick]);
 
+  /* the drilled project's topic graph — no one-hop expansion, so the node set
+     is exactly the topics counted on the galaxy ball; keyed by project id (not
+     level) so it survives a topic drill-in and can power the back morph */
+  const graphProjectId = level.kind === 'galaxy' ? null : level.projectId;
   const { data: projGraph } = useAsync(
-    () => (level.kind === 'project' ? api.graph({ project: level.projectId, level: 'topic', expand: true }) : Promise.resolve(null)),
-    [level, refreshTick]
+    () => (graphProjectId ? api.graph({ project: graphProjectId, level: 'topic' }) : Promise.resolve(null)),
+    [graphProjectId, refreshTick]
   );
 
   const { data: topic } = useAsync(
@@ -401,34 +681,105 @@ export function SphereView() {
 
   const activeProject = level.kind === 'project' ? projects?.items.find((p) => p.resource_id === level.projectId) : null;
 
-  /* dive helpers — content swaps behind the cover, mid-flight */
-  const startDive = (dir: 'in' | 'out', center: THREE.Vector3, color: string, swap: () => void) => {
-    if (dive) return;
-    if (coverRef.current) {
-      coverRef.current.style.background = `radial-gradient(60% 60% at 50% 50%, ${color}33 0%, #0d1722 70%)`;
-    }
-    setDive({ dir, center, color, swap });
+  /* the target layer's edges land after the click; publish them into the ref so
+     the running morph can draw them as they arrive */
+  useEffect(() => {
+    if (!morph || !projGraph) return;
+    morphEdges.current = edgePairs(projGraph, moverIndex.current);
+  }, [morph, projGraph]);
+
+  /* ── morph builders ──────────────────────────────────────────────────── */
+
+  /* galaxy ⇄ one project. shells = every project ball; movers = every project's
+     topic dots, the clicked project's flying to their seats on the big globe. */
+  const buildProjectMorph = (target: ProjectSummary, dir: 'in' | 'out', swap: () => void): MorphSpec | null => {
+    if (!projects || !galaxyTopics) return null;
+    const centers = galaxyCenters(projects.items);
+    const shells: Shell[] = [];
+    const movers: Mover[] = [];
+    const idx = new Map<string, number>();
+    projects.items.forEach((p) => {
+      const c = centers.get(p.resource_id)!;
+      const R = projectRadius(p);
+      const topics = galaxyTopics.get(p.resource_id) || [];
+      const selected = p.resource_id === target.resource_id;
+      shells.push({
+        pos: c, r: R, color: neon(p.color), selected,
+        name: p.icon + ' ' + p.name, sub: `${topics.length} topics · ${p.member_count} resources`
+      });
+      topics.forEach((t, i) => {
+        if (selected) idx.set(t.resource_id, movers.length);
+        movers.push({
+          from: topicSeat(c, i, Math.max(topics.length, 2), R),
+          to: fibVec(i, Math.max(topics.length, 2), R_BIG),
+          r0: topicDotRadius(t), r1: topicNodeRadius(t), color: neon(t.color), selected
+        });
+      });
+    });
+    moverIndex.current = idx;
+    /* on the way out the topic graph is already loaded — take its edges now, since
+       leaving the project level clears it before the effect below could fire */
+    morphEdges.current = dir === 'out' ? edgePairs(projGraph, idx) : [];
+    return { id: ++morphSeq.current, dir, color: neon(target.color), shells, movers, edges: morphEdges, swap };
   };
 
-  const enterProject = (p: ProjectSummary, world: THREE.Vector3) =>
-    startDive('in', world, p.color, () => {
-      setLevel({ kind: 'project', projectId: p.resource_id });
-      setProjectScope(p.resource_id);
-    });
+  /* project ⇄ one topic. shells = the project's topic nodes; movers = the
+     clicked topic's entities, bursting out of the node into the constellation. */
+  const buildTopicMorph = (node: GraphNode, seat: THREE.Vector3, dir: 'in' | 'out', swap: () => void): MorphSpec | null => {
+    if (!projGraph) return null;
+    const shells: Shell[] = projGraph.nodes.map((n, i) => ({
+      pos: fibVec(i, Math.max(projGraph.nodes.length, 2), R_BIG),
+      r: topicNodeRadius(n), color: neon(n.color), selected: n.resource_id === node.resource_id,
+      name: n.name, sub: `${n.entity_count} entities`
+    }));
+    const n = Math.max(2, Math.min(topN, node.entity_count || 12));
+    const r0 = topicNodeRadius(node);
+    const movers: Mover[] = Array.from({ length: n }, (_, i) => ({
+      from: seat.clone().add(fibVec(i, n, r0 * 0.7)),
+      to: fibVec(i, n, R_BIG),
+      r0: 0.05, r1: 0.26, color: neon(node.color), selected: true
+    }));
+    moverIndex.current = new Map();
+    morphEdges.current = [];
+    return { id: ++morphSeq.current, dir, color: neon(node.color), shells, movers, edges: morphEdges, swap };
+  };
 
-  const enterTopic = (n: GraphNode, world: THREE.Vector3) =>
-    startDive('in', world, n.color || '#22b8d4', () => {
+  const run = (spec: MorphSpec | null, fallback: () => void) => {
+    if (!spec) { fallback(); return; }
+    spec.swap();          /* level flips now so the next layer's fetch overlaps the morph */
+    setMorph(spec);
+  };
+
+  const enterProject = (p: ProjectSummary) => {
+    if (morph) return;
+    const swap = () => { setLevel({ kind: 'project', projectId: p.resource_id }); setProjectScope(p.resource_id); };
+    run(buildProjectMorph(p, 'in', swap), swap);
+  };
+
+  const enterTopic = (n: GraphNode, seat: THREE.Vector3) => {
+    if (morph) return;
+    const swap = () => {
       setLevel({ kind: 'topic', projectId: level.kind === 'project' ? level.projectId : null, topicId: n.resource_id });
       setSearch('');
       select(n.resource_id);
-    });
+    };
+    run(buildTopicMorph(n, seat, 'in', swap), swap);
+  };
 
   const back = () => {
-    const color = level.kind === 'topic' ? (topic?.color || '#22b8d4') : (activeProject?.color || '#0891b2');
-    startDive('out', new THREE.Vector3(0, 0, 0), color, () => {
-      if (level.kind === 'topic') setLevel(level.projectId ? { kind: 'project', projectId: level.projectId } : { kind: 'galaxy' });
-      else { setLevel({ kind: 'galaxy' }); setProjectScope('all'); }
-    });
+    if (morph) return;
+    if (level.kind === 'topic') {
+      const parent = level.projectId;
+      const swap = () => setLevel(parent ? { kind: 'project', projectId: parent } : { kind: 'galaxy' });
+      const node = projGraph?.nodes.find((n) => n.resource_id === level.topicId);
+      const seatIdx = projGraph?.nodes.findIndex((n) => n.resource_id === level.topicId) ?? -1;
+      const seat = seatIdx >= 0 ? fibVec(seatIdx, Math.max(projGraph!.nodes.length, 2), R_BIG) : new THREE.Vector3();
+      run(node ? buildTopicMorph(node, seat, 'out', swap) : null, swap);
+    } else if (level.kind === 'project') {
+      const p = activeProject;
+      const swap = () => { setLevel({ kind: 'galaxy' }); setProjectScope('all'); };
+      run(p ? buildProjectMorph(p, 'out', swap) : null, swap);
+    }
   };
 
   const crumb =
@@ -437,23 +788,22 @@ export function SphereView() {
     (topic?.name || level.topicId);
 
   return (
-    <div className="canvashost" style={{ background: 'radial-gradient(1200px 800px at 50% 40%, #14222f 0%, #0b141d 60%, #070d13 100%)' }}>
+    <div className="canvashost sphereskin">
       <Canvas dpr={[1, 1.75]} gl={{ preserveDrawingBuffer: true }}
         resize={{ polyfill: ManualResizeObserver as unknown as typeof ResizeObserver }}
-        camera={{ position: [0, 5, 27], fov: 46, near: 0.1, far: 300 }}>
-        <color attach="background" args={['#0d1722']} />
+        camera={{ position: HOME_CAM.toArray(), fov: 46, near: 0.1, far: 300 }}>
+        <color attach="background" args={[BG]} />
         <ambientLight intensity={0.7} />
-        <pointLight position={[20, 24, 18]} intensity={900} color="#dff0ff" />
-        <Stars radius={90} depth={40} count={2200} factor={3} saturation={0} fade speed={0.4} />
         <Suspense fallback={null}>
-          {level.kind === 'galaxy' && projects && galaxyTopics && (
+          {morph && <MorphRunner spec={morph} onDone={() => setMorph(null)} />}
+          {!morph && level.kind === 'galaxy' && projects && galaxyTopics && (
             <Galaxy projects={projects.items} topicsByProject={galaxyTopics} onEnter={enterProject} />
           )}
-          {level.kind === 'project' && projGraph && (
-            <ProjectSphere graph={projGraph} color={activeProject?.color || '#0891b2'} onDrill={enterTopic} />
+          {!morph && level.kind === 'project' && projGraph && (
+            <ProjectSphere graph={projGraph} color={activeProject?.color || LINK} onDrill={enterTopic} />
           )}
-          {level.kind === 'topic' && ents && topic && (
-            <Constellation items={ents.items} color={topic.color || '#22b8d4'} edges={constellationEdges}
+          {!morph && level.kind === 'topic' && ents && topic && (
+            <Constellation items={ents.items} color={topic.color || LINK} edges={constellationEdges}
               onPick={(id) => select(id)} selectedId={selectedId} />
           )}
         </Suspense>
@@ -463,37 +813,30 @@ export function SphereView() {
           mouseButtons={{ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }}
           minDistance={4} maxDistance={70}
         />
-        <TransitionRunner dive={dive} onDone={() => setDive(null)} coverRef={coverRef} controlsRef={controlsRef} />
         <ReadyBeacon />
         <DevExpose controlsRef={controlsRef} />
       </Canvas>
-
-      {/* dive cover — tinted with the clicked sphere's color, driven per-frame */}
-      <div ref={coverRef} style={{
-        position: 'absolute', inset: 0, opacity: 0, pointerEvents: 'none', zIndex: 15,
-        background: '#0d1722', transition: 'none'
-      }} />
 
       <div className="hud tl">
         <div className="hudcard">
           <div className="htitle">🌐 Ontology Sphere</div>
           <div className="hsub">
-            {level.kind === 'galaxy' && 'Each sphere is a Project; dots are its Topics. Dashed arcs join Topics shared across projects. Click a sphere to dive in.'}
-            {level.kind === 'project' && 'Nodes are Topics sized by entity count; arcs aggregate the entity-level connections between them. Click a topic to dive into its constellation.'}
+            {level.kind === 'galaxy' && 'Each sphere is a Project; dots are its Topics. Dashed arcs join Topics shared across projects. Click a sphere to open it.'}
+            {level.kind === 'project' && 'Nodes are Topics sized by entity count; arcs aggregate the entity-level connections between them. Click a topic to open its constellation.'}
             {level.kind === 'topic' && 'The constellation shows the top-N most connected entities. Adjust N, search to pull anything in, click a star to inspect.'}
           </div>
           <div className="hsub" style={{ marginTop: 4 }}>
             Left-drag rotate · right-drag move · scroll zoom
           </div>
           <div className="sphere-crumb" style={{ marginTop: 9 }}>
-            {level.kind !== 'galaxy' && <button onClick={back} disabled={!!dive}>‹ Back</button>}
+            {level.kind !== 'galaxy' && <button onClick={back} disabled={!!morph}>‹ Back</button>}
             <span style={{ fontSize: 12.5, fontWeight: 700 }}>{crumb}</span>
           </div>
         </div>
       </div>
 
       <div className="hud tr">
-        <button className={'tbtn' + (autoRotate ? '' : '')} onClick={() => setAutoRotate(!autoRotate)}
+        <button className="tbtn" onClick={() => setAutoRotate(!autoRotate)}
           title="Toggle the slow automatic rotation of the spheres">
           {autoRotate ? '⟳ Auto-rotate: on' : '⊘ Auto-rotate: off'}
         </button>

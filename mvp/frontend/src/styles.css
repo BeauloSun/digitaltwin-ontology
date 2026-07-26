@@ -368,6 +368,32 @@ table.data td.mono { font-family: var(--mono); font-size: 12px; }
 .dim-note { font-size: 11px; color: var(--muted); }
 .load3d { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 13px; z-index: 5; }
 
+/* ─── sphere: POC art direction ──────────────────────────────────────────
+   The sphere canvas is near-black in either theme, so its chrome is pinned to
+   the POC's dark palette instead of following the light/dark tokens. */
+.sphereskin { background: radial-gradient(circle at 50% 42%, rgba(63, 227, 214, .05), transparent 60%), #070809; }
+.sphereskin .hudcard,
+.sphereskin .hudstat,
+.sphereskin .tbtn,
+.sphereskin .sphere-crumb button {
+  background: rgba(12, 15, 19, .85); border-color: rgba(150, 170, 190, .18); color: #cdd6de;
+}
+.sphereskin .hudcard .htitle { color: #e6edf2; }
+.sphereskin .hudcard .hsub,
+.sphereskin .hudstat { color: #8ea0ad; }
+.sphereskin .hudslider { color: #cdd6de; }
+.sphereskin .hudslider input[type="range"] { accent-color: #3fe3d6; }
+.sphereskin .sphere-crumb button { color: #7af0e6; }
+.sphereskin .sphere-crumb button:hover:not(:disabled),
+.sphereskin .tbtn:hover { border-color: rgba(63, 227, 214, .55); color: #7af0e6; }
+.sphereskin .sphere-crumb button:disabled { opacity: .45; }
+.sphereskin input[type="search"] { background: #0a0d11 !important; border-color: rgba(150, 170, 190, .18) !important; color: #cdd6de !important; }
+.spherechip {
+  background: rgba(10, 18, 26, .92); color: #eaf2f8; padding: 3px 9px; border-radius: 6px;
+  font: 600 11.5px 'Outfit Variable', system-ui, sans-serif; white-space: nowrap; pointer-events: none;
+  border: 1px solid rgba(122, 240, 230, .25);
+}
+
 /* ─── view-switch curtain ────────────────────────────────────────────── */
 .vtcurtain { position: fixed; inset: 0; z-index: 150; pointer-events: none; }
 

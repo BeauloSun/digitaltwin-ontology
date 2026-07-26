@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Manju — Data Ontology Platform POC (system design explorer + 3D ontology sphere)",
+  "description": "Manju — team brief: core model, system design + pending work, user journey, deployment scenarios",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

@@ -252,7 +252,9 @@ export function graphOf(
         resource_type: 'topic',
         name: t?.name ?? tid,
         color: colorFor(tid),
-        entity_count: ents.filter((e) => data.topicOf.get(e.resource_id) === tid).length
+        /* the topic's full registry count, not the in-scope slice — labels must
+           match what a topic drill-in actually lists */
+        entity_count: topicEntityIds(data, tid).length
       };
     }),
     edges: [...agg.entries()].map(([key, count]): GraphEdge => {

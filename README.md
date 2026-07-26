@@ -43,7 +43,8 @@ distinct and never silently become facts.
 
 | Path | Status | What it is |
 |---|---|---|
-| **`poc/`** | ✅ **canonical — start here** | The interactive demo webapp (React + Vite): the Product POC (animated galaxy → project sphere → row traces, connect, describe, storage) **and** the System Design area — a **scenario-aware Architecture Explorer** and **animated Deployment Scenarios**, both toggling the same four deployment profiles. See [`poc/README.md`](poc/README.md). |
+| **`mvp/`** | ✅ **the product — start here** | The real stack: FastAPI `/api/v1` + PostgreSQL/Neo4j/MongoDB/MinIO + four projection workers, and the React frontend with the Digital Twin, the **Ontology Sphere** and the Explorer. `node mvp/start.mjs --seed` brings all of it up on `:5173`. |
+| **`poc/`** | ✅ explainer deck | Four interactive graphs for sharing the design with the team: **G1 Core Model** (the Semantic Twin ontology), **G2 System Design** (what is built vs pending, with a ranked pending list), **G3 User Journey** (every function a person can trigger, and which are live), **G4 Deployment** (the four physical bindings). The ontology sphere that used to live here now ships for real in `mvp/frontend`. |
 | **`docs/`** | ✅ canonical | [`PRODUCT.md`](docs/PRODUCT.md) — product vision & the three-layer model in detail. [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) — system design: stack, deployment profiles, security, scaling, roadmap. [`design-notes.md`](docs/design-notes.md) — the tech-choice board, data flows, storage-router logic and design notes retired from the POC UI. |
 | `frontend/` | 🗄️ legacy | An earlier standalone React UI experiment (landing / auth / workspace / canvas). Superseded by `poc/`. |
 | `backend/` | 🗄️ archived exploration | A parallel "operational intelligence OS" kernel experiment (Go + PostgreSQL digestion engine, object store). Not the canonical direction; kept for reference — the ingestion/discovery code may be reusable later. |
@@ -59,12 +60,16 @@ the POC vision described here is.
 ```bash
 cd poc
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # http://localhost:5273
 ```
 
 `npm run build` produces a production build (also the fastest compile check).
-Demo state persists in `localStorage` (`manju-sd-v1`); use "Reset to defaults" in the top bar
-if the UI looks stale after data-model changes.
+The selected graph, layout and zoom persist in `localStorage` (`manju-poc-v2`).
+
+The POC sits on **:5273** so it can run beside the MVP, which owns `:5173`.
+
+For the real product — the one with data behind it — run `node mvp/start.mjs --seed` instead
+(frontend `:5173`, API `:8000`, stores in Docker). Both can be up at once.
 
 ## Where this stands (session pickup)
 
@@ -77,9 +82,10 @@ Decisions made 2026-07-06 (product owner):
 3. Projects render as a **galaxy of spheres with drill-in** (layer 1), and
 4. Row-level relations render as an **interactive drill-in trace** (layer 3).
 
-Built accordingly: galaxy view + project scoping, row-trace overlay, deployment-scenarios tab,
-security & deployment design notes, per-business projects + row stories in
-[`poc/src/data/manju.js`](poc/src/data/manju.js), and this documentation set.
+Built accordingly, and since carried into the MVP: the galaxy → project → topic sphere with its
+morph transitions now runs against the real backend in
+[`mvp/frontend/src/views/sphere/SphereView.tsx`](mvp/frontend/src/views/sphere/SphereView.tsx),
+while `poc/` became the four-graph explainer described above.
 
 Natural next steps: real ingestion behind the Connect screen, a live LLM behind "Ask the
 ontology" (it is a scripted demo today — labeled as such in the UI), project-level access
