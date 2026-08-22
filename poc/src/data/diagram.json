@@ -1,11 +1,144 @@
 {
   "manju": "system-design",
   "version": 1,
-  "savedAt": null,
-  "positions": {},
-  "customNodes": [],
-  "nodeEdits": {},
+  "savedAt": "2026-08-01T13:08:01.832Z",
+  "positions": {
+    "api-model": {
+      "x": 314.52643084430343,
+      "y": 261.1271392897832
+    },
+    "api-finder": {
+      "x": 330.076670986819,
+      "y": 427.7246395994245
+    },
+    "api-graph": {
+      "x": 420.2067003644628,
+      "y": 613.170882202144
+    },
+    "fe-app": {
+      "x": -25.075489795680507,
+      "y": 73.36559626903872
+    },
+    "fe-desktop": {
+      "x": -27.620166123235506,
+      "y": 177.43724306088785
+    },
+    "fe-wizard": {
+      "x": -23.9095087746459,
+      "y": 314.70013195005913
+    },
+    "api-workspace": {
+      "x": 656.953069846984,
+      "y": 248.50748805270118
+    },
+    "api-http": {
+      "x": 380.7571120222425,
+      "y": 44.5470771817436
+    },
+    "x-msa8m29k": {
+      "x": 330.4925833815954,
+      "y": 148.69859785413695
+    },
+    "fe-ask": {
+      "x": -32.27112383490916,
+      "y": 461.74593519613387
+    },
+    "fe-usage": {
+      "x": -29.43881680532086,
+      "y": 612.47052497415
+    },
+    "api-acl": {
+      "x": 311.2328185586454,
+      "y": 135.43691062000426
+    },
+    "wk-conn": {
+      "x": 1016.4845248892473,
+      "y": 152.57293134229877
+    },
+    "wk-card": {
+      "x": 1015.4827794341574,
+      "y": 268.78286443276124
+    },
+    "wk-resource": {
+      "x": 1014.2632461349978,
+      "y": 40.38836013816205
+    },
+    "wk-doc": {
+      "x": 1011.3643531050633,
+      "y": 537.1262098611292
+    },
+    "db-pg": {
+      "x": 1382.9384327715118,
+      "y": 33.639094575731065
+    },
+    "db-neo": {
+      "x": 1387.3934398023735,
+      "y": 244.79243208996388
+    },
+    "db-mongo": {
+      "x": 1392.4360441712643,
+      "y": 386.7114891482387
+    },
+    "db-s3": {
+      "x": 1386.903510252765,
+      "y": 548.6197525055129
+    },
+    "db-qdrant": {
+      "x": 1390.1003629499126,
+      "y": 697.4045180857185
+    },
+    "ai-sum": {
+      "x": 1761.7380192722503,
+      "y": 76.98687956348682
+    },
+    "ai-emb": {
+      "x": 1758.3249476608632,
+      "y": 180.96533935618288
+    },
+    "ai-answer": {
+      "x": 1757.250741888223,
+      "y": 316.8264933840584
+    },
+    "ai-ingest": {
+      "x": 1759.8616633427175,
+      "y": 496.0806344085781
+    },
+    "wk-embed": {
+      "x": 1010.1023974343731,
+      "y": 435.36274450628866
+    },
+    "x-msaapc0l": {
+      "x": 1385.001027266037,
+      "y": 138.50996134896286
+    }
+  },
+  "customNodes": [
+    {
+      "id": "x-msaapc0l",
+      "custom": true,
+      "x": 1381,
+      "y": 892,
+      "name": "Manju PostgreSQL",
+      "sub": "Store the connection projector result",
+      "what": "Storage",
+      "layer": "store",
+      "st": "planned",
+      "g": "storage"
+    }
+  ],
+  "nodeEdits": {
+    "db-pg": {
+      "name": "Customer PostgreSQL",
+      "sub": "authoritative",
+      "what": "Resource registry, Definitions and versions, Topic storage bindings, structured Properties, current Connection state, append-only Semantic Card versions and heads, and the transactional projection outboxes.",
+      "layer": "store",
+      "st": "live",
+      "g": "storage"
+    }
+  },
   "removedNodes": {},
   "customEdges": [],
-  "removedEdges": {}
+  "removedEdges": {
+    "db-pg__wk-conn": 1
+  }
 }
