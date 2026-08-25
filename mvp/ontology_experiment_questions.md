@@ -95,10 +95,10 @@ scored — only demoed.
 **Answer:**
 
 ```
-(metrics we will report:)
+Due to relationships are complicated, and difficult for human reviews to happen before the data gets generated. Therefore I recommend both methods produce relationships and connect the result into the mvp UI for human review. There are two very obvious metrics can be gathered during the relationship producing stage
 
-(ground truth: generated-from-truth / hand-labelled / other:)
-
+1. How much token costs are required to generate relationships for everything required during 'client onboarding' stage. 
+2. How much time it took to generate the entire client dataset relationship
 ```
 
 ---
@@ -117,10 +117,7 @@ the MVP has no `same_as` / merge concept today.
 **Answer:**
 
 ```
-(bank:)
-
-(cement:)
-
+Go ahead with your recommendation, in scope for bank dataset, and cement. Make the data more random and around 5% broken (like contains null values, same entity has different names, same customer might have different 'ids' like beneficial_owner_id and customer_id, beneficiary_id etc.)
 ```
 
 ---
@@ -140,11 +137,11 @@ relationships. If B can invent arbitrary relationship types, the two outputs are
 **Answer:**
 
 ```
-(shared taxonomy: yes / no)
+(shared taxonomy: yes)
 
-(does B run constrained or unconstrained:)
+(does B run constrained or unconstrained: Definitely unconstrained to fully utilize the model's power)
 
-(how novel-but-valid B output is credited:)
+(how novel-but-valid B output is credited: Human manual verification, huamn will give scores by reviewing the final produced ontology and see which one semantically and logically produced a better digital twin of the client's company. In our experiment case for both a bank and a cement factory.)
 
 ```
 
@@ -165,9 +162,7 @@ things at once.
 **Answer:**
 
 ```
-(both approaches start from:)
-
-(is schema/topic modeling in scope: yes / no / round two)
+Think about this scenario, when client has onboarded their company data (for now let's assume all sql / csv - i.e. structured data) to our platform. So the data must already be having the correct intended, human reviewed schema, data source. So the current experiment is for the ontology system to start from already connected but not cleaned data. Then starting to build the entire graph map system, digital twin, ontology or whatever you want to call it. Relationship graphs from the point where both mechanism will have full access to the data. So exactly to your point, the purpose of this is to see which method builds a better connection graph.
 
 ```
 
@@ -188,11 +183,9 @@ are different levers: raw rows can be large without every row becoming an entity
 **Answer:**
 
 ```
-(bank entities:)            (bank raw rows:)
+I would agree with you on both numbers. 
 
-(cement entities:)          (cement raw rows:)
-
-(expected connection counts, if we have a view:)
+Connection doesn't necessarily need to have a deteremined count, but maximum no more than all nodes has a connection between each individual entities or nodes (but it's totally fine if any two nodes doesn't have a connection because it doesn't make sense to have a connection)
 
 ```
 
@@ -211,7 +204,7 @@ relationships between entities?
 **Answer:**
 
 ```
-
+Relationships stays entity level, agree.
 ```
 
 ---
@@ -230,9 +223,9 @@ and S3 are not composed into the API, so there is no document store to put it in
 **Answer:**
 
 ```
-(unstructured share, bank:)          (cement:)
+(unstructured share, bank: 10%)          (cement: 40%)
 
-(where it lives: text properties / documents / other:)
+(where it lives: text properties / documents / If possible and easy to setup locally hosted Mongo DB connection and store data, you can implement that as well. Also check for minio, is it possible to make it looks like a locally hosted s3 bucket for object store?)
 
 ```
 
@@ -258,16 +251,65 @@ Noise types to consider, each with a rate:
 > and difficulty is tunable. Consider three tiers (clean / medium / nasty) per dataset so we can
 > see how each approach degrades as mess increases.
 
-**Answer:**
+**Answer:** 
 
-```
-(noise types in scope and rough rates:)
+**Rate budget — two separate denominators.** These defect families do not compete for the same
+rows, so they are budgeted separately:
 
-(tiers: yes / no)
+- **Record budget: at most 10% of rows in any source table carry at least one defect.** The
+  per-type rates below sum to ~12% of *defect instances*, but defects are allowed to **cluster**
+  (one bad migration batch produces several defects in the same rows, as in real life), so the
+  union lands at ~8–9% of rows. The generator enforces the 10% union cap.
+- **Entity-identity budget: separate, measured per entity, not per row.** Duplicate name variants
+  and cross-system ID mismatch can therefore run hotter without eating the record budget.
 
-(deterministic seed: yes / no)
+**Table 1 — record-level defects** (rates are for the `medium` tier, our default)
 
-```
+| # | Noise type | Applied per | Rate | Notes |
+|---|---|---|---|---|
+| 1 | Conflicting value for the same fact across systems | entity present in ≥2 systems | 2.0% | address / DOB / legal name disagree between systems |
+| 2 | Missing value where one is expected | field occurrence | 2.0% | mix of `null`, empty string, `"N/A"`, `"UNKNOWN"`, `"-"` |
+| 3 | Dangling or typo'd foreign key | FK occurrence | 1.5% | 1.0% point at nothing, 0.5% point at a wrong-but-existing row |
+| 4 | Stale record (was true ~2 years ago) | entity | 2.0% | closed account still `active`, departed employee still on roster |
+| 5 | Plausible-but-wrong value | field | 1.0% | right shape, wrong content — the hardest class for both approaches |
+| 6 | Orphan / test / migration junk rows | table rows | 1.0% | `TEST CUSTOMER 01`, `zzz_delete_me`, `1900-01-01` |
+| 7 | Fact present only in free text, never in a column | entity with a text field | 2.0% | separate from, and on top of, the by-design text share in B7 |
+| 8 | Within-system format anomaly | formattable field | 0.5% | hand-entered oddity inside an otherwise consistent system |
+| | **Sum of defect instances** | | **12.0%** | **union after clustering ≈ 8–9% of rows — under the 10% cap** |
+
+**Table 2 — entity-identity defects** (separate denominator: per entity)
+
+| # | Noise type | Applied per | Rate | Notes |
+|---|---|---|---|---|
+| 9 | Duplicate entity with name variant | entity | **8.0%** bank / 5.0% cement | `Acme Corp` / `ACME Corporation` / `Acme Crop`; 1–3 variants each |
+| 10 | Same real-world party under a different ID scheme | entity in ≥2 systems | **5.0%** | per A2 — `customer_id` / `beneficial_owner_id` / `beneficiary_id` disagree or are ambiguous |
+
+**Deliberately NOT counted as noise — systemic by design, not defects:**
+
+- **Cross-system format divergence.** System X writes dates `DD/MM/YYYY`, system Y ISO-8601,
+  amounts in cents vs. yuan, names `SURNAME, Given` vs. `Given Surname`. 100% *consistent within*
+  a system, inconsistent *between* systems. Realistic, and learnable once by either approach, so
+  it does not belong in the defect budget — but it must be generated.
+- **No shared customer key across systems** (per B10).
+- **The 20–30% of evidence that lives only in free text** (per B7) — that is the experiment's
+  design, not corruption.
+
+**Tiers: yes.** One multiplier applied over both tables:
+`clean ×0.25` · `medium ×1.0` (default) · `nasty ×2.5` (record union ≈20%, duplicates ≈20%).
+Same seed and same gold graph across tiers — only the multiplier changes — so the degradation
+curve of each approach is directly comparable.
+
+**Deterministic seed: yes.** `seed = hash(dataset, tier, spec_version)`, with **one RNG stream per
+noise type** so that adding or retuning type 9 does not reshuffle types 1–8. The generator emits a
+**defect ledger** (`defects.jsonl`): for every injected defect — record id, field, defect type,
+corrupted value, **true value**, and which gold relationships it affects. This is what lets us ask
+"which specific errors did each approach actually trip on" during the A1 UI review, and it makes
+the dataset exactly reproducible.
+
+**Recall floor: cap at 1%** the relationships whose *entire* evidence set is destroyed by noise.
+Some genuinely underivable relationships are realistic, but they must be a known, bounded floor
+rather than an accident — both approaches are expected to miss those, and we should not read that
+as a failure of either.
 
 ---
 
@@ -283,7 +325,7 @@ realistic and hard; it is also another variable.
 **Answer:**
 
 ```
-(bank:)            (cement:)
+Use Full english for both experimental cases.
 
 ```
 
@@ -301,10 +343,9 @@ Where systems overlap *inconsistently* is where the whole experiment lives.
 **Answer:**
 
 ```
-(systems:)
+(systems: Customer information, accounts, debit and credits, loans, CDS, market and stocks, OTC trading, derivatives, secured funding, MLO outflow, liquidity metrics, credit metrics, intercompany loans, deposits, HR, real estates, fx rates, private wealth management, etc..)
 
-(deliberate overlaps / shared-key policy:)
-
+(deliberate overlaps / shared-key policy: One customer might have multiple beneficial ids, some of the pwm entity might be masked due to data security - but we can worry about security later, just assume both methods has the same access across all data. FX rates should be different for each day, the same instrument might be listed on differnt stock exchanges so that they may have different identifiers and due to global time difference small amount of data might be empty - very small percentage), feel free to add more.
 ```
 
 ---
@@ -322,9 +363,9 @@ and multi-system asset registries that disagree about what equipment exists.
 **Answer:**
 
 ```
-(new topics/sources to add:)
+(new topics/sources to add: Cement truck scale, thermometer, more trucks, more workers, more furnaces, expand on the existing source. Client record, Raw material provider information, accounting record or profitability. Truck maintenance schedule, pending construction site or delivery schedules. Driver schedule and the driver's absense record etc...)
 
-(what mess to introduce:)
+(what mess to introduce: Latencies in GPS locations, so coordinates are not consistent. Sometimes simulate hardware break down, the weighing process of the cement might be inaccurate or the number might be missing, with a flag of human input)
 
 ```
 
