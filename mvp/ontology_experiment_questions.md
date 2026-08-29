@@ -1,514 +1,488 @@
-# Ontology Connection Experiment — Decision Questions
+# Ontology Connection Experiment — Decisions & Open Questions
 
-> **Purpose.** Our team has two competing ideas for how Manju builds the connection/relationship
-> layer of the ontology. We want to run a head-to-head experiment on two realistic, messy,
-> large-ish mock datasets (a mega bank and an expanded cement factory). This file collects every
-> question we need to answer *before* generating data, with space to fill in decisions.
+> **Purpose.** Two competing designs for Manju's connection/relationship layer, run head-to-head
+> on two realistic, messy mock datasets (a mega bank and an expanded cement factory). The goal of
+> the prerequisite work is to reach a **data-onboarded state** for both scenarios — clean schema,
+> dirty data, no relationships yet — so each team can then apply whatever agentic method or
+> algorithm they like, on identical data, for human review.
 >
-> **How to use.** Fill in the `**Answer:**` block under each question. Where you agree with the
-> recommendation, "agree" is a complete answer. Once Group A is filled in, we can write the
-> dataset specs (`*_concepts.md`) and only then start generating.
+> **Round 1 is answered and condensed into §2–§3 below.** Round 2 open questions are in §4 —
+> fill in the `**Answer:**` blocks there.
 >
-> Status: `DRAFT — awaiting answers`
-> Created: 2026-08-09 · Baseline: branch `poc/mvp` @ `27bba0c`
+> Status: `Round 1 settled · Round 2 open`
+> Created 2026-08-09 · Updated 2026-08-29 · Baseline: branch `poc/mvp` @ `27bba0c`
+> Round 1 questions and verbatim answers are preserved in this file's git history.
 
 ---
 
-## 0. The two approaches under test
+## 1. The two approaches
 
-**Option A — Algorithmic + curated catalog.**
-A pre-determined relationship catalog in the database, deterministic matching/join algorithms,
-a bit of AI at the edges, and a forward-deployment engineer working with the client to configure
-the relationships their business needs.
+| Short name | Approach |
+|---|---|
+| **`algo-catalog`** (Option A) | Pre-determined relationship catalog in the database + deterministic matching/join algorithms + light AI + a forward-deployment engineer configuring relationships with the client. |
+| **`llm-native`** (Option B) | An LLM establishes relationships from natural language, run across all datasets to build connections among projects, topics, and entities. |
 
-**Option B — LLM-native.**
-An LLM establishes relationships from natural language, run across all datasets to build
-connections among projects, topics, and entities.
+Use these two names everywhere — no personal ownership is assigned (per Round 1).
 
-Unknown: which produces better relationship quality, and which costs less (compute + human time).
+Unknown under test: which produces the better relationship graph, and which costs less in API spend.
 
 ---
 
-## 1. What the codebase gives us today (constraints on the experiment)
+## 2. Settled decisions (Round 1)
 
-Verified against `mvp/manju_database` and `mvp/manju_backend` at `27bba0c`. These facts shape
-several questions below, so they are recorded here rather than re-derived later.
+### 2.1 Experiment design
 
-**Connections**
-- Identity is the structural triple `(source_resource_id, connection_type_resource_id, target_resource_id)`
-  — `manju_database/postgresql/schema.py:460`. There is **no connection ID**.
-- There is **no confidence field, no candidate/proposal state, and no rationale field**.
-  `provenance_refs` exists in the schema but is **never populated through the API**
-  (`manju_backend/application/modeling.py:555`).
-- Every connection today is **manually authored** (API/seed script) or **derived from hierarchy**
-  (`parent_project_resource_id` / `parent_topic_resource_id` → the two reserved system
-  ConnectionTypes). Nothing rule-based or LLM-inferred writes connections.
-- ConnectionTypes are customer-created, but must map to one of **15 closed structural signatures**
-  (`manju_backend/ports/definition_model.py:75-92`) — e.g. `directed_entity_to_entity`,
-  `directed_entity_to_project`. The *structure* is governed; the *business meaning* is free.
-- Connections are written to PostgreSQL, then projected to Neo4j as `CONNECTION` edges by a worker.
-  Without the connection projection worker running, connections are invisible in the graph API.
+| # | Decision |
+|---|---|
+| **D-01** | **No pre-authored gold standard.** Both approaches produce relationships, load them into the MVP UI, and **humans review the result**. Judgement is "which produced a better semantic/logical digital twin of the client's company". |
+| **D-02** | **Two hard metrics captured during the build stage:** (1) token cost to generate all relationships for the whole "client onboarding" run; (2) wall-clock time to generate the full relationship set. |
+| **D-03** | **Entity resolution is in scope** for both datasets — same party under different names and different ID schemes (`customer_id` / `beneficial_owner_id` / `beneficiary_id`), plus nulls. |
+| **D-04** | **One shared relationship taxonomy exists**, but `llm-native` runs **fully unconstrained** to exploit the model. Novel-but-valid output is credited by human review, not penalised. |
+| **D-05** | **Both approaches start from the same already-onboarded, already-modeled entity layer.** Schema is correct and human-reviewed (as if the client onboarded structured SQL/CSV); the *data* is dirty. Schema/topic-template design is **not** part of the contest. |
 
-**Existing mock data (the cement factory)**
-- `mvp/scripts/cement_factory_fixture.mjs` — 3 projects, 7 topics, **103 entities**,
-  809 property values, **123 connections**, 6 connection types + 1 membership type.
-- The fixture *also* contains 16 declared data sources and 6 AI "candidate" suggestions with
-  confidence and rationale — but `seed_demo.mjs` **deliberately skips both** (no product surface).
-- Data is clean, internally consistent, and hand-authored. It is a demo, not a test corpus.
+### 2.2 Data content and shape
 
-**Ingestion**
-- The only paths in are one-resource-at-a-time HTTP writes, and the browser CSV wizard
-  (parses client-side, capped at **300 rows**). No server-side ingestion, no file landing zone,
-  no connectors. MongoDB and S3 adapters exist but are **not composed into the API**.
-- Topic storage supports **SQL only**; property kinds are text / integer / decimal / boolean /
-  date / datetime.
+| # | Decision |
+|---|---|
+| **D-06** | **Scale:** bank ≈ 5,000–20,000 entities across the source systems; cement expanded to ≈ 1,000–2,000 entities (from today's 103). Plus high-volume raw rows that are *not* entities. |
+| **D-07** | **Relationships are entity-level only.** Raw rows (transactions, telemetry, FX ticks) are **evidence**, never endpoints. No row-level edges. |
+| **D-08** | **Connection count is not fixed.** Upper bound is all-pairs; sparse is fine where a connection makes no business sense. |
+| **D-09** | **Unstructured share:** bank **10%**, cement **40%** of evidence lives only in free text. |
+| **D-10** | **Language: full English** for both datasets. |
+| **D-11** | **Noise model adopted as specified** — see §3. Record-level defects capped at a **10% union of rows**; entity-identity defects on a separate per-entity denominator (duplicates 8% bank / 5% cement; ID-scheme mismatch 5%). Three tiers, deterministic seed, defect ledger emitted. |
+| **D-12** | **Bank systems:** customer information, accounts, debits/credits, loans, CDS, market & stocks, OTC trading, derivatives, secured funding, MLO outflow, liquidity metrics, credit metrics, intercompany loans, deposits, HR, real estate, FX rates, private wealth management. Overlaps: multiple beneficial IDs per customer; PWM entities partially masked (**security deferred — both methods get identical full access**); FX rates vary daily; the same instrument listed on multiple exchanges under different identifiers; small gaps from global time-zone differences. |
+| **D-13** | **Cement expansion:** truck scale, thermometers, more trucks/workers/furnaces, client records, raw-material providers, accounting/profitability, truck maintenance schedules, construction-site and delivery schedules, driver schedules and absence records. Mess: GPS latency producing inconsistent coordinates, simulated hardware breakdowns, inaccurate or missing weighing values flagged as human input. |
 
-**Cost and blast radius**
-- Every seeded resource triggers a semantic card (LLM summary) and an embedding. Seeding 20k
-  entities = ~20k Qwen calls unless the pipeline is made optional per profile.
-- The digital-twin frontend view is **hard-bound to 44 specific `ent-*` fixture IDs**
-  (`mvp/frontend/src/views/twin/sceneConfig.ts`), so changing those IDs breaks the demo.
-- There is no bulk load, no bulk delete, and no reset short of `docker compose down -v`.
+### 2.3 Infrastructure and logistics
 
----
+| # | Decision |
+|---|---|
+| **D-14** | **Output review happens in the MVP UI** — two tabs, sphere format, one per approach. The UI must let a human judge which is better **and record a reason**. Verdicts stored in a simple SQL table in the backend. |
+| **D-15** | **Both approaches must emit confidence, evidence, and rationale** per proposed relationship. A deterministic algorithm must still emit deterministic calculation logs. Output format and storage are each team's choice. |
+| **D-16** | **Bulk load directly into PostgreSQL in batches** — no HTTP API round-trip for seeding. |
+| **D-17** | **Existing demo data is disposable.** Anything not reused by the new datasets may be deleted. |
+| **D-18** | **Cost accounting:** each team fills in a YAML of token unit costs for their model before starting. **Human time is not counted** — only API spend. Quality of the resulting ontology is weighed alongside cost. |
+| **D-19** | **No owners, no deadlines.** Work happens as people have time. Refer to approaches by short name only. |
 
-## Group A — Experiment design
-*These determine whether the experiment can be scored at all. Answer these first; everything
-downstream depends on them.*
+### 2.4 Reconciliation note
 
-### A1. What exactly are we measuring, and against what truth?
-
-"Better performance" needs an operational definition. Candidate metrics: precision / recall of
-produced relationships, cost per confirmed relationship, wall-clock time to first usable
-ontology, and human hours (FDE configuration time for A, review/correction time for B).
-
-The deeper question is whether a **ground truth** exists. Without one, neither approach can be
-scored — only demoed.
-
-> **Recommendation.** Author the ground-truth ontology *first* — the complete correct set of
-> entities and relationships — then **generate the messy data from it** by corrupting,
-> fragmenting, and scattering that truth across source systems. This makes gold labels free and
-> exact. If we generate messy data first and try to label it afterwards, we will not have a
-> reliable gold standard and the experiment cannot produce a verdict.
-> This is the single most important decision in this document.
-
-**Answer:**
-
-```
-Due to relationships are complicated, and difficult for human reviews to happen before the data gets generated. Therefore I recommend both methods produce relationships and connect the result into the mvp UI for human review. There are two very obvious metrics can be gathered during the relationship producing stage
-
-1. How much token costs are required to generate relationships for everything required during 'client onboarding' stage. 
-2. How much time it took to generate the entire client dataset relationship
-```
+A2 said "around 5% broken"; §3's table is more specific and **supersedes** it — the record-defect
+union lands at ~8–9% of rows, with entity-identity defects budgeted separately. Same intent,
+sharper numbers.
 
 ---
 
-### A2. Is entity resolution in scope, or only relationships between already-distinct entities?
+## 3. The noise model (settled)
 
-"These five records across core banking, CRM, and the card system are the same customer" is the
-canonical hard problem for a bank — and it is exactly where the two approaches should diverge
-most (deterministic matching rules vs. LLM judgment). But it is also a large chunk of work, and
-the MVP has no `same_as` / merge concept today.
+**Two separate denominators.** Record defects and identity defects do not compete for the same rows.
 
-> **Recommendation.** In scope for the bank dataset, lightly in scope for cement (e.g. the same
-> supplier appearing under two spellings). If we exclude it, we are mostly testing lookup-table
-> quality and the experiment gets much less interesting.
+- **Record budget:** at most **10% of rows** in any source table carry at least one defect.
+  Per-type rates sum to ~12% of *defect instances*, but defects are allowed to **cluster** (one bad
+  migration batch damages the same rows repeatedly, as in real life), so the union lands at ~8–9%.
+  The generator enforces the 10% cap.
+- **Identity budget:** measured **per entity**, so duplicates can run hotter without consuming the
+  record budget.
 
-**Answer:**
-
-```
-Go ahead with your recommendation, in scope for bank dataset, and cement. Make the data more random and around 5% broken (like contains null values, same entity has different names, same customer might have different 'ids' like beneficial_owner_id and customer_id, beneficiary_id etc.)
-```
-
----
-
-### A3. Do both approaches share one relationship taxonomy?
-
-Option A presumes a pre-determined catalog. Option B produces free-form natural-language
-relationships. If B can invent arbitrary relationship types, the two outputs are not comparable.
-
-> **Recommendation.** Define a canonical **gold taxonomy** per dataset (bank: `owns_account`,
-> `transacts_with`, `guarantees`, `employed_by`, `reports_to`, `same_customer`, `collateral_for`,
-> …). Option A receives it upfront as its catalog. Option B runs **unconstrained**, and its output
-> is mapped onto the taxonomy for scoring — with a separate, human-judged bucket for
-> "novel but genuinely valid" relationships, so B gets credit for discovering things we did not
-> anticipate rather than being penalised for them.
-
-**Answer:**
-
-```
-(shared taxonomy: yes)
-
-(does B run constrained or unconstrained: Definitely unconstrained to fully utilize the model's power)
-
-(how novel-but-valid B output is credited: Human manual verification, huamn will give scores by reviewing the final produced ontology and see which one semantically and logically produced a better digital twin of the client's company. In our experiment case for both a bank and a cement factory.)
-
-```
-
----
-
-### A4. What layer do the two approaches consume — raw sources, or already-modeled entities?
-
-"Non-cleaned data" implies raw source dumps. But if **schema modeling** (deciding what the topics
-and templates are) is also part of the contest, the scope explodes and we end up measuring two
-things at once.
-
-> **Recommendation.** Mock at the **raw source level** (per-system tables/CSVs with all their
-> mess), but ship a fixed, shared **base modeling** into Manju topics/entities that both
-> approaches start from. The experiment then reads: *given the same messy sources and the same
-> entity layer, who builds the better connection graph.* Keep topic-template design out of
-> round one; it can be round two.
-
-**Answer:**
-
-```
-Think about this scenario, when client has onboarded their company data (for now let's assume all sql / csv - i.e. structured data) to our platform. So the data must already be having the correct intended, human reviewed schema, data source. So the current experiment is for the ontology system to start from already connected but not cleaned data. Then starting to build the entire graph map system, digital twin, ontology or whatever you want to call it. Relationship graphs from the point where both mechanism will have full access to the data. So exactly to your point, the purpose of this is to see which method builds a better connection graph.
-
-```
-
----
-
-## Group B — Data content and shape
-
-### B5. Scale targets
-
-Volume drives generator design, runtime, and LLM cost. Note that entity count and raw-row count
-are different levers: raw rows can be large without every row becoming an entity.
-
-> **Recommendation.** Bank: ~5,000–20,000 entities across 8–12 source systems, plus high-volume
-> raw rows (transactions in the millions) that are **not** entities. Cement: expand to
-> ~1,000–2,000 entities (from today's 103). Agree the numbers before writing the generator —
-> they drive question C12.
-
-**Answer:**
-
-```
-I would agree with you on both numbers. 
-
-Connection doesn't necessarily need to have a deteremined count, but maximum no more than all nodes has a connection between each individual entities or nodes (but it's totally fine if any two nodes doesn't have a connection because it doesn't make sense to have a connection)
-
-```
-
----
-
-### B6. Relationship granularity ceiling
-
-The MVP connects entities, projects, and topics. There is **no row-level edge** in the schema.
-So: are transactions/sensor readings/batch logs *endpoints* of relationships, or *evidence* for
-relationships between entities?
-
-> **Recommendation.** Relationships stay **entity-level**. Raw rows are evidence from which
-> relationships are inferred, never endpoints. This matches the schema, keeps volumes sane, and
-> keeps both approaches solving the same problem.
-
-**Answer:**
-
-```
-Relationships stays entity level, agree.
-```
-
----
-
-### B7. Structured vs. unstructured mix
-
-If Option B's advantage is reading messy natural language (KYC notes, contracts, maintenance
-logs, email threads, meeting minutes), the data must actually contain that language. But Mongo
-and S3 are not composed into the API, so there is no document store to put it in today.
-
-> **Recommendation.** Include unstructured text as **long-text properties on entities** (works
-> today with the `text` property kind) rather than blocking on S3/Mongo composition. Target
-> roughly **20–30% of the bank's evidence living only in free text**, so the experiment actually
-> discriminates between the two approaches instead of both reading the same tidy columns.
-
-**Answer:**
-
-```
-(unstructured share, bank: 10%)          (cement: 40%)
-
-(where it lives: text properties / documents / If possible and easy to setup locally hosted Mongo DB connection and store data, you can implement that as well. Also check for minio, is it possible to make it looks like a locally hosted s3 bucket for object store?)
-
-```
-
----
-
-### B8. The noise model — what "non-cleaned" concretely means
-
-"Realistic and messy" needs to be written down as a spec, or the generator will produce whatever
-mess we happen to think of that day and the two datasets will not be comparable in difficulty.
-
-Noise types to consider, each with a rate:
-- duplicate entities with name variants (`Acme Corp` / `ACME Corporation` / `Acme Crop`)
-- conflicting values for the same fact across systems (two different addresses, two birthdates)
-- missing / typo'd / dangling foreign keys
-- format chaos — dates, currencies, phone numbers, ID formats, units
-- stale records that were true two years ago
-- plausible-but-wrong values (right shape, wrong content)
-- orphan records, test rows, and junk left by a migration
-- free-text fields carrying facts that should have been columns
-
-> **Recommendation.** A written corruption spec with per-type rates, applied by a **deterministic
-> seeded generator** — so the data is reproducible, both teams receive bit-identical datasets,
-> and difficulty is tunable. Consider three tiers (clean / medium / nasty) per dataset so we can
-> see how each approach degrades as mess increases.
-
-**Answer:** 
-
-**Rate budget — two separate denominators.** These defect families do not compete for the same
-rows, so they are budgeted separately:
-
-- **Record budget: at most 10% of rows in any source table carry at least one defect.** The
-  per-type rates below sum to ~12% of *defect instances*, but defects are allowed to **cluster**
-  (one bad migration batch produces several defects in the same rows, as in real life), so the
-  union lands at ~8–9% of rows. The generator enforces the 10% union cap.
-- **Entity-identity budget: separate, measured per entity, not per row.** Duplicate name variants
-  and cross-system ID mismatch can therefore run hotter without eating the record budget.
-
-**Table 1 — record-level defects** (rates are for the `medium` tier, our default)
+**Table 1 — record-level defects** (`medium` tier)
 
 | # | Noise type | Applied per | Rate | Notes |
 |---|---|---|---|---|
-| 1 | Conflicting value for the same fact across systems | entity present in ≥2 systems | 2.0% | address / DOB / legal name disagree between systems |
-| 2 | Missing value where one is expected | field occurrence | 2.0% | mix of `null`, empty string, `"N/A"`, `"UNKNOWN"`, `"-"` |
-| 3 | Dangling or typo'd foreign key | FK occurrence | 1.5% | 1.0% point at nothing, 0.5% point at a wrong-but-existing row |
-| 4 | Stale record (was true ~2 years ago) | entity | 2.0% | closed account still `active`, departed employee still on roster |
-| 5 | Plausible-but-wrong value | field | 1.0% | right shape, wrong content — the hardest class for both approaches |
+| 1 | Conflicting value for the same fact across systems | entity in 2+ systems | 2.0% | address / DOB / legal name disagree |
+| 2 | Missing value where one is expected | field occurrence | 2.0% | `null`, empty, `"N/A"`, `"UNKNOWN"`, `"-"` |
+| 3 | Dangling or typo'd foreign key | FK occurrence | 1.5% | 1.0% point at nothing, 0.5% at a wrong-but-existing row |
+| 4 | Stale record (true ~2 years ago) | entity | 2.0% | closed account still `active`, departed employee still rostered |
+| 5 | Plausible-but-wrong value | field | 1.0% | right shape, wrong content — hardest class |
 | 6 | Orphan / test / migration junk rows | table rows | 1.0% | `TEST CUSTOMER 01`, `zzz_delete_me`, `1900-01-01` |
-| 7 | Fact present only in free text, never in a column | entity with a text field | 2.0% | separate from, and on top of, the by-design text share in B7 |
-| 8 | Within-system format anomaly | formattable field | 0.5% | hand-entered oddity inside an otherwise consistent system |
-| | **Sum of defect instances** | | **12.0%** | **union after clustering ≈ 8–9% of rows — under the 10% cap** |
+| 7 | Fact only in free text, never in a column | entity with a text field | 2.0% | on top of D-09's by-design text share |
+| 8 | Within-system format anomaly | formattable field | 0.5% | hand-entered oddity inside a consistent system |
+| | **Sum of instances** | | **12.0%** | **union after clustering ≈ 8–9% of rows** |
 
-**Table 2 — entity-identity defects** (separate denominator: per entity)
+**Table 2 — entity-identity defects** (per entity)
 
 | # | Noise type | Applied per | Rate | Notes |
 |---|---|---|---|---|
-| 9 | Duplicate entity with name variant | entity | **8.0%** bank / 5.0% cement | `Acme Corp` / `ACME Corporation` / `Acme Crop`; 1–3 variants each |
-| 10 | Same real-world party under a different ID scheme | entity in ≥2 systems | **5.0%** | per A2 — `customer_id` / `beneficial_owner_id` / `beneficiary_id` disagree or are ambiguous |
+| 9 | Duplicate entity with name variant | entity | **8.0%** bank / 5.0% cement | `Acme Corp` / `ACME Corporation` / `Acme Crop`; 1–3 variants |
+| 10 | Same party under a different ID scheme | entity in 2+ systems | **5.0%** | `customer_id` / `beneficial_owner_id` / `beneficiary_id` disagree |
 
-**Deliberately NOT counted as noise — systemic by design, not defects:**
+**Systemic by design — generated, but NOT counted as defects:** cross-system format divergence
+(dates `DD/MM/YYYY` vs ISO, cents vs yuan, `SURNAME, Given` vs `Given Surname` — 100% consistent
+*within* each system); no shared customer key across systems; the D-09 free-text share.
 
-- **Cross-system format divergence.** System X writes dates `DD/MM/YYYY`, system Y ISO-8601,
-  amounts in cents vs. yuan, names `SURNAME, Given` vs. `Given Surname`. 100% *consistent within*
-  a system, inconsistent *between* systems. Realistic, and learnable once by either approach, so
-  it does not belong in the defect budget — but it must be generated.
-- **No shared customer key across systems** (per B10).
-- **The 20–30% of evidence that lives only in free text** (per B7) — that is the experiment's
-  design, not corruption.
+**Tiers:** `clean x0.25` · `medium x1.0` (default) · `nasty x2.5`. Same seed and same underlying
+data across tiers, so degradation curves are comparable.
 
-**Tiers: yes.** One multiplier applied over both tables:
-`clean ×0.25` · `medium ×1.0` (default) · `nasty ×2.5` (record union ≈20%, duplicates ≈20%).
-Same seed and same gold graph across tiers — only the multiplier changes — so the degradation
-curve of each approach is directly comparable.
-
-**Deterministic seed: yes.** `seed = hash(dataset, tier, spec_version)`, with **one RNG stream per
-noise type** so that adding or retuning type 9 does not reshuffle types 1–8. The generator emits a
-**defect ledger** (`defects.jsonl`): for every injected defect — record id, field, defect type,
-corrupted value, **true value**, and which gold relationships it affects. This is what lets us ask
-"which specific errors did each approach actually trip on" during the A1 UI review, and it makes
-the dataset exactly reproducible.
-
-**Recall floor: cap at 1%** the relationships whose *entire* evidence set is destroyed by noise.
-Some genuinely underivable relationships are realistic, but they must be a known, bounded floor
-rather than an accident — both approaches are expected to miss those, and we should not read that
-as a failure of either.
+**Determinism:** `seed = hash(dataset, tier, spec_version)`, one RNG stream per noise type so
+retuning one type does not reshuffle the others. The generator emits `defects.jsonl` — record id,
+field, defect type, corrupted value, **true value** — which makes datasets exactly reproducible and
+lets us ask afterwards which specific errors each approach tripped on.
 
 ---
 
-### B9. Language
+## 4. Round 2 — open questions
 
-The docs are bilingual and the LLM in the stack is Qwen. Mixed-language entity matching is
-realistic and hard; it is also another variable.
+Everything below blocks either the generator or the review harness. Group D must be answered before
+data generation starts; Group E before the experiment can be judged; Group F is platform work we
+must scope.
 
-> **Recommendation.** Mixed Chinese/English for the bank (realistic for the market, and it
-> genuinely stresses both approaches). Mostly English for cement, to keep one variable stable
-> across the two datasets.
+---
+
+## Group D — Data architecture
+
+### D-Q1. Where do high-volume non-entity rows physically live? **(blocker)**
+
+D-07 says transactions, FX ticks and telemetry are *evidence*, not entities. But Manju has nowhere
+to put them: a Topic stores one row per **Entity** in a `topic_data.*` table, and `StorageKind`
+accepts **`sql` only** (`manju_backend/ports/definition_model.py:22-24`). Millions of transaction
+rows cannot become entities without destroying the D-06 scale target — and if they live nowhere,
+neither approach can use them as evidence at all.
+
+> **Recommendation.** Create a separate, read-only **`source_*` PostgreSQL schema** in the same
+> database, mirroring what the client's actual source systems look like — `source_corebank.txn`,
+> `source_fx.rate_daily`, `source_iot.sensor_reading`, etc. Both approaches get full read access.
+> Manju's `manju` / `topic_data` schemas hold only the entity layer. This matches D-05's story
+> ("the client has onboarded their data"), keeps entity counts honest, and needs **zero backend
+> change**.
 
 **Answer:**
 
 ```
-Use Full english for both experimental cases.
 
 ```
 
 ---
 
-### B10. Bank domain coverage — which silos exist, and where do they overlap?
+### D-Q2. Is there a time dimension, and what is the "as-of" policy?
 
-Where systems overlap *inconsistently* is where the whole experiment lives.
+Daily FX rates, telemetry drift, maintenance schedules, delivery schedules, driver absences and the
+"stale record" defect all imply a time axis. But a Manju Entity holds **current state only** — no
+validity interval, no history, no temporal edge.
 
-> **Recommendation.** 8–12 systems: core banking (accounts/balances), CRM, cards, loans +
-> collateral, payments/SWIFT, KYC/compliance case notes, HR + branch ops, and a data-warehouse
-> extract that is subtly out of date. Deliberately overlapping customers with **inconsistent
-> customer IDs across systems** — no clean shared key.
+> **Recommendation.** Fix a single **as-of date** for the whole dataset (e.g. `2026-06-30`). The
+> entity layer is a snapshot at that instant; all time-series lives in the `source_*` tables as
+> evidence with real timestamps. Relationships are therefore "true as of the snapshot date", and
+> D-11's stale-record defect means "this row disagrees with the snapshot". Temporal relationships
+> ("was a customer in 2023") are out of scope for round one.
 
 **Answer:**
 
 ```
-(systems: Customer information, accounts, debit and credits, loans, CDS, market and stocks, OTC trading, derivatives, secured funding, MLO outflow, liquidity metrics, credit metrics, intercompany loans, deposits, HR, real estates, fx rates, private wealth management, etc..)
 
-(deliberate overlaps / shared-key policy: One customer might have multiple beneficial ids, some of the pwm entity might be masked due to data security - but we can worry about security later, just assume both methods has the same access across all data. FX rates should be different for each day, the same instrument might be listed on differnt stock exchanges so that they may have different identifiers and due to global time difference small amount of data might be empty - very small percentage), feel free to add more.
 ```
 
 ---
 
-### B11. Cement factory expansion — what gets added?
+### D-Q3. Where does the unstructured text live? *(answering your B7 question directly)*
 
-Today: 3 projects, 7 topics, 103 entities, 123 clean connections, plus 16 *declared but unseeded*
-data sources. The expansion should add the mess that a real plant has: maintenance logs, shift
-handover notes, supplier contracts, quality-lab results, sensor telemetry with drift and gaps,
-and multi-system asset registries that disagree about what equipment exists.
+**MongoDB and MinIO are already running** in `manju_database/compose.yaml` (lines 92 and 121), and
+both adapters are implemented and tested (`manju_database/mongodb/document_store.py`,
+`manju_database/s3/object_store.py`). MinIO **is** already a locally-hosted S3-compatible object
+store, with a bucket-init job. So the infrastructure exists — but neither adapter is wired into the
+API (`manju_backend/composition.py` imports neither), and using Mongo as *Topic storage* is blocked
+by the `StorageKind` enum, which would need a backend change plus a new adapter path.
 
-> **Recommendation.** Expand along the 16 already-declared sources rather than inventing new
-> ones, and preserve the existing entity IDs used by the twin view (see C13).
+Three options, increasing cost:
+
+1. **Text properties only** — long text on entities. Works today, zero backend change.
+2. **Text properties + MinIO for original documents** — scanned contracts, PDF-ish blobs and raw
+   log files land in MinIO; entities carry a text excerpt plus the object key. Uses existing infra,
+   no `StorageKind` change, because the object store is read directly rather than through Topic
+   storage.
+3. **Full document-storage wiring** — extend `StorageKind`, compose the Mongo adapter, add the
+   document Topic path. Real backend work, and it changes product code for an experiment.
+
+> **Recommendation. Option 2.** Cement at 40% unstructured (D-09) genuinely benefits from real
+> documents, and MinIO is free to use since it is already up. Skip option 3 — wiring document Topic
+> storage is product work the experiment does not need, and it would put schema changes on the
+> critical path.
 
 **Answer:**
 
 ```
-(new topics/sources to add: Cement truck scale, thermometer, more trucks, more workers, more furnaces, expand on the existing source. Client record, Raw material provider information, accounting record or profitability. Truck maintenance schedule, pending construction site or delivery schedules. Driver schedule and the driver's absense record etc...)
-
-(what mess to introduce: Latencies in GPS locations, so coordinates are not consistent. Sometimes simulate hardware break down, the weighing process of the cement might be inaccurate or the number might be missing, with a flag of human input)
 
 ```
 
 ---
 
-## Group C — Infrastructure and logistics
+### D-Q4. Bank scope: final entity count, and which systems are phase 1?
 
-### C12. Where do experiment outputs go?
+D-12 lists **18 source systems**, several of which are deep domains on their own (CDS, OTC
+derivatives, secured funding, MLO outflow, liquidity/credit metrics). Modelling all 18 at realistic
+fidelity is a very large generator, and thin fake versions of the exotic ones would add volume
+without adding relationship signal.
 
-Neither approach has a place to write proposals: no confidence, no candidate state, no rationale,
-no reachable evidence field. Writing directly into `manju.connections` loses everything that makes
-the comparison interesting, and pollutes the authoritative store with unverified output.
-
-> **Recommendation.** Do **not** block the experiment on product schema changes. Both approaches
-> write proposed relationships (with confidence + evidence pointers + rationale) to a **neutral
-> scoring store outside the `manju` schema** — a JSONL file or a side table is enough — scored
-> offline against gold. Only confirmed winners get loaded as real connections. If the experiment
-> justifies it, "proposal state + provenance via API" becomes a product feature request with
-> evidence behind it.
+> **Recommendation.** Pick **12,000 entities** (mid-range of D-06). Phase 1 = the 10 systems that
+> carry the most cross-system identity and relationship signal: customer information, accounts,
+> debits/credits, deposits, loans, market & stocks, FX rates, HR, real estate, private wealth
+> management. Phase 2 (only if phase 1 lands well): CDS, OTC trading, derivatives, secured funding,
+> MLO outflow, liquidity metrics, credit metrics, intercompany loans.
+> Rationale: entity resolution and relationship richness live in the customer / account / loan /
+> PWM cluster; the trading-desk systems mostly add instrument-level volume, which D-07 already
+> classifies as evidence rather than entities.
 
 **Answer:**
 
 ```
-(output store:)
+(final bank entity count:)
 
-(do we want the product to gain a proposal/confidence surface: yes / no / later)
+(phase 1 systems:)
 
 ```
 
 ---
 
-### C13. Do we build a bulk-load path first?
+### D-Q5. Does the expanded cement dataset keep the existing 44 entity IDs?
 
-20k entities through the HTTP API one at a time is slow but survivable; the real problem is that
-every resource triggers an LLM summary and an embedding. Every experiment reset would burn hours
-and real budget.
+The digital-twin view hard-binds **44 specific `ent-*` IDs**
+(`mvp/frontend/src/views/twin/sceneConfig.ts:49-145`). D-17 says existing data is disposable, but
+D-13 says the cement expansion builds *on* the existing sources — so those IDs could survive for
+free.
 
-> **Recommendation.** Yes — a direct-to-PostgreSQL bulk seeder (or a batch endpoint), plus a seed
-> profile flag that **skips semantic card generation** for raw-volume data. Treat this as a
-> prerequisite task, not part of the experiment.
+> **Recommendation.** Keep the 44 IDs and their names in the expanded cement dataset. It costs
+> nothing at generation time and keeps the twin view working; otherwise `sceneConfig.ts` needs
+> rewriting before anyone can look at the cement result in 3D.
 
 **Answer:**
 
 ```
-(bulk load: build / skip / other approach)
-
-(skip semantic cards for bulk data: yes / no)
 
 ```
 
 ---
 
-### C14. Dataset isolation and distribution
+### D-Q6. What connection density are we planting evidence for?
 
-The existing cement demo is load-bearing for the frontend twin view (44 hard-bound entity IDs),
-and reset is `docker compose down -v`.
+D-08 sets no target, which is right for the *output*. But the generator still needs a density to
+aim at when planting evidence, otherwise the bank dataset could imply 200 relationships or 200,000
+— a 1000x swing in how much work each approach faces and how much a human can review.
 
-> **Recommendation.** Leave the existing cement demo untouched as the demo path. Run experiments
-> in separate compose projects / database names. Distribute datasets as the **deterministic
-> generator** (small, versioned, reviewable), with optional `manju_docker` snapshots for
-> teammates who would rather not generate.
+> **Recommendation.** Target an average of **4–8 discoverable relationships per entity**
+> (≈50k–95k for a 12k-entity bank, ≈8k for cement). Skewed, not uniform: a few hub entities with
+> hundreds of edges, a long tail with one or two, and a deliberate slice with none.
 
 **Answer:**
 
 ```
-(isolation:)
-
-(distribution: generator / snapshot / both)
-
-(does the expanded cement dataset replace or sit beside the demo fixture:)
 
 ```
 
 ---
 
-### C15. Budget, models, and fairness
+## Group E — Evaluation
 
-Option B's cost depends entirely on which model and how many passes. Option A's cost is mostly
-human time, which is invisible unless we deliberately measure it.
+### E-Q1. How do humans review tens of thousands of relationships? **(blocker)**
 
-> **Recommendation.** Same model family and a **fixed token budget** for each approach, metered
-> through the **existing usage ledger** (`manju_backend/adapters/jsonl_usage_meter.py` +
-> `/ai-usage`) — reuse it as the experiment's cost meter rather than building one. Assign a named
-> teammate to role-play the client/FDE for Option A, and count their hours as part of A's cost.
+D-01 makes human review *the* quality metric, and D-14 gives it a UI. But at D-Q6 density nobody
+can eyeball ~50k edges, and "which sphere looks better" is not reproducible between reviewers.
+Without a protocol the experiment produces two demos and an opinion.
+
+> **Recommendation.** Three layers, all recorded in the verdict table:
+> 1. **Holistic score** — reviewer explores both spheres freely and scores each 1–5 on a short
+>    rubric (are the relationship types meaningful; is the graph navigable; does it look like this
+>    business), with a written reason. This is D-01 / D-14 as you described it.
+> 2. **Stratified sample** — the harness draws a fixed random sample (e.g. 200 edges per approach,
+>    stratified by relationship type) and reviewers mark each correct / wrong / unclear. Same
+>    sample size for both, drawn with the dataset seed so it is reproducible. Yields a real
+>    precision number without reviewing everything.
+> 3. **Probe questions** — 20–30 business questions written *before* the run ("which customers are
+>    exposed to counterparty X", "which trucks served site Y last month", "who approved loan Z").
+>    Each approach's graph either answers them or does not. This measures recall on the things that
+>    actually matter, and is the closest thing to an objective score available without a gold
+>    standard.
 
 **Answer:**
 
 ```
-(model(s) for B:)                  (token budget:)
+(holistic rubric: yes / no)
 
-(who plays FDE/client for A:)      (how their hours are counted:)
+(stratified sample size:)
 
-(how cost is metered:)
+(probe questions: yes / no — who writes them:)
 
 ```
 
 ---
 
-### C16. Who runs what, and by when?
+### E-Q2. Do we keep the generator's latent truth graph as a sealed reference?
 
-> **Recommendation.** One owner per approach (so neither is a committee), one owner for the
-> generator and gold standard (neutral party — should not be either approach's owner), and a
-> fixed review date to compare results.
+D-01 rules out a pre-authored gold standard as the *judging* mechanism — accepted. But the
+generator cannot produce coherent data without knowing what is true: to write a loan row linking a
+customer to collateral, it must already "know" that relationship. That latent truth exists whether
+or not we save it.
+
+> **Recommendation.** Save it, seal it, and **do not** show it to reviewers or either team until
+> human scoring is complete. It costs nothing (the generator holds it in memory anyway), it cannot
+> bias human judgement while sealed, and afterwards it answers questions the human review cannot —
+> what did *both* approaches miss, which noise type caused which miss, and was the probe-question
+> set fair. If it turns out to be misleading, we simply never publish it.
 
 **Answer:**
 
 ```
-(Option A owner:)          (Option B owner:)
-
-(generator / gold-standard owner:)
-
-(target dates: data ready ___ · experiment run ___ · review ___)
 
 ```
 
 ---
 
-## Next step once this file is filled in
+### E-Q3. Who authors the taxonomy `algo-catalog` uses, and what context do both teams get? **(fairness)**
 
-With Group A answered, we can write the dataset specs. The intended output of that next round:
+D-04 gives `algo-catalog` a pre-determined catalog while `llm-native` runs unconstrained. If we hand
+`algo-catalog` a taxonomy derived from the generator's truth, it wins by construction. If we hand it
+nothing, it cannot start.
 
-1. **`bank_dataset_concepts.md`** — gold ontology (entity types, relationship taxonomy, the true
-   graph), source-system list, per-system schemas, noise spec with rates, volume targets.
-2. **`cement_dataset_concepts.md`** — same, as a delta on the existing fixture.
-3. **`experiment_protocol.md`** — metrics, scoring procedure, cost accounting, what each approach
-   is handed on day one, and how ties are broken.
-4. A **deterministic generator** producing: raw source files (the messy input), the shared base
-   modeling loaded into Manju, and the gold relationship set held back for scoring.
+> **Recommendation.** Building the catalog **is** `algo-catalog`'s method (that is the FDE story),
+> so its team authors it — but from the same starting material `llm-native` gets: a written
+> **business context brief** per dataset (what the company does, what each source system is for,
+> what the schema means) plus full data access. The brief is authored by whoever writes the
+> generator spec, published to both teams simultaneously, and contains **no relationship list**.
 
-Only after 1–3 are agreed does generator code get written.
+**Answer:**
+
+```
+
+```
+
+---
+
+### E-Q4. When is each approach "done"?
+
+D-02 measures token cost and wall-clock time to build "all" relationships — but an LLM pass can
+always run again and find more, while an algorithm terminates immediately. Without a stopping rule
+the two numbers are not comparable.
+
+> **Recommendation.** Each team declares done and stamps a timestamp; additionally cap the run at a
+> fixed API budget (see D-18's YAML) so an unbounded `llm-native` loop cannot buy its way to a
+> better score. Record both "budget spent" and "budget cap", so we can see whether a run was
+> budget-limited or genuinely converged.
+
+**Answer:**
+
+```
+(stopping rule:)
+
+(API budget cap per approach:)
+
+```
+
+---
+
+## Group F — Platform prerequisites
+
+### F-Q1. What is the review harness architecture? **(blocker — biggest build item)**
+
+D-14 and D-15 together require: two sphere views side by side, per-relationship confidence, evidence
+and rationale, and a SQL-stored human verdict. None of that exists — `manju.connections` has no
+confidence, rationale or usable provenance field (`manju_database/postgresql/schema.py:460`), and
+the API has no proposal concept.
+
+> **Recommendation.**
+> - **Two databases, one per approach**, sharing a byte-identical base entity layer. Each approach
+>   loads its own connections into its own database, so both render in the existing sphere view
+>   with zero product change and no risk of one polluting the other.
+> - **Side table `experiment.connection_proposal`**, keyed by the connection triple, holding
+>   confidence, rationale, evidence pointers and the approach's own free-form log payload. Keeps
+>   confidence/rationale out of the product schema while making them renderable.
+> - **Verdict table `experiment.review_verdict`** — reviewer, dataset, mode (holistic / sampled
+>   edge / probe question), target, score, reason, timestamp.
+> - **UI:** a dataset/approach switcher plus a verdict panel on the existing sphere view rather
+>   than a new view — the sphere already exists (`mvp/frontend/src/views/sphere/`).
+
+**Answer:**
+
+```
+(two databases or one:)
+
+(proposal + verdict tables as described:)
+
+(UI: extend sphere view / build separate compare page:)
+
+```
+
+---
+
+### F-Q2. Confirm the starting state has zero relationships
+
+D-05 says both approaches start from "already connected but not cleaned data". Reading that as: the
+*source data* keeps its natural foreign keys and shared columns, but **Manju itself contains no
+Connections** beyond the two system hierarchy types — building them is the whole contest.
+
+> **Recommendation.** Confirm this reading. Seeded state = projects + topics + templates + entities
+> + properties, plus `project_contains_project` / `topic_contains_topic` hierarchy only. Zero
+> business connections.
+
+**Answer:**
+
+```
+
+```
+
+---
+
+### F-Q3. Semantic cards and embeddings — pre-generate, or leave to each approach?
+
+Every resource loaded through the normal path triggers an LLM summary and an embedding. For 12k
+bank entities that is ~12k Qwen calls per reset, before either approach has done anything. But
+`llm-native` may well *want* embeddings, and `algo-catalog` may not.
+
+> **Recommendation.** Bulk load with card/embedding generation **off** (D-16 already bypasses the
+> API, so this is the default). Each approach may then run the semantic pipeline itself if its
+> method needs it — and **those tokens count against that approach's budget**. Cheaper and fairer:
+> whoever needs embeddings pays for them, which is exactly the cost question the experiment asks.
+
+**Answer:**
+
+```
+
+```
+
+---
+
+### F-Q4. Frontend is hard-coded to one org — needs to become dataset-aware
+
+`mvp/frontend/src/config.ts:6-9` hard-codes `ORG = { name: 'Mock Cement Factory' }`, plus 10 colour
+and 3 icon overrides keyed to the demo's `proj-*` / `top-*` IDs, and `TwinView.tsx:296` carries a
+literal "Mock Cement Factory" header. With two datasets and two approaches this must become
+configuration.
+
+> **Recommendation.** Move org name, colours and icons into a per-dataset config selected at
+> runtime. Small and mechanical, but on the critical path for D-14's two-tab review UI.
+
+**Answer:**
+
+```
+
+```
+
+---
+
+## 5. Prerequisite build list (derived from settled decisions)
+
+Regardless of the Round 2 answers, reaching "data-onboarded status" needs:
+
+1. **Dataset specs** — `bank_dataset_concepts.md`, `cement_dataset_concepts.md`: entity types,
+   topic/template design, per-system schemas, evidence design, noise application points.
+2. **Business context briefs** — one per dataset, published to both teams (E-Q3).
+3. **Deterministic generator** — emits raw `source_*` tables, the Manju entity layer, the free-text
+   corpus, `defects.jsonl`, and (if E-Q2 is yes) the sealed reference graph.
+4. **Bulk loader** — direct-to-PostgreSQL batch load, cards/embeddings off (D-16, F-Q3).
+5. **Review harness** — proposal + verdict tables, dataset/approach switcher, verdict panel (F-Q1).
+6. **Frontend config extraction** — dataset-aware org/colour/icon config (F-Q4).
+7. **Cost YAML template** — token unit costs per model, per approach (D-18).
+8. **Experiment protocol doc** — the Group E answers written up as the scoring procedure.
+
+Items 1–4 are generation-side and can start as soon as Group D is answered. Items 5–6 are the
+review-side build and can proceed in parallel once F-Q1 is decided.
 
 ---
 
 ## Appendix — open items outside this experiment
 
-Surfaced during the audit that produced this file; recorded so they are not lost, but they are
-**not** blockers for the experiment:
+From the documentation audit that produced this file. Not blockers:
 
-- `mvp/frontend/src/api/v1/capabilities.ts:18,45` hard-codes `askEngine: 'simulated'` even though
-  Ask now performs real generation.
-- `mvp/README.md`'s manual setup path never starts `embedding-model-init` (it sits behind a
-  compose profile), then instructs the reader to check its logs.
-- `backend_design_cn.md` describes a different architecture from `backend_design_en.md` while
-  carrying the same version stamp; no banner says which is current.
-- The 6 AI candidate suggestions already sitting unused in `cement_factory_fixture.mjs:1593-1654`
-  are a useful shape reference for what Option B's output should look like.
+- `mvp/frontend/src/api/v1/capabilities.ts:18,45` hard-codes `askEngine: 'simulated'` although Ask
+  now performs real generation.
+- `mvp/README.md`'s manual setup path never starts `embedding-model-init` (it sits behind a compose
+  profile), then instructs the reader to check its logs.
+- `backend_design_cn.md` describes a different architecture from `backend_design_en.md` under the
+  same version stamp; no banner says which is current.
+- The 6 unused AI candidate suggestions in `cement_factory_fixture.mjs:1593-1654` carry confidence
+  and rationale — a ready-made shape reference for what proposals should look like (D-15).
