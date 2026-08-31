@@ -1,0 +1,47 @@
+# Token unit costs — each team fills this in BEFORE starting (decision D-18).
+#
+# Copy to cost_<approach>.yaml, fill in, and commit it before your first run.
+# Human time is deliberately NOT counted (D-18); only API spend.
+# There is no budget cap (E-Q4) — report what you spent, whatever it is.
+#
+# Cost is reported per approach, per dataset, per run. The `run_label` here must match the
+# `run_label` you write into experiment.connection_proposal so spend can be tied to output.
+
+approach: llm-native          # llm-native | algo-catalog
+dataset: cement               # cement | bank
+run_label: baseline           # your own label for this run
+
+# Every model this run touches, including embedding models and any re-ranker.
+# Prices are per 1,000,000 tokens in the stated currency.
+models:
+  - name: qwen3.6-plus
+    provider: dashscope
+    currency: USD
+    input_per_million: 0.00        # <-- fill in
+    output_per_million: 0.00       # <-- fill in
+    cached_input_per_million: null # optional, if the provider bills cached reads separately
+
+  - name: qwen3-embedding:0.6b
+    provider: ollama-local
+    currency: USD
+    input_per_million: 0.00        # local inference: 0 is a legitimate answer, but say so
+    output_per_million: 0.00
+    note: "runs on the local Ollama container; no metered API spend"
+
+# Filled in after the run. The existing usage ledger
+# (manju_backend/adapters/jsonl_usage_meter.py, surfaced at /ai-usage) already records
+# token counts for anything routed through the product's summary and embedding paths —
+# reuse it rather than building a second meter.
+actuals:
+  input_tokens: 0
+  output_tokens: 0
+  cost_amount: 0.00
+  currency: USD
+  wall_clock_seconds: 0            # D-02 metric 2: time to build the whole relationship set
+  declared_done_at: null           # ISO-8601; your own stopping condition (E-Q4)
+  stopping_condition: ""           # describe it — the stopping rule is part of the experiment
+  notes: ""
+
+# Sanity: these numbers get loaded into experiment.run_cost and shown next to the
+# relationship counts and the human review verdicts. A method that produces a million
+# low-quality relationships cheaply is not automatically the winner (E-Q4).

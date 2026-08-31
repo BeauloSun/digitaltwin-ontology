@@ -844,3 +844,63 @@ table.data td .uctag { margin-right: 7px; margin-top: 0; vertical-align: middle;
 @media (prefers-reduced-motion: reduce) {
   .usagestat, .vbfill, .rbspan, .chcol rect, .usagebody { animation: none !important; transition: none !important; }
 }
+
+/* --- experiment scenario picker (F-Q4) ------------------------------------ */
+.dspick {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 48px 24px;
+  background: var(--bg);
+  color: var(--fg);
+}
+.dspick-head { text-align: center; }
+.dspick-title { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }
+.dspick-sub { margin-top: 6px; color: var(--muted); font-size: 15px; }
+.dspick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+  width: min(880px, 100%);
+}
+.dspick-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 26px 24px 22px;
+  text-align: left;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+.dspick-card:hover,
+.dspick-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--ds-accent);
+  box-shadow: 0 8px 26px rgb(0 0 0 / 12%);
+  outline: none;
+}
+.dspick-emoji { font-size: 34px; line-height: 1; }
+.dspick-name { font-size: 19px; font-weight: 650; }
+.dspick-tagline { font-size: 13px; color: var(--muted); }
+.dspick-blurb { margin-top: 4px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.dspick-go { margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--ds-accent); }
+.dspick-foot { color: var(--muted); font-size: 12.5px; }
+.brandswitch {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.brandswitch:hover { text-decoration: underline; }

@@ -2,7 +2,7 @@
    views have always consumed. View components keep their rendering; only the
    data underneath changed. */
 
-import { colorFor, iconFor } from '../config';
+import { colorFor, iconFor, activeProjectIds, activeTopicIds } from '../config';
 import { v1 } from './v1/client';
 import {
   entityEdges, memberEntityIds, projectTopicIds, StoreData, topicEntityIds
@@ -266,6 +266,15 @@ export function graphOf(
 
 /* ------------------------------ search ---------------------------- */
 
+/* Both experiment scenarios share one backend and the search endpoint has no dataset
+   filter, so results must be narrowed here. A Resource belongs to the active scenario
+   when it is one of its Projects or Topics, or an Entity owned by one of its Topics. */
+function inActiveScope(data: StoreData, resourceId: string, resourceType: string): boolean {
+  if (resourceType === 'project') return activeProjectIds().has(resourceId);
+  if (resourceType === 'topic') return activeTopicIds().has(resourceId);
+  return activeTopicIds().has(data.topicOf.get(resourceId) ?? '');
+}
+
 export async function searchReal(
   data: StoreData,
   q: string,
@@ -274,9 +283,14 @@ export async function searchReal(
 ): Promise<SearchResult> {
   const wanted = (types?.length ? types : ['project', 'topic', 'entity']) as
     ('project' | 'topic' | 'entity')[];
-  const res = await v1.searchResources(q, { types: wanted, limit });
+  /* Over-fetch so that discarding the other scenario's hits still leaves a full page.
+     50 is the search endpoint's own ceiling. */
+  const res = await v1.searchResources(q, { types: wanted, limit: Math.min(50, limit * 4) });
+  const scoped = res.items.filter((hit) =>
+    inActiveScope(data, hit.resource.resource_id, hit.resource.resource_type)
+  );
   return {
-    items: res.items.map((hit): SearchHit => ({
+    items: scoped.slice(0, limit).map((hit): SearchHit => ({
       resource_id: hit.resource.resource_id,
       resource_type: (hit.resource.resource_type === 'project' || hit.resource.resource_type === 'topic'
         ? hit.resource.resource_type

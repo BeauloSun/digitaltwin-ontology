@@ -347,7 +347,9 @@ async function resolveDatabasePorts() {
     await firstFreePort([7687, 7688, 7689], 'neo4j bolt');
   const http = containerMappedPort('manju-mvp-neo4j-1', 7474) ??
     await firstFreePort([7474, 7475, 7476], 'neo4j http');
-  return { pg, mongodb, minioApi, minioConsole, bolt, http };
+  const pgweb = containerMappedPort('manju-mvp-pgweb-1', 8081) ??
+    await firstFreePort([8081, 8082, 8083, 8084], 'pgweb');
+  return { pg, mongodb, minioApi, minioConsole, bolt, http, pgweb };
 }
 
 function composeEnv(ports) {
@@ -359,6 +361,7 @@ function composeEnv(ports) {
     MANJU_MINIO_CONSOLE_PORT: String(ports.minioConsole),
     MANJU_NEO4J_BOLT_PORT: String(ports.bolt),
     MANJU_NEO4J_HTTP_PORT: String(ports.http),
+    MANJU_PGWEB_PORT: String(ports.pgweb),
     MANJU_POSTGRES_DATABASE: PG_DATABASE,
     MANJU_POSTGRES_USERNAME: PG_USER,
     MANJU_POSTGRES_PASSWORD: PG_PASSWORD,
@@ -575,6 +578,7 @@ async function main() {
   console.log(`  API            http://127.0.0.1:${API_PORT}/docs`);
   console.log(`  Neo4j browser  http://localhost:${ports.http}  (user: ${NEO4J_USER})`);
   console.log(`  PostgreSQL     127.0.0.1:${ports.pg}  (db: ${PG_DATABASE}, user: ${PG_USER})`);
+  console.log(`  SQL worksheet  http://localhost:${ports.pgweb}  (pgweb, read/write)`);
   console.log(`  MongoDB        127.0.0.1:${ports.mongodb}  (db: ${MONGODB_DATABASE})`);
   console.log(`  MinIO API      http://127.0.0.1:${ports.minioApi}  (bucket: ${S3_BUCKET})`);
   console.log(`  MinIO console  http://127.0.0.1:${ports.minioConsole}`);
