@@ -6,3 +6,8 @@ __pycache__/
 .coverage
 # Local runtime state: the AI spend ledger the usage dashboard reads.
 .manju/
+
+# Generated experiment datasets: hundreds of MB of CSV, documents and scans.
+# Reproduce with `uv run python -m experiment.generator <dataset>` — the generator is
+# deterministic, so the data is a build artefact, not source.
+experiment/out/
