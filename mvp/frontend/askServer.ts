@@ -27,7 +27,18 @@ const MAX_QUESTION = 2000;
 const MAX_CONTEXT = 24_000;
 const TIMEOUT_MS = 60_000;
 
-const SYSTEM_PROMPT = `You are Manju, a semantic-twin assistant for an industrial plant.
+const DEFAULT_ORGANIZATION = 'an organization';
+const MAX_ORGANIZATION = 160;
+
+/* The organisation descriptor comes from the browser, so it is sanitised before being placed
+   in the system prompt: single line, bounded length. */
+function organizationLine(raw: unknown): string {
+  const text = String(raw ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, MAX_ORGANIZATION);
+  return text || DEFAULT_ORGANIZATION;
+}
+
+const systemPrompt = (organization: string) =>
+  `You are Manju, a semantic-twin assistant for ${organization}.
 Answer the user's question using ONLY the CONTEXT block, which contains resources
 retrieved from the customer's own knowledge graph (projects, topics, entities,
 their properties and their typed connections).
@@ -95,10 +106,14 @@ export function askEndpoint(): Plugin {
 
         let question = '';
         let context = '';
+        let organization = DEFAULT_ORGANIZATION;
         try {
-          const parsed = JSON.parse(await readBody(req)) as { question?: string; context?: string };
+          const parsed = JSON.parse(await readBody(req)) as {
+            question?: string; context?: string; organization?: string;
+          };
           question = String(parsed.question ?? '').slice(0, MAX_QUESTION).trim();
           context = String(parsed.context ?? '').slice(0, MAX_CONTEXT);
+          organization = organizationLine(parsed.organization);
         } catch {
           send(400, { error: { code: 'invalid_request', message: 'expected JSON {question, context}' } });
           return;
@@ -131,7 +146,7 @@ export function askEndpoint(): Plugin {
             body: JSON.stringify({
               model,
               messages: [
-                { role: 'system', content: SYSTEM_PROMPT },
+                { role: 'system', content: systemPrompt(organization) },
                 { role: 'user', content: `CONTEXT:\n${context}\n\nQUESTION: ${question}` }
               ],
               /* DashScope-compatible switch: thinking output is useless here and

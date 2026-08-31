@@ -10,6 +10,7 @@ import { Chimney, Cooler, Crusher, EveningLights, GlbObject, Kiln, Mast, Rock, S
 import { ManualResizeObserver } from '../../three/manualResize';
 import { ReadyBeacon } from '../../three/ReadyBeacon';
 import '../../three/devAdvance';
+import { activeDataset } from '../../config';
 
 const NOOP_RAYCAST = () => null;
 const EDGE_COLORS: Record<string, string> = {
@@ -293,7 +294,7 @@ export function TwinView() {
 
       <div className="hud tl">
         <div className="hudcard">
-          <div className="htitle">🏭 Mock Cement Factory — Digital Twin</div>
+          <div className="htitle">{activeDataset().emoji} {activeDataset().name} — Digital Twin</div>
           <div className="hsub">Click any object or zone to open its resource. Drag to orbit · scroll to zoom · double-click ground to deselect.</div>
           <div className="projlegend">
             <div className={'plrow' + (projectScope === 'all' ? ' on' : '')} onClick={() => setProjectScope('all')}>

@@ -11,6 +11,7 @@
    on-device template and the UI labels it SIMULATED rather than pretending. */
 
 import { entityConnectionsOf, searchReal } from '../adapters';
+import { ORG } from '../../config';
 import { loadStore, memberEntityIds, StoreData } from './graphStore';
 import type { AskResponse, SearchHit } from '../types';
 
@@ -76,7 +77,13 @@ async function generate(question: string, context: string): Promise<{ answer: st
     const res = await fetch('/api/ask', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, context })
+      /* Tell the model which business it is answering for — the two scenarios are a cement
+         plant and a bank, and a prompt fixed to one of them mis-frames the other. */
+      body: JSON.stringify({
+        question,
+        context,
+        organization: `${ORG.name} (${ORG.tagline})`
+      })
     });
     if (!res.ok) return null;
     const body = await res.json() as { answer?: string; engine?: string };

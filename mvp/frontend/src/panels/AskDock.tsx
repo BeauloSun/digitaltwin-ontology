@@ -3,6 +3,7 @@ import { api } from '../api/client';
 import { useOpenResource } from '../hooks';
 import { useManju } from '../state/store';
 import type { AskResponse } from '../api/types';
+import { activeDataset } from '../config';
 
 /* Ask the twin. The Retrieval Gateway engine is deliberately not part of the
    backend's current slice, so answers are SIMULATED on-device — composed from
@@ -70,7 +71,7 @@ export function AskDock() {
       <div className="askbar">
         <span className="prompt">✦</span>
         <input
-          placeholder={`Ask about the organization${projectScope !== 'all' ? ' (scoped to selected project)' : ''}… e.g. "what monitors kiln line 2"`}
+          placeholder={`Ask about the organization${projectScope !== 'all' ? ' (scoped to selected project)' : ''}… e.g. "${activeDataset().askExample}"`}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') submit(); }}

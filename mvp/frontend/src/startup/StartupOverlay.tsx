@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ORG } from '../config';
 
 /* Boot animation shown on every fresh load / refresh:
    glowing ring → the ring docks left as "Manju" letters materialize from the M →
@@ -50,7 +51,7 @@ export function StartupOverlay() {
           </div>
         </div>
         <div className="startup-sub">
-          Welcome to <span className="startup-org">&lt;your company&gt;</span>'s management portal
+          Welcome to <span className="startup-org">{ORG.name}</span>'s management portal
         </div>
         <div className="startup-skip">click to skip</div>
       </div>

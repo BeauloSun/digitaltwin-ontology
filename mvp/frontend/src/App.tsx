@@ -13,6 +13,8 @@ import { Wizard } from './onboarding/Wizard';
 import { ToolsMenu, TOOL_PANELS } from './tools/ToolsMenu';
 import { AI_USAGE_ROUTE, AiUsagePage } from './tools/AiUsagePage';
 import { StartupOverlay } from './startup/StartupOverlay';
+import { DatasetPicker } from './startup/DatasetPicker';
+import { activeDatasetId, clearActiveDataset, hasView, type DatasetId } from './config';
 import { probeCapabilities } from './api/v1/capabilities';
 
 function Logo() {
@@ -118,16 +120,27 @@ function GlobalSearch() {
 }
 
 export default function App() {
+  /* Experiment scenarios share one UI; the intro screen picks which one this
+     session belongs to (F-Q4). Rendering the picker before anything else keeps
+     the two scenarios from ever being mixed in one view. */
+  /* Read once at mount; choosing or switching a scenario reloads the page rather than
+     re-rendering, so this never needs to change in place. */
+  const dataset = activeDatasetId();
   const { selectedId, select, projectScope, setProjectScope, wizardOpen, setWizardOpen, theme, setTheme, refreshTick } = useManju();
   const curtain = useViewCurtain();
-  const { data: org } = useAsync(() => api.org(), []);
+  /* Hooks run before the picker's early return, so these must not fire until a scenario
+     is chosen — otherwise the workspace store is built and cached under the wrong scope. */
+  const { data: org } = useAsync(() => (dataset ? api.org() : Promise.resolve(null)), [dataset]);
   const onToolsPage = TOOL_PANELS.some((panel) => curtain.pathname.startsWith(panel.route));
 
   /* theme → <html data-theme> so every CSS token flips */
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
-  const { data: projects } = useAsync(() => api.projects(), [refreshTick]);
+  const { data: projects } = useAsync(
+    () => (dataset ? api.projects() : Promise.resolve({ items: [] })),
+    [refreshTick, dataset]
+  );
 
   /* mirror selection → URL (?selected=<resource_id>); the boot read happens in the store */
   useEffect(() => {
@@ -138,6 +151,13 @@ export default function App() {
     window.history.replaceState(null, '', window.location.pathname + (sp.toString() ? '?' + sp : ''));
   }, [selectedId]);
 
+  /* A scenario change reboots the page: the workspace store, view resolver and selection
+     state are all module-level caches with no notion of scenario, and a reload is the only
+     way to guarantee none of the previous scenario survives into the next one. */
+  if (!dataset) return <DatasetPicker onPick={() => window.location.assign('/')} />;
+
+  const homeRoute = hasView('twin') ? '/twin' : '/sphere';
+
   return (
     <div className="app">
       <div className="topbar">
@@ -145,15 +165,23 @@ export default function App() {
           <div className="logo"><Logo /></div>
           <div>
             <div className="brandname">Manju</div>
-            <div className="brandsub">{org ? org.name : 'Semantic Twin'}</div>
+            <button
+              className="brandsub brandswitch"
+              title="Switch scenario"
+              onClick={() => { clearActiveDataset(); window.location.assign('/'); }}
+            >
+              {org ? org.name : 'Semantic Twin'}
+            </button>
           </div>
         </div>
         <nav className="viewnav">
-          {([['/twin', '🏭 Digital Twin'], ['/sphere', '🌐 Sphere'], ['/explorer', '☰ Explorer']] as const).map(([to, label]) => (
-            <button key={to} className={curtain.pathname.startsWith(to) ? 'on' : ''} onClick={() => curtain.go(to)}>
-              {label}
-            </button>
-          ))}
+          {([['/twin', '🏭 Digital Twin', 'twin'], ['/sphere', '🌐 Sphere', 'sphere'], ['/explorer', '☰ Explorer', 'explorer']] as const)
+            .filter(([, , view]) => hasView(view))
+            .map(([to, label]) => (
+              <button key={to} className={curtain.pathname.startsWith(to) ? 'on' : ''} onClick={() => curtain.go(to)}>
+                {label}
+              </button>
+            ))}
         </nav>
         <div className="scopepick">
           <span>Project</span>
@@ -180,8 +208,13 @@ export default function App() {
       <div className="main">
         <div className="viewhost">
           <Routes>
-            <Route path="/" element={<Navigate to="/twin" replace />} />
-            <Route path="/twin" element={<TwinView />} />
+            <Route path="/" element={<Navigate to={homeRoute} replace />} />
+            {/* The 3D twin binds named plant objects, so it exists only for the
+                cement scenario; the bank falls back to its first available view. */}
+            <Route
+              path="/twin"
+              element={hasView('twin') ? <TwinView /> : <Navigate to={homeRoute} replace />}
+            />
             <Route path="/sphere" element={<SphereView />} />
             <Route path="/explorer" element={<ExplorerHome />} />
             <Route path="/explorer/project/:id" element={<ProjectPage />} />

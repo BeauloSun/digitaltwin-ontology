@@ -167,6 +167,30 @@ services:
         "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" >/dev/null;
         mc mb --ignore-existing "local/$$MANJU_S3_BUCKET"
 
+  # Browser SQL worksheet for the PostgreSQL stores: editor on top, result grid
+  # underneath. Read/write, so it executes DDL and DELETE too — it is a local
+  # development convenience, not something to expose beyond 127.0.0.1.
+  pgweb:
+    image: "${MANJU_PGWEB_IMAGE:-sosedoff/pgweb:latest}"
+    restart: unless-stopped
+    command:
+      - --bind=0.0.0.0
+      - --listen=8081
+      - --url
+      - "postgres://${MANJU_POSTGRES_USERNAME:-manju}:${MANJU_POSTGRES_PASSWORD:?MANJU_POSTGRES_PASSWORD is required}@postgresql:5432/${MANJU_POSTGRES_DATABASE:-manju}?sslmode=disable"
+    ports:
+      - "127.0.0.1:${MANJU_PGWEB_PORT:-8081}:8081"
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/usr/bin/pgweb", "--version"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    stop_grace_period: 10s
+
   neo4j:
     image: neo4j:2026.06.0
     restart: unless-stopped

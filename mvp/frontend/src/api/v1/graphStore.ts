@@ -14,6 +14,7 @@
    backend workspace-graph read at real scale. Everything derived here is
    projection-grade: rebuildable, never authoritative. */
 
+import { activeProjectIds, activeTopicIds } from '../../config';
 import { v1 } from './client';
 import type {
   ConnectionDirectionality, PropertyDefinitionResponse, PropertyValueResponse,
@@ -137,10 +138,19 @@ async function build(): Promise<StoreData> {
     })()
   ]);
 
+  /* Both experiment scenarios live in one database, so scope everything to the
+     active one: a bank user must never see cement topics, and paging the other
+     scenario's entities would double an already large fan-out. */
+  const scopeProjects = activeProjectIds();
+  const scopeTopics = activeTopicIds();
   const resources = new Map(registry.map((r) => [r.resource_id, r]));
-  const projects = registry.filter((r) => r.resource_type === 'project');
-  const topics = registry.filter((r) => r.resource_type === 'topic');
-  const entities = registry.filter((r) => r.resource_type === 'entity');
+  const projects = registry.filter(
+    (r) => r.resource_type === 'project' && scopeProjects.has(r.resource_id)
+  );
+  const topics = registry.filter(
+    (r) => r.resource_type === 'topic' && scopeTopics.has(r.resource_id)
+  );
+  const allEntities = registry.filter((r) => r.resource_type === 'entity');
 
   const connectionTypes = new Map<string, ConnectionTypeInfo>();
   for (const item of ctPage) {
@@ -199,14 +209,24 @@ async function build(): Promise<StoreData> {
     emit({ phase: 'entities', done: ++topicsDone, total: topics.length });
   });
 
-  /* One-hop domain graph around every Domain resource; dedupe by 3-part key. */
-  const roots = [...entities, ...topics, ...projects];
+  const entities = allEntities.filter((r) => scopeTopics.has(topicOf.get(r.resource_id) ?? ''));
+
+  /* One-hop domain graph around every Domain resource; dedupe by 3-part key.
+
+     This is O(resources) HTTP calls — fine at demo scale, but the experiment datasets are
+     10-100x larger, so the fan-out is bounded. Projects and topics are always covered; entities
+     are covered up to ENTITY_GRAPH_LIMIT. Whatever is skipped is reported through `truncated`,
+     which the UI already surfaces, rather than silently pretending the graph is complete.
+     The real fix is the backend workspace-graph read (integration_analysis.md §6.1). */
+  const ENTITY_GRAPH_LIMIT = 1500;
+  const entityRoots = entities.slice(0, ENTITY_GRAPH_LIMIT);
+  const roots = [...entityRoots, ...topics, ...projects];
   emit({ phase: 'graphs', done: 0, total: roots.length });
   const seen = new Set<string>();
   const connections: ConnectionRecord[] = [];
   const summaries = new Map<string, string>();
   let pendingProjection = false;
-  let truncated = false;
+  let truncated = entities.length > ENTITY_GRAPH_LIMIT;
   let graphsDone = 0;
 
   await mapLimit(roots, 8, async (root) => {
