@@ -1,5 +1,6 @@
 """Business capability ports implemented by infrastructure adapters."""
 
+from .connection_catalog import MAX_CONNECTION_PAGE, ConnectionCatalog
 from .connection_commands import (
     PROJECT_HIERARCHY_CONNECTION_TYPE_RESOURCE_ID,
     SYSTEM_HIERARCHY_CONNECTION_TYPE_RESOURCE_IDS,
@@ -244,6 +245,8 @@ from .view_bindings import (
 
 __all__ = [
     "AuthorizedGraphContextRequest",
+    "MAX_CONNECTION_PAGE",
+    "ConnectionCatalog",
     "ConnectionCommands",
     "ConnectionAuthorityState",
     "ConnectionEndpoint",

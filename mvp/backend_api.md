@@ -177,6 +177,7 @@ The first version does not recursively expand multiple Connection hops.
 | `POST /api/v1/topics` | Create a Topic governed by one TopicTemplate version. |
 | `POST /api/v1/entities` | Create an Entity in one Topic with validated sparse Properties. |
 | `PATCH /api/v1/entities/{resource_id}/properties` | Set/unset Properties with optimistic concurrency. |
+| `GET /api/v1/connections` | List active source, ConnectionType and target IDs from PostgreSQL. Pass `next_cursor` back as `cursor` until null. The page limit defaults to 2,000 and cannot exceed it. |
 | `POST /api/v1/connections` | Idempotently create a structural Connection. |
 | `PUT /api/v1/connections` | Atomically replace one exact Connection with another. |
 | `DELETE /api/v1/connections` | Idempotently remove one exact Connection. |

@@ -3,6 +3,8 @@
    endpoint). Each item may bind to one resource_id; zones bind ground areas to
    Topics. Units are meters; +x = east, +z = south. */
 
+import type { Graph } from '../../api/types';
+
 export interface TwinItem {
   id: string;
   resource?: string;
@@ -28,7 +30,8 @@ export interface TwinZone {
 
 export interface TwinRoad { x: number; z: number; w: number; d: number }
 
-export const CAMERA_HOME = { position: [225, 195, 215] as const, target: [5, 0, -20] as const };
+/* Keep both ends of the production line in view, including the warehouse dock. */
+export const CAMERA_HOME = { position: [169, 238, 295] as const, target: [43, 0, -45] as const };
 
 export const ZONES: TwinZone[] = [
   { id: 'zone-quarry', label: 'Quarry', pos: [-165, -95], w: 120, d: 95, color: '#b3a284' },
@@ -142,6 +145,55 @@ export const ITEMS: TwinItem[] = [
     .map(([x, z], i) => ({ id: `tree-${i}`, kind: 'tree' as const, pos: [x, 0, z] as [number, number, number], size: 5 + (i % 3) }))
 ];
 
-/* quick lookup: resource_id → scene item */
-export const RESOURCE_TO_ITEM = new Map(ITEMS.filter((i) => i.resource).map((i) => [i.resource!, i]));
 export const ZONE_BY_RESOURCE = new Map(ZONES.filter((z) => z.resource).map((z) => [z.resource!, z]));
+
+/* Generated sensors monitor different machines than the original --seed demo.
+   These are positions for masts, not an assertion about which sensors go there.
+   Use the full graph for placement so changing projects never moves a mast. */
+const SENSOR_SLOTS: [string, number, number][] = [
+  ['ent-crush-01', -107, -67], ['ent-crush-01', -95, -67],
+  ['ent-rmill-01', -53, -60], ['ent-preh-01', -34, -64], ['ent-preh-01', -22, -64],
+  ['ent-cool-01', 52, -51],
+  ['ent-cmill-1', 80, -38], ['ent-cmill-1', 90, -38],
+  ['ent-cmill-2', 102, -38], ['ent-cmill-2', 112, -38],
+  ['ent-pack-1', 170, -29], ['ent-pack-2', 201, -29]
+];
+
+export function bindPlant(graph: Graph | null) {
+  const names = new Map(graph?.nodes.map((node) => [node.resource_id, node.name]));
+  let items = ITEMS;
+  if (graph?.nodes.some((node) => node.resource_id.startsWith('ent-sen-'))) {
+    const monitors = graph.edges
+      .filter(({ a, b, connection_type }) => connection_type === 'monitors' && names.has(a) && names.has(b))
+      .sort((a, b) => a.a.localeCompare(b.a));
+    const placed = new Set<string>();
+    const masts: TwinItem[] = [];
+    for (const [machine, x, z] of SENSOR_SLOTS) {
+      const sensor = monitors.find((edge) => edge.b === machine && !placed.has(edge.a))?.a;
+      if (!sensor) continue;
+      placed.add(sensor);
+      masts.push({ id: sensor, resource: sensor, kind: 'mast', pos: [x, 0, z], size: 7 });
+    }
+    items = [...ITEMS.filter((item) => item.kind !== 'mast'), ...masts];
+  }
+  const byResource = new Map<string, TwinItem>();
+  for (const item of items) {
+    if (item.resource && names.has(item.resource)) byResource.set(item.resource, item);
+  }
+  return { items, byResource, names };
+}
+
+/* A project graph includes its one-hop neighbours. Two neighbours can be linked
+   elsewhere in the organization without that connection belonging to the project. */
+export function twinOverlay(graph: Graph, byResource: Map<string, TwinItem>, scoped: boolean) {
+  const objects = new Map<string, boolean>();
+  for (const node of graph.nodes) {
+    if (byResource.has(node.resource_id)) {
+      objects.set(node.resource_id, !scoped || !!node.member);
+    }
+  }
+  const edges = graph.edges.filter(({ a, b }) =>
+    objects.has(a) && objects.has(b) && (objects.get(a) || objects.get(b))
+  );
+  return { objects, edges };
+}

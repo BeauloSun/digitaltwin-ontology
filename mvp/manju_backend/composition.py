@@ -40,6 +40,7 @@ from manju_database.neo4j import (
     Neo4jSchemaManager,
 )
 from manju_database.postgresql import (
+    PostgresqlConnectionCatalog,
     PostgresqlConnectionCommands,
     PostgresqlDefinitionCatalog,
     PostgresqlDefinitionCommands,
@@ -235,6 +236,7 @@ async def open_application_services(
             resource_search=resource_search,
             embedding_provider=embedding_provider,
             connection_graph=connection_graph,
+            connection_catalog=PostgresqlConnectionCatalog(runtime),
             semantic_card_head_catalog=PostgresqlSemanticCardHeadCatalog(runtime),
             modeling=modeling,
         )

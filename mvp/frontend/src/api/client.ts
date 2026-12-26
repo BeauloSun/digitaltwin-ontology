@@ -13,7 +13,7 @@ import {
 } from './adapters';
 import { askSimulated } from './v1/ask';
 import { ApiError, v1 } from './v1/client';
-import { invalidateStore, loadStore } from './v1/graphStore';
+import { invalidateStore, loadStore, loadSummaries } from './v1/graphStore';
 import { commitDatasets } from './v1/onboarding';
 import { resolveView } from './v1/viewResolver';
 import type {
@@ -95,6 +95,7 @@ export const api = {
      one (null while generation/projection is pending). */
   cardSummary: async (resourceId: string): Promise<string | null> => {
     const data = await loadStore();
+    await loadSummaries(data, [resourceId]);
     return data.summaries.get(resourceId) ?? null;
   },
 

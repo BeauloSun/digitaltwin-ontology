@@ -2,15 +2,56 @@
    degree, graph levels/expand, local entity listing, and optimistic writes.
    These cover the logic that replaced the mock server's graph endpoints. */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { graphOf, projectSummaryOf, topicEntitiesLocal } from '../adapters';
+import { v1 } from '../v1/client';
 import {
-  applyConnectionLocally, entityEdges, memberEntityIds, projectTopicIds, StoreData
+  applyConnectionLocally, entityEdges, invalidateStore, loadStore, memberEntityIds,
+  projectTopicIds, StoreData
 } from '../v1/graphStore';
 import type { ResourceResponse } from '../v1/types';
 
 const R = (id: string, type: ResourceResponse['resource_type'], name = id, description = ''): ResourceResponse =>
   ({ resource_id: id, resource_type: type, name, description, status: 'active', source_version: 1 });
+
+it('loads the last project membership across pages and excludes other scenarios', async () => {
+  const key = (source: string, target: string) => ({
+    source_resource_id: source, connection_type_resource_id: 'ct-member', target_resource_id: target
+  });
+  const entity = (id: string) => ({ resource: R(id, 'entity'), property_values: [] });
+  vi.spyOn(v1, 'resources').mockResolvedValue({
+    items: [R('proj-ops', 'project'), R('top-machinery', 'topic'),
+      R('proj-retail', 'project'), R('top-account', 'topic')],
+    next_cursor: null
+  });
+  vi.spyOn(v1, 'connectionTypes').mockResolvedValue({ items: [], next_cursor: null });
+  vi.spyOn(v1, 'topic').mockRejectedValue(new Error('Template unavailable'));
+  const entities = vi.spyOn(v1, 'topicEntities')
+    .mockResolvedValueOnce({ items: [entity('mill')], next_cursor: 'next-machine' })
+    .mockResolvedValueOnce({ items: [entity('kiln')], next_cursor: null });
+  const connections = vi.spyOn(v1, 'connections')
+    .mockResolvedValueOnce({
+      items: [key('account', 'proj-retail'), key('kiln', 'proj-retail'), key('account', 'proj-ops')],
+      next_cursor: 'next-link'
+    })
+    .mockResolvedValueOnce({ items: [key('kiln', 'proj-ops')], next_cursor: null });
+  const graph = vi.spyOn(v1, 'domainGraph').mockRejectedValue(new Error('Projection unavailable'));
+  invalidateStore();
+  try {
+    const data = await loadStore();
+    expect(entities).toHaveBeenCalledTimes(2);
+    expect(entities).toHaveBeenLastCalledWith('top-machinery', { cursor: 'next-machine' });
+    expect(connections).toHaveBeenLastCalledWith('next-link');
+    expect(graph).not.toHaveBeenCalled();
+    expect(data.connections).toHaveLength(1);
+    expect(data.degree.get('kiln')).toBe(1);
+    expect(projectTopicIds(data, 'proj-ops')).toEqual(['top-machinery']);
+    expect(data.resources.has('proj-retail')).toBe(false);
+  } finally {
+    vi.restoreAllMocks();
+    invalidateStore();
+  }
+});
 
 function fixture(): StoreData {
   const resources = [

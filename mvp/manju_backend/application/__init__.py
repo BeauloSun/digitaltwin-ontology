@@ -3,6 +3,8 @@
 from .dto import (
     DOMAIN_GRAPH_MAX_LIMIT,
     RESOURCE_ID_MAX_LENGTH,
+    ConnectionListInput,
+    ConnectionPage,
     ConnectionTypeCatalogItem,
     ConnectionTypeCatalogPage,
     ConnectionTypeListInput,
@@ -63,6 +65,8 @@ __all__ = [
     "ApplicationInvariantError",
     "ApplicationServices",
     "ApplicationValidationError",
+    "ConnectionListInput",
+    "ConnectionPage",
     "ConnectionTypeCatalogItem",
     "ConnectionTypeCatalogPage",
     "ConnectionTypeListInput",

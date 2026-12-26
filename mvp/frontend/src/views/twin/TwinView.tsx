@@ -1,11 +1,12 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { CameraControls, Html, QuadraticBezierLine, Sky, Text, useProgress } from '@react-three/drei';
 import { api } from '../../api/client';
+import type { GraphEdge } from '../../api/types';
 import { useAsync } from '../../hooks';
 import { useManju } from '../../state/store';
-import { CAMERA_HOME, ITEMS, RESOURCE_TO_ITEM, ROADS, ZONES, ZONE_BY_RESOURCE, type TwinItem } from './sceneConfig';
+import { CAMERA_HOME, ROADS, ZONES, ZONE_BY_RESOURCE, bindPlant, twinOverlay, type TwinItem } from './sceneConfig';
 import { Chimney, Cooler, Crusher, EveningLights, GlbObject, Kiln, Mast, Rock, Silo, SiloBank, Tower, Tree } from './objects';
 import { ManualResizeObserver } from '../../three/manualResize';
 import { ReadyBeacon } from '../../three/ReadyBeacon';
@@ -13,17 +14,24 @@ import '../../three/devAdvance';
 import { activeDataset } from '../../config';
 
 const NOOP_RAYCAST = () => null;
-const EDGE_COLORS: Record<string, string> = {
-  monitors: '#7c3aed', feeds: '#0891b2', supplies: '#d97706', operates: '#dc2626',
-  located_in: '#64748b', produced_by: '#16a34a'
+const EDGE_COLORS: Record<string, [string, string]> = {
+  monitors: ['#6d28d9', '#c4a0ff'], feeds: ['#036985', '#39ecf7'],
+  supplies: ['#b45309', '#ffba59'], operates: ['#b91c1c', '#ff8989'],
+  located_in: ['#475569', '#cad6e6'], produced_by: ['#15803d', '#63eda2'],
+  Dispatches: ['#b45309', '#ffba59'], 'Passes through': ['#15803d', '#63eda2'],
+  'Serviced at': ['#b91c1c', '#ff8989'], 'Tests output of': ['#be185d', '#ff91cb'],
+  Coordinates: ['#1d4ed8', '#83baff'], Serves: ['#854d0e', '#eee16a']
 };
+const edgeColor = (type: string, dark: boolean) =>
+  EDGE_COLORS[type]?.[dark ? 1 : 0] ?? (dark ? '#fafafa' : '#334155');
+const MAX_EDGES = 60;
 
 /* ── one scene item: geometry + hover/click + selection ring ──────────── */
 function Item({ item, name, hovered, selected, onHover, onSelect }: {
-  item: TwinItem; name: string; hovered: boolean; selected: boolean;
+  item: TwinItem; name?: string; hovered: boolean; selected: boolean;
   onHover: (id: string | null) => void; onSelect: (item: TwinItem) => void;
 }) {
-  const interactive = !!item.resource;
+  const interactive = !!item.resource && !!name;
   const body = (() => {
     switch (item.kind) {
       case 'glb': return <GlbObject item={item} />;
@@ -43,6 +51,7 @@ function Item({ item, name, hovered, selected, onHover, onSelect }: {
   const ringR = Math.max(4, (item.size || 10) * 0.62);
   return (
     <group
+      name={item.resource}
       position={item.pos}
       rotation={[0, item.rotY || 0, 0]}
       onClick={interactive ? (e) => { e.stopPropagation(); onSelect(item); } : undefined}
@@ -63,7 +72,7 @@ function Item({ item, name, hovered, selected, onHover, onSelect }: {
             font: '600 12px Segoe UI, sans-serif', whiteSpace: 'nowrap', pointerEvents: 'none',
             boxShadow: '0 2px 10px rgba(0,0,0,0.25)'
           }}>
-            {name}
+            {name ?? item.label ?? item.id}
           </div>
         </Html>
       )}
@@ -87,30 +96,56 @@ function MemberRing({ pos, r, color, secondary }: { pos: [number, number, number
   );
 }
 
-function PulseEdge({ a, b, color }: { a: [number, number, number]; b: [number, number, number]; color: string }) {
+function PulseEdge({ a, b, color, primary }: {
+  a: THREE.Vector3; b: THREE.Vector3; color: string; primary: boolean;
+}) {
   const dot = useRef<THREE.Mesh>(null);
-  const { start, end, mid, curve } = useMemo(() => {
-    const start = new THREE.Vector3(a[0], 3, a[2]);
-    const end = new THREE.Vector3(b[0], 3, b[2]);
-    const mid = start.clone().lerp(end, 0.5);
-    mid.y = Math.max(11, start.distanceTo(end) * 0.22);
-    return { start, end, mid, curve: new THREE.QuadraticBezierCurve3(start, mid, end) };
+  const curve = useMemo(() => {
+    const mid = a.clone().lerp(b, 0.5);
+    mid.y = Math.max(a.y, b.y) + THREE.MathUtils.clamp(a.distanceTo(b) * 0.52, 10, 45);
+    return new THREE.QuadraticBezierCurve3(a, mid, b);
   }, [a, b]);
-  const phase = useMemo(() => Math.random() * 1, [a, b]);
+  const phase = useMemo(() => Math.random(), []);
   useFrame(({ clock }) => {
     if (!dot.current) return;
-    const t = (clock.elapsedTime * 0.22 + phase) % 1;
-    dot.current.position.copy(curve.getPoint(t));
+    curve.getPoint((clock.elapsedTime * 0.3 + phase) % 1, dot.current.position);
   });
   return (
     <group raycast={NOOP_RAYCAST}>
-      <QuadraticBezierLine start={start} mid={mid} end={end} color={color} lineWidth={1.4} transparent opacity={0.5} raycast={NOOP_RAYCAST} />
+      <QuadraticBezierLine start={a} mid={curve.v1} end={b} color={color} lineWidth={primary ? 2.5 : 1.6}
+        transparent opacity={primary ? 0.95 : 0.72} depthWrite={false} toneMapped={false} raycast={NOOP_RAYCAST} />
       <mesh ref={dot} raycast={NOOP_RAYCAST}>
         <sphereGeometry args={[0.85, 10, 10]} />
         <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
     </group>
   );
+}
+
+/* Measure once after the models have loaded. A fixed height puts the pulses
+   inside taller assets like the preheater, mill hall and silos. */
+function AssetLinks({ models, items, edges, dark }: {
+  models: React.RefObject<THREE.Group>; items: TwinItem[]; edges: GraphEdge[]; dark: boolean;
+}) {
+  const [anchors, setAnchors] = useState(new Map<string, THREE.Vector3>());
+  useLayoutEffect(() => {
+    const points = new Map<string, THREE.Vector3>();
+    const box = new THREE.Box3();
+    for (const model of models.current?.children ?? []) {
+      if (!model.name) continue;
+      const point = model.position.clone();
+      point.y = box.setFromObject(model).max.y + 0.6;
+      points.set(model.name, point);
+    }
+    setAnchors(points);
+  }, [models, items]);
+  return edges.map(({ a, b, connection_type: type }) => {
+    const start = anchors.get(a);
+    const end = anchors.get(b);
+    return start && end
+      ? <PulseEdge key={`${a}|${type}|${b}`} a={start} b={end} color={edgeColor(type, dark)} primary={type === 'feeds'} />
+      : null;
+  });
 }
 
 /* ── ground, roads, zones ──────────────────────────────────────────────── */
@@ -157,11 +192,16 @@ function Ground({ dark, onDeselect, onZone }: { dark: boolean; onDeselect: () =>
 }
 
 /* ── camera: home + fly-to-selection ───────────────────────────────────── */
-function CameraRig({ controls }: { controls: React.RefObject<CameraControls> }) {
+function CameraRig({ controls, byResource }: {
+  controls: React.RefObject<CameraControls>; byResource: Map<string, TwinItem>;
+}) {
   const selectedId = useManju((s) => s.selectedId);
+  useLayoutEffect(() => {
+    controls.current?.setLookAt(...CAMERA_HOME.position, ...CAMERA_HOME.target, false);
+  }, [controls]);
   useEffect(() => {
     if (!selectedId || !controls.current) return;
-    const item = RESOURCE_TO_ITEM.get(selectedId);
+    const item = byResource.get(selectedId);
     const zone = ZONE_BY_RESOURCE.get(selectedId);
     if (item) {
       const [x, , z] = item.pos;
@@ -174,7 +214,7 @@ function CameraRig({ controls }: { controls: React.RefObject<CameraControls> }) 
       const d = Math.max(zone.w, zone.d) * 1.6;
       controls.current.setLookAt(x + d * 0.5, d * 0.9, z + d * 0.5, x, 0, z, true);
     }
-  }, [selectedId, controls]);
+  }, [selectedId, controls, byResource]);
   return null;
 }
 
@@ -199,6 +239,8 @@ export function TwinView() {
   const { projectScope, setProjectScope, select, selectedId, theme, refreshTick } = useManju();
   const dark = theme === 'dark';
   const [hovered, setHovered] = useState<string | null>(null);
+  const [showLinks, setShowLinks] = useState(true);
+  const models = useRef<THREE.Group>(null);
   const controls = useRef<CameraControls>(null);
 
   /* dev-only: expose camera controls for tooling (paired with __advance) */
@@ -206,43 +248,23 @@ export function TwinView() {
     if (import.meta.env.DEV) (window as unknown as { __twinControls?: CameraControls | null }).__twinControls = controls.current;
   });
 
-  const { data: projects } = useAsync(() => api.projects(), []);
+  const { data: projects } = useAsync(() => api.projects(), [refreshTick]);
   /* names for every bound entity (unscoped) */
-  const { data: allGraph } = useAsync(() => api.graph({ level: 'entity' }), [refreshTick]);
+  const { data: allGraph, error: graphError } = useAsync(() => api.graph({ level: 'entity' }), [refreshTick]);
   /* overlay data for the active project (members + 1-hop context) */
-  const { data: scoped } = useAsync(
+  const { data: scoped, loading: scopeLoading, error: scopeError } = useAsync(
     () => (projectScope === 'all' ? Promise.resolve(null) : api.graph({ project: projectScope, level: 'entity', expand: true })),
     [projectScope, refreshTick]
   );
 
-  const names = useMemo(() => {
-    const m = new Map<string, string>();
-    allGraph?.nodes.forEach((n) => m.set(n.resource_id, n.name));
-    return m;
-  }, [allGraph]);
-
+  const { items, byResource, names } = useMemo(() => bindPlant(allGraph), [allGraph]);
   const activeProject = projects?.items.find((p) => p.resource_id === projectScope) || null;
+  const graph = projectScope === 'all' ? allGraph : scopeLoading || scopeError ? null : scoped;
   const overlay = useMemo(() => {
-    if (!scoped || !activeProject) return null;
-    const members: { pos: [number, number, number]; r: number; secondary: boolean }[] = [];
-    let memberCount = 0;
-    scoped.nodes.forEach((n) => {
-      const item = RESOURCE_TO_ITEM.get(n.resource_id);
-      if (n.member) memberCount++;
-      if (!item) return;
-      members.push({ pos: item.pos, r: Math.max(4.5, (item.size || 10) * 0.66), secondary: !n.member });
-    });
-    const edges = scoped.edges
-      .filter((e) => RESOURCE_TO_ITEM.has(e.a) && RESOURCE_TO_ITEM.has(e.b) && e.connection_type !== 'located_in')
-      .slice(0, 40)
-      .map((e) => ({
-        a: RESOURCE_TO_ITEM.get(e.a)!.pos, b: RESOURCE_TO_ITEM.get(e.b)!.pos,
-        color: EDGE_COLORS[e.connection_type] || '#64748b', type: e.connection_type
-      }));
-    return { members, edges, memberCount, color: activeProject.color };
-  }, [scoped, activeProject]);
-
-  const boundCount = useMemo(() => ITEMS.filter((i) => i.resource).length, []);
+    if (!graph || !allGraph) return null;
+    const { objects, edges } = twinOverlay(graph, byResource, projectScope !== 'all');
+    return { objects, edges: edges.slice(0, MAX_EDGES), total: edges.length };
+  }, [graph, allGraph, byResource, projectScope]);
 
   return (
     <div className="canvashost">
@@ -263,29 +285,27 @@ export function TwinView() {
         <Suspense fallback={null}>
           <Ground dark={dark} onDeselect={() => select(null)} onZone={(r) => select(r)} />
           <EveningLights lit={dark} />
-          {ITEMS.map((item) => (
-            <Item
-              key={item.id} item={item}
-              name={(item.resource && names.get(item.resource)) || item.label || item.id}
-              hovered={hovered === item.id}
-              selected={!!item.resource && selectedId === item.resource}
-              onHover={setHovered}
-              onSelect={(it) => select(it.resource!)}
-            />
-          ))}
-          {overlay && (
-            <group>
-              {overlay.members.map((m, i) => (
-                <MemberRing key={i} pos={m.pos} r={m.r} color={overlay.color} secondary={m.secondary} />
-              ))}
-              {overlay.edges.map((e, i) => (
-                <PulseEdge key={i} a={e.a} b={e.b} color={e.color} />
-              ))}
-            </group>
-          )}
+          <group ref={models}>
+            {items.map((item) => (
+              <Item
+                key={item.id} item={item}
+                name={item.resource && names.get(item.resource)}
+                hovered={hovered === item.id}
+                selected={!!item.resource && selectedId === item.resource}
+                onHover={setHovered}
+                onSelect={(it) => select(it.resource!)}
+              />
+            ))}
+          </group>
+          {overlay && activeProject && Array.from(overlay.objects, ([id, member]) => {
+            const item = byResource.get(id)!;
+            return <MemberRing key={id} pos={item.pos} r={Math.max(4.5, (item.size || 10) * 0.66)}
+              color={activeProject.color} secondary={!member} />;
+          })}
+          {showLinks && overlay && <AssetLinks models={models} items={items} edges={overlay.edges} dark={dark} />}
         </Suspense>
         <CameraControls ref={controls} makeDefault maxPolarAngle={Math.PI * 0.46} minDistance={22} maxDistance={520} />
-        <CameraRig controls={controls} />
+        <CameraRig controls={controls} byResource={byResource} />
         <ReadyBeacon />
         <DevExpose />
       </Canvas>
@@ -298,7 +318,7 @@ export function TwinView() {
           <div className="hsub">Click any object or zone to open its resource. Drag to orbit · scroll to zoom · double-click ground to deselect.</div>
           <div className="projlegend">
             <div className={'plrow' + (projectScope === 'all' ? ' on' : '')} onClick={() => setProjectScope('all')}>
-              <span className="swatch" style={{ background: '#94a3b8' }} /> All projects · no overlay
+              <span className="swatch" style={{ background: '#94a3b8' }} /> All projects · plant network
             </div>
             {(projects?.items || []).map((p) => (
               <div key={p.resource_id} className={'plrow' + (projectScope === p.resource_id ? ' on' : '')}
@@ -312,18 +332,23 @@ export function TwinView() {
 
       <div className="hud tr">
         <div className="hudstat">
-          {boundCount} bound objects · {ZONES.filter((z) => z.resource).length} topic zones
-          {overlay ? ` · overlay: ${activeProject?.name} (${overlay.memberCount} members, ${overlay.edges.length} live connections)` : ''}
+          {graphError || scopeError ? 'Could not load plant connections' : !overlay ? 'Loading plant connections…'
+            : `${overlay.objects.size} modeled assets · ${overlay.total > MAX_EDGES ? MAX_EDGES + ' of ' : ''}${overlay.total} connections`}
         </div>
-        {overlay && overlay.edges.length > 0 && (
+        {showLinks && overlay && overlay.edges.length > 0 && (
           <div className="hudcard typelegend" title="Governed ConnectionTypes present in this overlay — colors match the pulsing edges">
-            {[...new Set(overlay.edges.map((e) => e.type))].sort().map((type) => (
+            {[...new Set(overlay.edges.map((e) => e.connection_type))].sort().map((type) => (
               <span key={type} className="tlrow">
-                <span className="swatch" style={{ background: EDGE_COLORS[type] || '#64748b' }} />
+                <span className="swatch" style={{ background: edgeColor(type, dark) }} />
                 {type.replace(/_/g, ' ')}
               </span>
             ))}
           </div>
+        )}
+        {!!overlay?.total && (
+          <button className="tbtn" onClick={() => setShowLinks((on) => !on)}>
+            {showLinks ? 'Hide connections' : 'Show connections'}
+          </button>
         )}
         <button className="tbtn" onClick={() => controls.current?.setLookAt(...CAMERA_HOME.position, ...CAMERA_HOME.target, true)}>
           ⌂ Reset view

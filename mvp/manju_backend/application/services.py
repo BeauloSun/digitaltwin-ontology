@@ -6,7 +6,9 @@ from manju_backend.ports import (
     DOMAIN_RESOURCE_TYPES,
     SYSTEM_HIERARCHY_CONNECTION_TYPE_RESOURCE_IDS,
     AuthorizedGraphContextRequest,
+    ConnectionCatalog,
     ConnectionGraph,
+    ConnectionKey,
     ConnectionTypeSpec,
     DefinitionCatalog,
     DefinitionRef,
@@ -48,6 +50,8 @@ from manju_backend.ports.semantic_card_head import (
 )
 
 from .dto import (
+    ConnectionListInput,
+    ConnectionPage,
     ConnectionTypeCatalogItem,
     ConnectionTypeCatalogPage,
     ConnectionTypeListInput,
@@ -98,6 +102,7 @@ class ApplicationServices:
         resource_search: ResourceSearch | None = None,
         embedding_provider: EmbeddingProvider | None = None,
         connection_graph: ConnectionGraph | None = None,
+        connection_catalog: ConnectionCatalog | None = None,
         semantic_card_head_catalog: SemanticCardHeadCatalog | None = None,
     ) -> None:
         self._resource_registry = resource_registry
@@ -109,6 +114,7 @@ class ApplicationServices:
         self._resource_search = resource_search
         self._embedding_provider = embedding_provider
         self._connection_graph = connection_graph
+        self._connection_catalog = connection_catalog
         self._semantic_card_head_catalog = semantic_card_head_catalog
         self.modeling = modeling
 
@@ -126,6 +132,34 @@ class ApplicationServices:
             if request.cursor is None:
                 raise
             raise ApplicationValidationError("Resource cursor is invalid.") from error
+
+    async def list_connections(self, request: ConnectionListInput) -> ConnectionPage:
+        """Read one page of active keys without waiting for graph projection."""
+        if self._connection_catalog is None:
+            raise ApplicationInvariantError("Connection catalog is not configured")
+
+        # A vertical bar cannot occur in a validated Resource identity.
+        after = None
+        if request.cursor is not None:
+            try:
+                source, kind, target = request.cursor.split("|", 2)
+                after = ConnectionKey(
+                    ResourceId(validate_resource_id(source)),
+                    ResourceId(validate_resource_id(kind)),
+                    ResourceId(validate_resource_id(target)),
+                )
+            except ValueError as error:
+                raise ApplicationValidationError("Connection cursor is invalid.") from error
+
+        keys = await self._connection_catalog.list_connections(after=after, limit=request.limit + 1)
+        items = keys[: request.limit]
+        next_cursor = None
+        if len(keys) > request.limit:
+            last = items[-1]
+            next_cursor = "|".join(
+                (last.source_resource_id, last.connection_type_resource_id, last.target_resource_id)
+            )
+        return ConnectionPage(items, next_cursor)
 
     async def list_connection_types(
         self,

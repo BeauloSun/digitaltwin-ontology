@@ -78,6 +78,7 @@ asyncio.run(main())
 - `health`
 - `list_connection_type_structures`
 - `list_connection_types`
+- `list_connections`
 - `list_resources`
 - `search_resources`
 - `get_resource`

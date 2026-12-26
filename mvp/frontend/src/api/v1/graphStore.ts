@@ -1,18 +1,6 @@
-/* Client-side workspace graph store.
-   The real backend deliberately serves only bounded one-hop graph reads
-   (GET /domains/{id}/graph). The 3D views need workspace-level graphs with
-   membership marking, degree ("salience") ranking and topic aggregation —
-   integration_analysis.md §6.1/§6.2 name these as future backend projection
-   reads. Until those land, this store composes them client-side:
-
-     1. page through the full Resource registry,
-     2. page through every Topic's Entity list (owning topic + properties),
-     3. fan out one-hop domain-graph reads over every entity/topic/project
-        (bounded concurrency) and dedupe Connections by their 3-part key.
-
-   O(resources) HTTP calls — fine at demo scale, the flagged trigger for the
-   backend workspace-graph read at real scale. Everything derived here is
-   projection-grade: rebuildable, never authoritative. */
+/* Compose the active scenario from topic pages and the paginated PostgreSQL
+   connection inventory. One-hop reads remain useful for individual Semantic
+   Cards, but sampling their roots misses memberships in large projects. */
 
 import { activeProjectIds, activeTopicIds } from '../../config';
 import { v1 } from './client';
@@ -125,7 +113,7 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
 async function build(): Promise<StoreData> {
   emit({ phase: 'registry', done: 0, total: 1 });
   const [registry, ctPage] = await Promise.all([
-    pagedResources(['project', 'topic', 'entity']),
+    pagedResources(['project', 'topic']),
     (async () => {
       const items = [];
       let cursor: string | undefined;
@@ -143,14 +131,13 @@ async function build(): Promise<StoreData> {
      scenario's entities would double an already large fan-out. */
   const scopeProjects = activeProjectIds();
   const scopeTopics = activeTopicIds();
-  const resources = new Map(registry.map((r) => [r.resource_id, r]));
   const projects = registry.filter(
     (r) => r.resource_type === 'project' && scopeProjects.has(r.resource_id)
   );
   const topics = registry.filter(
     (r) => r.resource_type === 'topic' && scopeTopics.has(r.resource_id)
   );
-  const allEntities = registry.filter((r) => r.resource_type === 'entity');
+  const resources = new Map([...projects, ...topics].map((r) => [r.resource_id, r]));
 
   const connectionTypes = new Map<string, ConnectionTypeInfo>();
   for (const item of ctPage) {
@@ -209,64 +196,57 @@ async function build(): Promise<StoreData> {
     emit({ phase: 'entities', done: ++topicsDone, total: topics.length });
   });
 
-  const entities = allEntities.filter((r) => scopeTopics.has(topicOf.get(r.resource_id) ?? ''));
+  const entities = [...resources.values()]
+    .filter((r) => r.resource_type === 'entity')
+    .sort((a, b) => a.resource_id.localeCompare(b.resource_id));
 
-  /* One-hop domain graph around every Domain resource; dedupe by 3-part key.
-
-     This is O(resources) HTTP calls — fine at demo scale, but the experiment datasets are
-     10-100x larger, so the fan-out is bounded. Projects and topics are always covered; entities
-     are covered up to ENTITY_GRAPH_LIMIT. Whatever is skipped is reported through `truncated`,
-     which the UI already surfaces, rather than silently pretending the graph is complete.
-     The real fix is the backend workspace-graph read (integration_analysis.md §6.1). */
-  const ENTITY_GRAPH_LIMIT = 1500;
-  const entityRoots = entities.slice(0, ENTITY_GRAPH_LIMIT);
-  const roots = [...entityRoots, ...topics, ...projects];
-  emit({ phase: 'graphs', done: 0, total: roots.length });
-  const seen = new Set<string>();
+  // The cursor is a unique structural key. Both endpoints must be present
+  // in this scenario, even if someone linked two scenarios manually.
+  emit({ phase: 'graphs', done: 0, total: 1 });
   const connections: ConnectionRecord[] = [];
-  const summaries = new Map<string, string>();
-  let pendingProjection = false;
-  let truncated = entities.length > ENTITY_GRAPH_LIMIT;
-  let graphsDone = 0;
-
-  await mapLimit(roots, 8, async (root) => {
-    try {
-      const graph = await v1.domainGraph(root.resource_id);
-      pendingProjection = pendingProjection || graph.pending_projection;
-      truncated = truncated || graph.truncated;
-      for (const node of graph.nodes) {
-        if (node.summary) summaries.set(node.resource.resource_id, node.summary);
-        if (!resources.has(node.resource.resource_id)) {
-          resources.set(node.resource.resource_id, node.resource);
-        }
-      }
-      for (const c of graph.connections) {
-        const key = `${c.source_resource_id}|${c.connection_type_resource_id}|${c.target_resource_id}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        connections.push({
-          source: c.source_resource_id,
-          typeId: c.connection_type_resource_id,
-          typeName: connectionTypes.get(c.connection_type_resource_id)?.name
-            ?? c.connection_type_resource_id,
-          target: c.target_resource_id
-        });
-      }
-    } catch {
-      /* A single unreadable root must not sink the whole workspace load. */
+  let cursor: string | undefined;
+  do {
+    const page = await v1.connections(cursor);
+    for (const c of page.items) {
+      if (!resources.has(c.source_resource_id) || !resources.has(c.target_resource_id)) continue;
+      const typeId = c.connection_type_resource_id;
+      connections.push({
+        source: c.source_resource_id,
+        typeId,
+        typeName: connectionTypes.get(typeId)?.name ?? typeId,
+        target: c.target_resource_id
+      });
     }
-    emit({ phase: 'graphs', done: ++graphsDone, total: roots.length });
-  });
+    cursor = page.next_cursor ?? undefined;
+  } while (cursor);
 
   const data: StoreData = {
     resources, projects, topics, entities, connectionTypes, topicMeta,
-    topicOf, entityProps, connections, summaries,
+    topicOf, entityProps, connections, summaries: new Map(),
     degree: computeDegree(connections),
-    pendingProjection, truncated
+    pendingProjection: false, truncated: false
   };
-  replayRecentWrites(data);
   emit({ phase: 'done', done: 1, total: 1 });
   return data;
+}
+
+/* Preserve semantic summaries for resource panels and retrieval without
+   issuing thousands of one-hop requests during each scene load. */
+export async function loadSummaries(data: StoreData, ids: string[]): Promise<void> {
+  const missing = ids.filter((id) => data.resources.has(id) && !data.summaries.has(id));
+  await mapLimit(missing, 4, async (id) => {
+    try {
+      const graph = await v1.domainGraph(id, 1);
+      data.pendingProjection ||= graph.pending_projection;
+      for (const node of graph.nodes) {
+        if (node.summary && data.resources.has(node.resource.resource_id)) {
+          data.summaries.set(node.resource.resource_id, node.summary);
+        }
+      }
+    } catch {
+      // Cards are optional. A graph outage must not hide committed relationships.
+    }
+  });
 }
 
 function computeDegree(connections: ConnectionRecord[]): Map<string, number> {
@@ -278,39 +258,21 @@ function computeDegree(connections: ConnectionRecord[]): Map<string, number> {
   return degree;
 }
 
-/* Connection commands report the committed PostgreSQL outcome, but the Neo4j
-   relationship projection is asynchronous — a store rebuild right after a
-   write may not see it yet. Remember recent writes and re-apply them on top of
-   every build inside a short grace window, so optimistic UI never flickers. */
-const PROJECTION_GRACE_MS = 30_000;
-const recentWrites: { record: { source: string; typeId: string; target: string }; present: boolean; at: number }[] = [];
-
+/* Update the visible snapshot immediately. The next build reads the
+   committed state, including any subsequent edits from other clients. */
 export function rememberConnectionWrite(
   record: { source: string; typeId: string; target: string },
   present: boolean
 ): void {
-  recentWrites.push({ record, present, at: Date.now() });
   if (storeSnapshot) applyConnectionLocally(storeSnapshot, record, present);
 }
 
-function replayRecentWrites(data: StoreData): void {
-  const now = Date.now();
-  while (recentWrites.length && now - recentWrites[0].at > PROJECTION_GRACE_MS) {
-    recentWrites.shift();
-  }
-  for (const write of recentWrites) {
-    applyConnectionLocally(data, write.record, write.present);
-  }
-}
-
-/* Optimistic local mutation after a successful Connection command, so the UI
-   reflects the committed PostgreSQL outcome before the Neo4j projection (and a
-   full store reload) catches up. */
 export function applyConnectionLocally(
   data: StoreData,
   record: { source: string; typeId: string; target: string },
   present: boolean
 ): void {
+  if (!data.resources.has(record.source) || !data.resources.has(record.target)) return;
   const key = (c: ConnectionRecord) => `${c.source}|${c.typeId}|${c.target}`;
   const wanted = `${record.source}|${record.typeId}|${record.target}`;
   const index = data.connections.findIndex((c) => key(c) === wanted);

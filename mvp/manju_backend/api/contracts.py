@@ -25,6 +25,7 @@ from pydantic import (
 )
 
 from manju_backend.application import (
+    ConnectionPage,
     ConnectionTypeCatalogItem,
     ConnectionTypeCatalogPage,
     CreateConnectionInput,
@@ -251,6 +252,18 @@ class ConnectionKeyResponse(ApiModel):
             source_resource_id=str(value.source_resource_id),
             connection_type_resource_id=str(value.connection_type_resource_id),
             target_resource_id=str(value.target_resource_id),
+        )
+
+
+class ConnectionPageResponse(ApiModel):
+    items: tuple[ConnectionKeyResponse, ...]
+    next_cursor: str | None
+
+    @classmethod
+    def from_application(cls, value: ConnectionPage) -> ConnectionPageResponse:
+        return cls(
+            items=tuple(ConnectionKeyResponse.from_port(item) for item in value.items),
+            next_cursor=value.next_cursor,
         )
 
 

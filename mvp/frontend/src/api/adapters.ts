@@ -5,7 +5,7 @@
 import { colorFor, iconFor, activeProjectIds, activeTopicIds } from '../config';
 import { v1 } from './v1/client';
 import {
-  entityEdges, memberEntityIds, projectTopicIds, StoreData, topicEntityIds
+  entityEdges, loadSummaries, memberEntityIds, projectTopicIds, StoreData, topicEntityIds
 } from './v1/graphStore';
 import type { ResourceResponse } from './v1/types';
 import type {
@@ -288,9 +288,10 @@ export async function searchReal(
   const res = await v1.searchResources(q, { types: wanted, limit: Math.min(50, limit * 4) });
   const scoped = res.items.filter((hit) =>
     inActiveScope(data, hit.resource.resource_id, hit.resource.resource_type)
-  );
+  ).slice(0, limit);
+  await loadSummaries(data, scoped.map((hit) => hit.resource.resource_id));
   return {
-    items: scoped.slice(0, limit).map((hit): SearchHit => ({
+    items: scoped.map((hit): SearchHit => ({
       resource_id: hit.resource.resource_id,
       resource_type: (hit.resource.resource_type === 'project' || hit.resource.resource_type === 'topic'
         ? hit.resource.resource_type

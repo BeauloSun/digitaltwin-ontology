@@ -39,6 +39,7 @@ def test_api_client_maps_every_read_operation_and_preserves_query_values() -> No
                 cursor="连接类型/+?&=",
                 limit=6,
             )
+            await client.list_connections(cursor="entity|kind|project", limit=17)
             await client.list_resources(
                 resource_types=["entity", "topic"],
                 statuses=["active", "future-status"],
@@ -77,6 +78,7 @@ def test_api_client_maps_every_read_operation_and_preserves_query_values() -> No
             "/root/api/v1/connection-types",
             [("cursor", "连接类型/+?&="), ("limit", "6")],
         ),
+        ("/root/api/v1/connections", [("cursor", "entity|kind|project"), ("limit", "17")]),
         (
             "/root/api/v1/resources",
             [

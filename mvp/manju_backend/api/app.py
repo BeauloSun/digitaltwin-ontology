@@ -15,6 +15,7 @@ from fastapi import FastAPI, Path, Query, Request
 from fastapi.exceptions import RequestValidationError
 
 from manju_backend.api.contracts import (
+    ConnectionPageResponse,
     ConnectionTypeCatalogPageResponse,
     ConnectionTypeStructureCatalogResponse,
     CreateConnectionRequest,
@@ -51,9 +52,11 @@ from manju_backend.api.errors import (
     unexpected_error_handler,
 )
 from manju_backend.application import (
+    RESOURCE_ID_MAX_LENGTH,
     ApplicationError,
     ApplicationServices,
     ApplicationValidationError,
+    ConnectionListInput,
     ConnectionTypeListInput,
     DomainGraphInput,
     FindViewBindingsInput,
@@ -62,15 +65,21 @@ from manju_backend.application import (
     TopicEntityListInput,
     validate_resource_id,
 )
-from manju_backend.ports import ResourceId, ResourceStatus, ResourceType, ViewSurface
+from manju_backend.ports import (
+    MAX_CONNECTION_PAGE,
+    ResourceId,
+    ResourceStatus,
+    ResourceType,
+    ViewSurface,
+)
 
 API_PREFIX = "/api/v1"
 API_DESCRIPTION = """
 Versioned HTTP boundary for the Manju MVP semantic workspace.
 
 PostgreSQL is authoritative for Resources, Domain metadata, Definitions, structured
-Properties, and View bindings. Neo4j provides the Connection Graph and rebuildable
-lexical/vector Resource Search projections. Search and graph responses therefore expose
+Properties, active Connections, and View bindings. Neo4j provides the Connection Graph
+and rebuildable lexical/vector Resource Search projections. Search and graph responses expose
 projection state explicitly and never replace an authoritative Resource read.
 
 All errors use the `ErrorResponse` envelope. Resource mutations use optimistic versions
@@ -327,6 +336,27 @@ def _register_routes(app: FastAPI) -> None:
             ConnectionTypeListInput(cursor=cursor, limit=limit)
         )
         return ConnectionTypeCatalogPageResponse.from_application(page)
+
+    @app.get(
+        f"{API_PREFIX}/connections",
+        response_model=ConnectionPageResponse,
+        responses=VALIDATION_ERROR_RESPONSE,
+        tags=["resources"],
+        operation_id="list_connections",
+    )
+    async def list_connections(
+        request: Request,
+        cursor: Annotated[
+            str | None, Query(min_length=1, max_length=3 * RESOURCE_ID_MAX_LENGTH + 2)
+        ] = None,
+        limit: Annotated[int, Query(ge=1, le=MAX_CONNECTION_PAGE)] = MAX_CONNECTION_PAGE,
+    ) -> ConnectionPageResponse:
+        """Page through active Connection keys in source, type, target order."""
+
+        page = await _services(request).list_connections(
+            ConnectionListInput(cursor=cursor, limit=limit)
+        )
+        return ConnectionPageResponse.from_application(page)
 
     @app.post(
         f"{API_PREFIX}/connections",

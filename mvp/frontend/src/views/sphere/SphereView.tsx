@@ -10,6 +10,8 @@ import { ManualResizeObserver } from '../../three/manualResize';
 import { ReadyBeacon } from '../../three/ReadyBeacon';
 import '../../three/devAdvance';
 import type { EntitySummary, Graph, GraphNode, ProjectSummary } from '../../api/types';
+import { colorFor } from '../../config';
+import { constellationLinks } from './constellationLinks';
 
 const NOOP_RAYCAST = () => null;
 
@@ -251,14 +253,16 @@ function SlowSpin({ children, speed = 0.05 }: { children: React.ReactNode; speed
 }
 
 /* ══ layer 1 — galaxy: one sphere per project ════════════════════════════ */
-const projectRadius = (p: ProjectSummary) => 2.6 + Math.min(2, p.member_count * 0.04);
+/* Projects range from a few dozen to thousands of members. Leave room for
+   their labels and the paths between them even at the top of that range. */
+const projectRadius = (p: ProjectSummary) => 2.2 + Math.min(0.85, Math.log10(1 + p.member_count) * 0.24);
 const topicDotRadius = (t: GraphNode) => 0.22 + Math.min(0.3, (t.entity_count || 1) * 0.012);
 
 function galaxyCenters(projects: ProjectSummary[]): Map<string, THREE.Vector3> {
   const m = new Map<string, THREE.Vector3>();
   projects.forEach((p, i) => {
     const [x, y, z] = fib(i, Math.max(projects.length, 2));
-    m.set(p.resource_id, new THREE.Vector3(x * 11, y * 5, z * 11));
+    m.set(p.resource_id, new THREE.Vector3(x * 12, y * 7.2 + 1.25, z * 8));
   });
   return m;
 }
@@ -275,20 +279,28 @@ function Galaxy({ projects, topicsByProject, onEnter }: {
   const centers = useMemo(() => galaxyCenters(projects), [projects]);
 
   const shared = useMemo(() => {
-    const homes = new Map<string, string[]>();
-    topicsByProject.forEach((topics, pid) => {
-      topics.forEach((t) => homes.set(t.resource_id, [...(homes.get(t.resource_id) || []), pid]));
-    });
-    const arcs: { from: THREE.Vector3; to: THREE.Vector3 }[] = [];
-    homes.forEach((pids) => {
-      for (let i = 0; i < pids.length - 1; i++) {
-        const a = centers.get(pids[i]);
-        const b = centers.get(pids[i + 1]);
-        if (a && b) arcs.push({ from: a, to: b });
-      }
+    /* Join matching dots. Centre-to-centre paths collapse multiple shared
+       topics to a single stroke and a chain omits non-adjacent projects. */
+    const homes = new Map<string, { id: string; pos: THREE.Vector3 }[]>();
+    const arcs: { a: string; b: string; points: THREE.Vector3[] }[] = [];
+    projects.forEach((project) => {
+      const id = project.resource_id;
+      const topics = topicsByProject.get(id) ?? [];
+      topics.forEach((topic, index) => {
+        const pos = topicSeat(centers.get(id)!, index, Math.max(2, topics.length), projectRadius(project));
+        const others = homes.get(topic.resource_id) ?? [];
+        for (const other of others) {
+          const mid = other.pos.clone().lerp(pos, 0.5);
+          mid.y += 0.2 * other.pos.distanceTo(pos);
+          const points = new THREE.QuadraticBezierCurve3(other.pos, mid, pos).getPoints(24);
+          arcs.push({ a: other.id, b: id, points });
+        }
+        others.push({ id, pos });
+        homes.set(topic.resource_id, others);
+      });
     });
     return arcs;
-  }, [topicsByProject, centers]);
+  }, [projects, topicsByProject, centers]);
 
   return (
     <SlowSpin>
@@ -323,8 +335,9 @@ function Galaxy({ projects, topicsByProject, onEnter }: {
         );
       })}
       {shared.map((s, i) => (
-        <Line key={i} points={arcPoints(s.from, s.to, 1.25, 28)} color={HILITE} transparent opacity={0.3}
-          lineWidth={1} dashed dashSize={0.4} gapSize={0.25} raycast={NOOP_RAYCAST} />
+        <Line key={i} points={s.points} color={HILITE} transparent depthWrite={false}
+          opacity={!hover ? 0.58 : hover === s.a || hover === s.b ? 0.95 : 0.12}
+          lineWidth={1.5} dashed dashSize={0.32} gapSize={0.18} raycast={NOOP_RAYCAST} />
       ))}
     </SlowSpin>
   );
@@ -386,9 +399,9 @@ function ProjectSphere({ graph, color, onDrill }: {
 /* ══ layer 3 — topic drill-in: top-N entity constellation ════════════════ */
 const entityRadius = (salience: number, maxSal: number) => 0.14 + 0.3 * Math.sqrt(salience / maxSal);
 
-function Constellation({ items, color, edges, onPick, selectedId }: {
+function Constellation({ items, color, links, onPick, selectedId }: {
   items: EntitySummary[]; color: string;
-  edges: { a: string; b: string }[];
+  links: ReturnType<typeof constellationLinks>;
   onPick: (id: string) => void; selectedId: string | null;
 }) {
   const [hover, setHover] = useState<string | null>(null);
@@ -396,8 +409,13 @@ function Constellation({ items, color, edges, onPick, selectedId }: {
   const pos = useMemo(() => {
     const m = new Map<string, THREE.Vector3>();
     items.forEach((e, i) => m.set(e.resource_id, fibVec(i, Math.max(items.length, 2), R_BIG)));
+    links.peers.forEach((e, i) => m.set(e.resource_id, fibVec(i, links.peers.length, R_BIG * 0.55)));
     return m;
-  }, [items]);
+  }, [items, links]);
+  const paths = useMemo(() => links.edges.map(({ a, b }) => ({
+    a, b, points: arcPoints(pos.get(a)!, pos.get(b)!, 1.18)
+  })), [links, pos]);
+  const focus = hover ?? (selectedId && pos.has(selectedId) ? selectedId : null);
   const maxSal = Math.max(1, ...items.map((e) => e.salience));
 
   return (
@@ -405,15 +423,16 @@ function Constellation({ items, color, edges, onPick, selectedId }: {
       <GlobeGlow color={col} radius={R_BIG} />
       <GlobeRim color={col} radius={R_BIG} />
       <GlobeWires radius={R_BIG} />
-      {edges.map((e, i) => {
-        const a = pos.get(e.a);
-        const b = pos.get(e.b);
-        if (!a || !b) return null;
-        return <Line key={i} points={arcPoints(a, b, 1.18)} color={HILITE} transparent opacity={0.22} lineWidth={1} raycast={NOOP_RAYCAST} />;
-      })}
-      {items.map((e) => {
+      {paths.map(({ a, b, points }, i) => (
+        <Line key={i} points={points} color={HILITE} transparent depthWrite={false}
+          opacity={!focus ? 0.4 : focus === a || focus === b ? 0.95 : 0.1}
+          lineWidth={focus === a || focus === b ? 2 : 1} raycast={NOOP_RAYCAST} />
+      ))}
+      {[...items, ...links.peers].map((e, i) => {
         const p = pos.get(e.resource_id)!;
-        const r = entityRadius(e.salience, maxSal);
+        const peer = i >= items.length;
+        const r = peer ? 0.2 : entityRadius(e.salience ?? 0, maxSal);
+        const tint = peer && e.topic_id ? neon(colorFor(e.topic_id)) : col;
         const active = hover === e.resource_id || selectedId === e.resource_id;
         return (
           <group key={e.resource_id} position={p}>
@@ -422,12 +441,12 @@ function Constellation({ items, color, edges, onPick, selectedId }: {
               onPointerOver={(ev) => { ev.stopPropagation(); setHover(e.resource_id); document.body.style.cursor = 'pointer'; }}
               onPointerOut={() => { setHover(null); document.body.style.cursor = 'default'; }}
             >
-              <meshBasicMaterial color={col} />
+              <meshBasicMaterial color={tint} />
             </mesh>
-            {active && <GlobeRim color={selectedId === e.resource_id ? HILITE : col} radius={r + 0.12} opacity={0.95} />}
+            {active && <GlobeRim color={selectedId === e.resource_id ? HILITE : tint} radius={r + 0.12} opacity={0.95} />}
             {active && (
               <Html position={[0, r + 0.3, 0]} center zIndexRange={[30, 10]}>
-                <div className="spherechip">{e.name} · {e.salience} conn</div>
+                <div className="spherechip">{e.name} · {peer ? 'related entity' : `${e.salience} conn`}</div>
               </Html>
             )}
           </group>
@@ -640,6 +659,13 @@ export function SphereView() {
   const morphEdges = useRef<[number, number][]>([]);
   const moverIndex = useRef<Map<string, number>>(new Map());
 
+  /* Also follow the project selector in the application header. */
+  useEffect(() => {
+    if (projectScope === (level.kind === 'galaxy' ? 'all' : level.projectId)) return;
+    setMorph(null);
+    setLevel(projectScope === 'all' ? { kind: 'galaxy' } : { kind: 'project', projectId: projectScope });
+  }, [projectScope, level]);
+
   const { data: projects } = useAsync(() => api.projects(), [refreshTick]);
 
   const { data: galaxyTopics } = useAsync(async () => {
@@ -671,13 +697,11 @@ export function SphereView() {
       : Promise.resolve(null)),
     [level, topN, dq, refreshTick]
   );
-  const { data: entGraph } = useAsync(() => api.graph({ level: 'entity' }), [refreshTick]);
-
-  const constellationEdges = useMemo(() => {
-    if (!ents || !entGraph) return [];
-    const shown = new Set(ents.items.map((e) => e.resource_id));
-    return entGraph.edges.filter((e) => shown.has(e.a) && shown.has(e.b)).map((e) => ({ a: e.a, b: e.b }));
-  }, [ents, entGraph]);
+  const { data: entGraph } = useAsync(
+    () => level.kind === 'topic' ? api.graph({ level: 'entity' }) : Promise.resolve(null),
+    [level.kind, refreshTick]
+  );
+  const links = useMemo(() => constellationLinks(ents?.items ?? [], entGraph, selectedId), [ents, entGraph, selectedId]);
 
   const activeProject = level.kind === 'project' ? projects?.items.find((p) => p.resource_id === level.projectId) : null;
 
@@ -803,7 +827,7 @@ export function SphereView() {
             <ProjectSphere graph={projGraph} color={activeProject?.color || LINK} onDrill={enterTopic} />
           )}
           {!morph && level.kind === 'topic' && ents && topic && (
-            <Constellation items={ents.items} color={topic.color || LINK} edges={constellationEdges}
+            <Constellation items={ents.items} color={topic.color || LINK} links={links}
               onPick={(id) => select(id)} selectedId={selectedId} />
           )}
         </Suspense>
@@ -823,7 +847,7 @@ export function SphereView() {
           <div className="hsub">
             {level.kind === 'galaxy' && 'Each sphere is a Project; dots are its Topics. Dashed arcs join Topics shared across projects. Click a sphere to open it.'}
             {level.kind === 'project' && 'Nodes are Topics sized by entity count; arcs aggregate the entity-level connections between them. Click a topic to open its constellation.'}
-            {level.kind === 'topic' && 'The constellation shows the top-N most connected entities. Adjust N, search to pull anything in, click a star to inspect.'}
+            {level.kind === 'topic' && 'Outer stars are the most connected entities in this topic. Inner stars show a sample of their direct neighbors. Click a star to inspect its connections.'}
           </div>
           <div className="hsub" style={{ marginTop: 4 }}>
             Left-drag rotate · right-drag move · scroll zoom
@@ -854,7 +878,7 @@ export function SphereView() {
               />
             </div>
             <div className="hudstat">
-              {ents ? `${ents.items.length} of ${ents.total} entities · ${constellationEdges.length} connections shown` : 'loading…'}
+              {ents ? `${ents.items.length} of ${ents.total} entities · ${links.peers.length} neighbors · ${links.edges.length} connections shown` : 'loading…'}
             </div>
           </>
         )}

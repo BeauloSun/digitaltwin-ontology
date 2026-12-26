@@ -11,6 +11,7 @@ from typing import Literal
 
 from manju_backend.ports import (
     DOMAIN_RESOURCE_TYPES,
+    MAX_CONNECTION_PAGE,
     RESOURCE_TYPES,
     ConnectionKey,
     ConnectionTypeSpec,
@@ -413,6 +414,22 @@ class ResourceListInput:
             raise ValueError("limit must be a positive integer")
         if self.limit > MAX_RESOURCE_PAGE:
             raise ValueError(f"limit must not exceed {MAX_RESOURCE_PAGE}")
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectionListInput:
+    cursor: str | None = None
+    limit: int = MAX_CONNECTION_PAGE
+
+    def __post_init__(self) -> None:
+        if type(self.limit) is not int or not 1 <= self.limit <= MAX_CONNECTION_PAGE:
+            raise ValueError(f"limit must be between 1 and {MAX_CONNECTION_PAGE}")
+
+
+@dataclass(frozen=True, slots=True)
+class ConnectionPage:
+    items: tuple[ConnectionKey, ...]
+    next_cursor: str | None
 
 
 @dataclass(frozen=True, slots=True)

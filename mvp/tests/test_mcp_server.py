@@ -49,6 +49,7 @@ _API_GET_TO_MCP_TOOL = {
     "get_domain_graph": "get_domain_graph",
     "list_connection_type_structures": "list_connection_type_structures",
     "list_connection_types": "list_connection_types",
+    "list_connections": "list_connections",
     "get_topic": "get_topic",
     "list_topic_entities": "list_topic_entities",
     "get_entity": "get_entity",
@@ -481,6 +482,7 @@ def test_all_mcp_tools_map_to_the_versioned_http_api() -> None:
                     "list_connection_types",
                     {"cursor": "connection-type-cursor", "limit": 4},
                 ),
+                ("list_connections", {"cursor": "entity|kind|project", "limit": 17}),
                 (
                     "list_resources",
                     {
@@ -538,6 +540,7 @@ def test_all_mcp_tools_map_to_the_versioned_http_api() -> None:
         "/base/health",
         "/base/api/v1/connection-type-structures",
         "/base/api/v1/connection-types",
+        "/base/api/v1/connections",
         "/base/api/v1/resources",
         "/base/api/v1/search/resources",
         "/base/api/v1/resources/resource-1",

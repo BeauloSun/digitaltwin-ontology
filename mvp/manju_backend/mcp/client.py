@@ -120,6 +120,20 @@ class ManjuApiClient:
         params.append(("limit", limit))
         return await self._get(f"{_API_PREFIX}/connection-types", params=params)
 
+    async def list_connections(
+        self,
+        *,
+        cursor: str | None = None,
+        limit: int = 50,
+    ) -> JsonObject:
+        """List active structural Connection keys."""
+
+        params: QueryParams = []
+        if cursor is not None:
+            params.append(("cursor", cursor))
+        params.append(("limit", limit))
+        return await self._get(f"{_API_PREFIX}/connections", params=params)
+
     async def list_resources(
         self,
         *,

@@ -73,6 +73,10 @@ export const v1 = {
     })}`),
   domainGraph: (rootId: string, limit = 200) =>
     http<DomainGraphResponse>(`/api/v1/domains/${rootId}/graph${qs({ limit })}`),
+  connections: (cursor?: string) =>
+    http<{ items: ConnectionKey[]; next_cursor: string | null }>(
+      `/api/v1/connections${qs({ cursor, limit: 2000 })}`
+    ),
   topic: (id: string) => http<TopicDetailResponse>(`/api/v1/topics/${id}`),
   topicEntities: (topicId: string, opts: { cursor?: string; limit?: number } = {}) =>
     http<TopicEntityListPageResponse>(`/api/v1/topics/${topicId}/entities${qs({

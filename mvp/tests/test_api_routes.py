@@ -153,6 +153,17 @@ class _FakeBackend:
             ),
         )
 
+    async def list_connections(
+        self, *, after: ConnectionKey | None, limit: int
+    ) -> tuple[ConnectionKey, ...]:
+        self.calls.append(("list_connections", (after, limit)))
+        keys = tuple(
+            ConnectionKey(ResourceId("entity-1"), ResourceId("ct-link"), ResourceId(target))
+            for target in ("entity-2", "entity-3")
+        )
+        start = keys.index(after) + 1 if after else 0
+        return keys[start : start + limit]
+
     async def read_context(self, request: AuthorizedGraphContextRequest) -> GraphContext:
         self.calls.append(("read_context", request))
         domains = tuple(
@@ -367,6 +378,7 @@ def test_openapi_contract_is_stable_and_frontend_handoff_ready() -> None:
         "create_topic_template",
         "list_connection_type_structures",
         "list_connection_types",
+        "list_connections",
         "create_connection_type",
         "create_connection",
         "remove_connection",
@@ -398,6 +410,58 @@ def test_openapi_contract_is_stable_and_frontend_handoff_ready() -> None:
                 assert schema_ref.endswith("/ErrorResponse")
 
     assert "HTTPValidationError" not in schema["components"]["schemas"]
+
+
+def test_connection_pages_round_trip_full_structural_key() -> None:
+    async def scenario() -> None:
+        backend, _factory, app = _test_app()
+        path = "/api/v1/connections"
+        async with app.router.lifespan_context(app):
+            async with _client(app) as client:
+                first = await client.get(path, params={"limit": 1})
+                cursor = first.json()["next_cursor"]
+                second = await client.get(path, params={"cursor": cursor, "limit": 1})
+                default = await client.get(path)
+
+        assert first.status_code == second.status_code == default.status_code == 200
+        item = {
+            "source_resource_id": "entity-1",
+            "connection_type_resource_id": "ct-link",
+            "target_resource_id": "entity-2",
+        }
+        assert first.json()["items"] == [item]
+        assert second.json() == {
+            "items": [{**item, "target_resource_id": "entity-3"}],
+            "next_cursor": None,
+        }
+        assert default.json() == {
+            "items": [item, *second.json()["items"]],
+            "next_cursor": None,
+        }
+        key = ConnectionKey(ResourceId("entity-1"), ResourceId("ct-link"), ResourceId("entity-2"))
+        assert backend.calls == [
+            ("list_connections", (None, 2)),
+            ("list_connections", (key, 2)),
+            ("list_connections", (None, 2001)),
+        ]
+
+    asyncio.run(scenario())
+
+
+def test_connection_page_rejects_invalid_cursors_and_limits_before_read() -> None:
+    async def scenario() -> None:
+        backend, _factory, app = _test_app()
+        async with app.router.lifespan_context(app):
+            async with _client(app) as client:
+                for cursor in ("", "x", "x|y", "x|y|z|q", "x||z", "x|y|bad id", "x" * 129 + "|y|z"):
+                    result = await client.get("/api/v1/connections", params={"cursor": cursor})
+                    assert result.status_code == 422
+                for limit in (0, -1, 2001):
+                    result = await client.get("/api/v1/connections", params={"limit": limit})
+                    assert result.status_code == 422
+        assert not backend.calls
+
+    asyncio.run(scenario())
 
 
 def test_resource_finder_route_exposes_exact_mode_without_semantic_claims() -> None:
@@ -921,6 +985,7 @@ def _test_app() -> tuple[_FakeBackend, _CompositionFactory, Any]:
         resource_exact_lookup=backend,
         resource_search=backend,  # type: ignore[arg-type]
         connection_graph=backend,
+        connection_catalog=backend,
         semantic_card_head_catalog=backend,
     )
     factory = _CompositionFactory(services)

@@ -153,6 +153,18 @@ def _register_tools(
         )
 
     @server.tool(annotations=_READ_ONLY_TOOL)
+    async def list_connections(
+        cursor: str | None = None,
+        limit: int = 50,
+    ) -> CallToolResult:
+        """List active Connection keys in the workspace with cursor pagination."""
+
+        return await _invoke(
+            "list_connections",
+            lambda: get_client().list_connections(cursor=cursor, limit=limit),
+        )
+
+    @server.tool(annotations=_READ_ONLY_TOOL)
     async def list_resources(
         resource_types: list[str] | None = None,
         statuses: list[str] | None = None,

@@ -297,6 +297,30 @@ the "Mock Cement Factory" demo dataset through the public modeling API
 the mock backend and the reference `manju_frontend` were retired on 2026-07-24
 once `frontend/` moved onto `/api/v1` (see `integration_analysis.md`).
 
+## Optional connections for the cement and bank demos
+
+The experiment loader deliberately leaves project memberships and business
+relationships empty. The Sphere derives each project's topics from its member
+entities. To populate the views, use the generated files in `experiment/out`
+and a local demo database with the matching experiment datasets already loaded.
+From `mvp`, set `MANJU_POSTGRES_DSN` to the same database used by the loader and run
+
+```powershell
+uv run python -m experiment.loader.demo_connections both
+```
+
+Use `cement` or `bank` in place of `both` to populate a single dataset. The
+command also accepts `--dsn` and `--out`. It adds simulated project memberships,
+joins references from the generated records and reuses the factory layout for
+the production lines. It skips existing keys, including removed connections.
+The changes persist across restarts. Run `node start.mjs` and refresh the app
+to see both Sphere views and the cement Digital Twin. The separate `--seed`
+option loads a different cement fixture and should be used in its own database.
+
+Use a separate, clean database for experiments that require a zero-connection
+baseline. The demo includes illustrative routes and a sample of supplier,
+weighbridge and investment records. It represents a snapshot of simulated data.
+
 ## AI usage metering
 
 Every external model call can be recorded through the `UsageMeter` Port
